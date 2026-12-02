@@ -2,16 +2,17 @@
 // de vueltas y la compresión del WebSocket.
 //
 // El estado que cada ruta emite cada 3 s es el 90 % del egress a 2000
-// unidades (~$518/mes) y los ~89 MB de datos móviles que el chofer paga por
+// unidades (~$518/mes) y los datos móviles que el chofer paga por
 // turno. Es JSON repetitivo —los mismos 17 nombres de campo por unidad, y
 // cada estado casi idéntico al anterior—, así que permessage-deflate lo
 // achica varias veces. Esta suite no confía en la teoría: levanta el
 // servidor real, conecta un espectador que comprime y otro que no, les hace
 // llegar los MISMOS estados y compara los bytes que pasaron por el cable.
 //
-// El que no comprime importa tanto como el que sí: el WebSocket de la app
-// nativa (OkHttp) no ofrece la extensión, y tiene que seguir funcionando
-// exactamente igual que hasta hoy.
+// El que no comprime importa tanto como el que sí: cualquier cliente que no
+// ofrezca la extensión tiene que seguir funcionando exactamente igual. (La
+// app nativa SÍ la ofrece: OkHttp lo hace en cada conexión; ver la
+// corrección del 2026-12-02 en `COSTOS.md`.)
 const RAIZ = require('path').join(__dirname, '..');
 const S = __dirname;
 const { spawn } = require('child_process');
@@ -115,8 +116,7 @@ async function conectar(token, deflate) {
   {
     ok('el que ofrece permessage-deflate lo consigue',
        /permessage-deflate/.test(String(conDeflate.ws.extensions)), String(conDeflate.ws.extensions));
-    // La app nativa (OkHttp) no ofrece la extensión: esta conexión es ella.
-    ok('el que no ofrece queda sin comprimir, como la app nativa',
+    ok('el que no ofrece queda sin comprimir',
        !/permessage-deflate/.test(String(sinDeflate.ws.extensions)), String(sinDeflate.ws.extensions));
   }
 

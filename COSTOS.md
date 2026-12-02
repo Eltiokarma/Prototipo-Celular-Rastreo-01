@@ -7,12 +7,41 @@ midieron con clientes de verdad (login + WebSocket + POST), no se estimaron.
 El modelo es `modelo-costos.js` (raíz): `node modelo-costos.js` imprime los
 tres escenarios; `node modelo-costos.js bench` corre el benchmark del §3.
 
+> ## ⚠️ CORRECCIÓN DEL 2026-12-02 — la app nativa SÍ comprime
+>
+> El punto 1 de la corrección del 24/8 (abajo) **es falso** y no se había
+> medido. El WebSocket de React Native en Android es OkHttp (4.9.2 en RN
+> 0.81), y OkHttp **ofrece `permessage-deflate` por su cuenta en cada
+> conexión**: la app no lo pide, pero tampoco puede apagarlo. Se comprobó
+> corriendo esa misma OkHttp (en la JVM) contra el servidor real, con 20
+> unidades en una ruta y el estado cada 3 s:
+>
+> | cliente | bytes por estado en el cable | chofer, turno de 8 h con la app adelante |
+> |---|---|---|
+> | sin compresión | 18 660 | 179 MB |
+> | navegador | 1 955 | 18,8 MB |
+> | **OkHttp 4.9.2 (la app)** | **1 955** | **18,8 MB** |
+>
+> Negocia `permessage-deflate; server_max_window_bits=12`, igual que un
+> navegador. Así que el −90 % les llega **también a los choferes**, que son
+> la parte grande del egress. `modelo-costos.js` ya está corregido.
+>
+> De paso, el estado **creció**: de 455 B por unidad (agosto) a ~900, porque
+> se le sumaron tráfico, parado, sospechoso, presencia y otros campos. Sin la
+> compresión, un chofer gastaría 179 MB por turno con la app siempre
+> adelante; con ella, 18,8 MB, y con el supuesto de pantalla encendida el
+> 25 % del turno, **~7 MB por turno** contando su GPS.
+>
 > ## ⚠️ CORRECCIÓN DEL 2026-08-24 — leer antes que el resto
 >
 > Este archivo se escribió el 5/8 y su resumen quedó **mal en los dos
 > sentidos**. Lo de abajo sigue valiendo como método y como inventario; los
 > números de egress de §2 y §4 están **corregidos en `modelo-costos.js`**, que
 > es la fuente. Tres correcciones, todas verificadas en el código:
+>
+>
+> *(El punto 1 quedó desmentido el 2026-12-02 —ver arriba—: la app nativa sí
+> comprime. Se deja como estaba para que se entienda de dónde salió el error.)*
 >
 > 1. **El WebSocket no se cae de precio con la compresión.** `permessage-deflate`
 >    lo negocia el CLIENTE, y sólo los navegadores lo ofrecen. La app nativa
@@ -35,7 +64,8 @@ tres escenarios; `node modelo-costos.js bench` corre el benchmark del §3.
 >    propio. El interruptor es `TILES_RELEASE_URL`, de configuración.
 >
 > **Y la línea que faltaba, que es la que decide:** a S/ 0,30 por unidad por
-> día, el costo es **S/ 0,013 a 2000 unidades — margen 95,6 %**. Ver §4.1.
+> día, el costo es **S/ 0,013 a 2000 unidades — margen 95,6 %**. Ver §4.1
+> (recalculada el 2026-12-02).
 
 **El resumen en tres líneas:**
 
@@ -47,7 +77,10 @@ tres escenarios; `node modelo-costos.js bench` corre el benchmark del §3.
    turno.** A escala, la palanca más rentable (comprimir el WS) arregla las
    dos cosas a la vez. **Implementada el 2026-08-06** con −90 % medido por
    estado (ver §5): los números de egress de §2 y §4 son los de ANTES de la
-   compresión — el escenario 2000 real queda en ~$190-210/mes.
+   compresión — el escenario 2000 real queda en ~$190-210/mes. *(2026-12-02:
+   la compresión también les llega a los choferes por la app nativa; hoy son
+   ~19 MB por turno con la app siempre adelante, ~7 MB con el supuesto de
+   pantalla encendida el 25 %. Ver la corrección de arriba.)*
 3. **Costo marginal por cooperativa de 100 unidades: ~$26/mes.**
    Total del escenario 2000/20: **~$658/mes** ($0,33/unidad).
 
@@ -146,7 +179,7 @@ Punta = 3× promedio.
 | — chat + voz (rebotes) | 0,7 | 16,5 | 66 |
 | — respuestas /gps | 0,5 | 11,9 | 47 |
 | — paneles + logins + app | 0,1 | 0,9 | 3,5 |
-| Datos móviles del chofer | ~89 MB/turno 8 h | ídem | ídem |
+| Datos móviles del chofer | ~89 MB/turno 8 h (sin compresión; hoy ~7-19, ver la corrección del 2/12) | ídem | ídem |
 | Tiles Geoapify/día | ~130 | ~3 300 | **~13 200** (supera el free) |
 
 Notas:
@@ -158,7 +191,8 @@ Notas:
   choferes son el 98 % de los destinatarios del estado.
 - Los ~89 MB/turno de datos móviles del chofer salen del mismo estado: no es
   un costo de Railway, pero es un costo del sistema (recarga prepago) y una
-  amenaza de adopción.
+  amenaza de adopción. *(Número de antes de la compresión: hoy son ~19 MB
+  con la app siempre adelante, ver la corrección del 2026-12-02.)*
 
 ---
 
@@ -697,7 +731,8 @@ el servidor. Anotado como límite en el banco.
 
 ### 4.1 El margen — costo en la unidad en la que se cobra
 
-*(medido 2026-08-24; `node modelo-costos.js` reproduce esta tabla)*
+*(recalculada 2026-12-02 con la app nativa comprimiendo y el estado
+remedido; `node modelo-costos.js` reproduce estas tablas)*
 
 Todo lo de arriba está en dólares por mes, que no se compara con nada. **Se
 cobra S/ 0,30 por unidad por día**, así que el costo tiene que ir a la misma
@@ -705,17 +740,17 @@ unidad o no dice si el negocio cierra.
 
 | escenario | ingreso/mes | costo/mes | **costo por unidad/día** | **margen** |
 |---|---|---|---|---|
-| 20 u. (piloto) | S/ 180 | $37 | S/ 0,228 | 23,9 % |
-| 500 u. | S/ 4 500 | $83 | S/ 0,021 | 93,0 % |
-| **2000 u.** | **S/ 18 000** | **$214** | **S/ 0,013** | **95,6 %** |
-| 5000 u. | S/ 45 000 | $414 | S/ 0,010 | 96,6 % |
+| 20 u. (piloto) | S/ 180 | $37 | S/ 0,229 | 23,7 % |
+| 500 u. | S/ 4 500 | $82 | S/ 0,021 | 93,1 % |
+| **2000 u.** | **S/ 18 000** | **$209** | **S/ 0,013** | **95,6 %** |
+| 5000 u. | S/ 45 000 | $403 | S/ 0,010 | 96,6 % |
 
 **El negocio cierra con muchísimo aire.** Y la forma importa más que el número:
 el costo por unidad **baja** al crecer, porque el grueso del gasto fijo (vCPU,
 RAM, Vercel) se reparte entre más unidades. Lo contrario de lo que pasaría si
 hubiera quedado un cuadrático suelto — por eso valió la pena cazarlos.
 
-El piloto de 20 unidades pierde plata en términos relativos (23,9 % de margen
+El piloto de 20 unidades pierde plata en términos relativos (23,7 % de margen
 sobre S/ 180) y **eso es normal y no es un problema**: son los $37 de piso que
 paga cualquier despliegue. Se diluyen solos.
 
@@ -723,7 +758,8 @@ paga cualquier despliegue. Se diluyen solos.
 
 | rubro | céntimos por unidad/día | |
 |---|---|---|
-| **egress** | **0,83** | el 83 % — y de eso, casi todo es el WS de estado |
+| **volumen** | **0,60** | el disco presupuestado, no el uso: la base real es mucho menor |
+| egress | 0,21 | casi todo el WS de estado, ya comprimido para todos |
 | vCPU | 0,10 | |
 | RAM | 0,05 | |
 | Vercel | 0,05 | prescindible: el backend ya sirve las mismas páginas |
@@ -732,17 +768,18 @@ paga cualquier despliegue. Se diluyen solos.
 #### El supuesto que más pesa, y no es técnico
 
 Cuánto del turno el chofer tiene la app adelante con la pantalla encendida.
-Gobierna el 83 % del costo, y **no se puede saber leyendo código**: sale de
-mirar a un chofer trabajar.
+Gobierna casi todo el egress, y **no se puede saber leyendo código**: sale de
+mirar a un chofer trabajar. Con la app nativa comprimiendo, pesa bastante
+menos que lo que decía la versión del 24/8.
 
 | pantalla encendida | costo u./día | margen |
 |---|---|---|
-| 10 % | S/ 0,006 | 98,1 % |
+| 10 % | S/ 0,009 | 97,0 % |
 | **25 %** (supuesto actual) | **S/ 0,010** | **96,6 %** |
-| 50 % | S/ 0,018 | 93,9 % |
-| 100 % (el caso imposible) | S/ 0,034 | 88,7 % |
+| 50 % | S/ 0,012 | 96,1 % |
+| 100 % (el caso imposible) | S/ 0,015 | 95,0 % |
 
-**Incluso en el peor caso el margen es 88,7 %.** Por eso este supuesto, siendo
+**Incluso en el peor caso el margen es 95,0 %.** Por eso este supuesto, siendo
 el que más pesa, no cambia ninguna decisión: no hay valor plausible que ponga
 el negocio en rojo. Vale medirlo en el piloto por prolijidad, no por riesgo.
 
@@ -750,7 +787,7 @@ el negocio en rojo. Vale medirlo en el piloto por prolijidad, no por riesgo.
 
 | | Geoapify | tiles/día a 5000 u. | margen |
 |---|---|---|---|
-| `TILES_RELEASE_URL` sin poner | **$59/mes** | 33 000 | 96,1 % |
+| `TILES_RELEASE_URL` sin poner | **$59/mes** | 33 000 | 96,2 % |
 | desplegado | **$0** | 3 300 (bajo el free de 12 000) | 96,6 % |
 
 Son $59/mes de diferencia — medio céntimo por unidad. Conviene desplegarlo,
@@ -760,7 +797,7 @@ pero **no es urgente y no cambia nada estructural**.
 
 Es infraestructura, no el costo total del negocio. **Faltan sueldos, soporte,
 cobranza, impuestos y adquisición de clientes**, que a esta escala pesan mucho
-más que los $214. Lo que esta tabla dice es que **la infraestructura no es un
+más que los $209. Lo que esta tabla dice es que **la infraestructura no es un
 problema** y que el precio tiene aire de sobra — no que el negocio entero tenga
 95 % de margen.
 
@@ -779,9 +816,9 @@ cueste.
 
 | # | Palanca | Ahorro/mes | Horas | Qué se degrada |
 |---|---|---|---|---|
-| 1 | **`STATE_INTERVAL_MS` 3000→5000** (ya es env var, `server/index.js:4121`) | **~$207** (egress del estado −40 %) y −36 MB/turno al chofer | **0** (cambiar una variable) | el mapa y las brechas se refrescan cada 5 s en vez de 3. Para regular brechas de 8-10 min, probablemente nadie lo note |
-| 2 | ~~Compresión del WebSocket~~ | **HECHO** (2026-08-06). `permessage-deflate` en el servidor (`server/index.js`, creación del `WebSocketServer`); los navegadores la negocian solos y la app nativa (OkHttp) no la ofrece, así que sigue sin comprimir sin tocarla. Medido en la suite `compresion` con el servidor real: **−90 % de bytes por estado** (3 287 B → 335 B con 6 unidades) — mejor que el 70-85 % estimado, gracias al contexto entre mensajes (cada estado se comprime contra el anterior, que es casi idéntico). Config acotada en memoria: ventana de 4 KB y `level: 1` (~50-100 KB por conexión; ~100-200 MB a 2000, dentro de los 2 GB presupuestados) | ✔ | el CPU por conexión queda por medir con ~500 conexiones reales (supuesto 9) |
-| 3 | **Adelgazar el estado** (455 B/unidad: 17 campos con nombres largos; mandar solo lo que cambió o acortar claves) | ~$250-350 solo, menos si ya está la #2 | 8-20 h | riesgo de bugs de sincronización (el estado completo es lo que hace simple la reconexión) |
+| 1 | **`STATE_INTERVAL_MS` 3000→5000** (ya es env var, `server/index.js:4121`) | **~$207** (egress del estado −40 %, número de antes de comprimir) y −36 MB/turno al chofer (hoy, con la app comprimiendo: ~−7 MB con la app siempre adelante) | **0** (cambiar una variable) | el mapa y las brechas se refrescan cada 5 s en vez de 3. Para regular brechas de 8-10 min, probablemente nadie lo note |
+| 2 | ~~Compresión del WebSocket~~ | **HECHO** (2026-08-06). `permessage-deflate` en el servidor (`server/index.js`, creación del `WebSocketServer`); la negocian solos los navegadores **y también la app nativa**: OkHttp la ofrece en cada conexión (comprobado el 2026-12-02 con la OkHttp 4.9.2 de RN 0.81 contra el servidor real: 18 660 → 1 955 B por estado con 20 unidades, igual que un navegador). Medido en la suite `compresion` con el servidor real: **−90 % de bytes por estado** (3 287 B → 335 B con 6 unidades) — mejor que el 70-85 % estimado, gracias al contexto entre mensajes (cada estado se comprime contra el anterior, que es casi idéntico). Config acotada en memoria: ventana de 4 KB y `level: 1` (~50-100 KB por conexión; ~100-200 MB a 2000, dentro de los 2 GB presupuestados) | ✔ | el CPU por conexión queda por medir con ~500 conexiones reales (supuesto 9) |
+| 3 | **Adelgazar el estado** (455 B/unidad en agosto, ~900 en diciembre: unos 30 campos con nombres largos, muchos en `null`/`false`; mandar solo lo que cambió o acortar claves) | ~$250-350 solo, menos si ya está la #2 | 8-20 h | riesgo de bugs de sincronización (el estado completo es lo que hace simple la reconexión) |
 | 4 | ~~Índice `laps(finishedAt)`~~ | **HECHO** (2026-08-06). `idx_laps_cierre`, creado junto a las migraciones de `laps`; la suite `compresion` verifica que existe y que la consulta del panel lo usa (`EXPLAIN QUERY PLAN`) | ✔ | +unos MB de disco |
 | 5 | **Cadencia GPS 3→5 s** (pantalla encendida) | ~$9 (las respuestas de /gps) − escrituras −40 % (que sobran) | 1 h | brecha se recalcula más lento; el ahorro real es batería y datos del chofer |
 | 6 | **Batching de escrituras** (agrupar UPDATEs de turno en transacción periódica) | ~$0 (SQLite usa 0,8 % del segundo) | 4-8 h | **no vale la pena hoy** — solo si el deploy queda sin WAL, y ahí lo correcto es arreglar el WAL |
@@ -794,7 +831,10 @@ cueste.
 y la compresión, las dos con la suite `compresion` vigilándolas. Con el −90 %
 medido en el estado, el egress del WS a 2000 unidades baja de ~$512 a ~$50-60
 y el chofer de ~89 a ~10-15 MB/turno — **el escenario 2000 queda en
-~$190-210/mes** sin tocar nada más. #1 sigue siendo una variable de entorno
+~$190-210/mes** sin tocar nada más. *(2026-12-02: confirmado con la app
+nativa, que también comprime: ~19 MB/turno con la app siempre adelante y el
+estado de hoy, ~7 MB con la pantalla encendida el 25 %; el modelo da $209 a
+2000 unidades.)* #1 sigue siendo una variable de entorno
 (`STATE_INTERVAL_MS`) para probar en el piloto si hiciera falta; #3 pierde
 casi todo el sentido con la compresión puesta (los nombres repetidos ya no
 viajan); #10 (bajar Vercel) sigue siendo una decisión operativa de $20.

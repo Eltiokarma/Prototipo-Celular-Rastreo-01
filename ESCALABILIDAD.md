@@ -21,6 +21,21 @@ Medido con unidades reales conectadas al servidor, una sola ruta:
 | 20 | 839 MB | **40 MB** | 21× |
 | 50 | 5 194 MB (5,2 GB) | **98 MB** | 53× |
 
+**Actualización 2026-12-02.** El estado creció desde esta medición (de ~230
+B por unidad a ~900: tráfico, parado, sospechoso, presencia…), así que sin
+más cambios estos números serían ~4× más altos. Pero desde agosto el estado
+**viaja comprimido** (`permessage-deflate`), y eso le llega también a la app
+nativa: OkHttp ofrece la compresión en cada conexión. Medido con el servidor
+real, 20 unidades en una ruta y la OkHttp de la app:
+
+| Cliente | Bytes por estado | Por turno de 8 h con la app adelante |
+| --- | --- | --- |
+| Sin compresión | 18 660 | 179 MB |
+| **App nativa (OkHttp 4.9.2)** | **1 955** | **18,8 MB** |
+
+Con la pantalla apagada la app no recibe estado (usa `POST /gps`), así que
+el turno real gasta menos. Ver `COSTOS.md`, corrección del 2026-12-02.
+
 Más el caché de tiles: la segunda visita en adelante **no gasta un byte**
 en el mapa (medido: 12 tiles la primera vez, 0 la segunda).
 

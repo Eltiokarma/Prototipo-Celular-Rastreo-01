@@ -24,8 +24,11 @@
 // ─── LO MEDIDO (bytes reales) ────────────────────────────────────────────
 const MEDIDO = {
   wsGpsReq: 82,             // WS 'gps' (chofer web), cada 3 s
-  stateBase: 310,           // sobre del estado…
-  statePorUnidad: 455,      // …más esto por unidad en ruta (9410 B con 20)
+  // Remedido el 2026-12-02 con 20 unidades reales en una ruta: 18 389 B por
+  // estado. El estado creció desde agosto (tráfico, parado, sospechoso,
+  // presencia…): de 455 B por unidad a ~900, contando su entrada en `gaps`.
+  stateBase: 328,           // sobre del estado…
+  statePorUnidad: 903,      // …más esto por unidad en ruta (18 389 B con 20)
   loginRes: 334,
   postGpsReq1: 81, postGpsRes: 59,   // POST /gps de 1 posición (lo normal)
   chatEcho: 202,            // rebote de un texto de 40 chars a cada miembro
@@ -36,14 +39,17 @@ const MEDIDO = {
   tileKB: 25,               // tile raster promedio
   tilesPrimeraCarga: 120,   // tiles que baja un chofer nuevo
 
-  // Compresión del WS, medida en la suite `compresion` contra el servidor
-  // real (2026-08-24): 3658 B/estado sin comprimir → 368 B comprimido.
-  // OJO A QUIÉN SE LE APLICA: `permessage-deflate` lo negocia el CLIENTE, y
-  // sólo los navegadores lo ofrecen. La app nativa abre un WebSocket plano
-  // (`app/protocolo/cliente.js:117`) y recibe `state` sin comprimir
-  // (`:191`). Como los choferes son ~20 de las ~21 conexiones de una ruta,
-  // el −90 % toca la fracción chica del egress, no la que domina.
-  factorCompresion: 368 / 3658,
+  // Compresión del WS (`permessage-deflate`), medida el 2026-12-02 contra el
+  // servidor real con 20 unidades en una ruta y el estado cada 3 s:
+  // 18 660 B/estado en el cable sin comprimir → 1 955 B comprimido.
+  // Se les aplica a TODOS: a los navegadores y también a la app nativa. El
+  // WebSocket de React Native en Android es OkHttp (4.9.2 en RN 0.81), que
+  // ofrece `permessage-deflate` por su cuenta en cada conexión — no se puede
+  // ni apagar desde la app. Comprobado corriendo esa misma OkHttp contra el
+  // servidor: negocia `permessage-deflate; server_max_window_bits=12` y recibe
+  // los mismos 1 955 B por estado que un navegador. (La corrección del 24/8
+  // decía lo contrario sin haberlo medido; ver `COSTOS.md`.)
+  factorCompresion: 1955 / 18660,
 };
 
 // ─── PRECIOS PÚBLICOS (consultados 2026-08-05) ───────────────────────────
@@ -192,17 +198,17 @@ function modelo(esc) {
   //  1. Los choferes sólo reciben estado mientras tienen la app adelante:
   //     con la pantalla bloqueada el WebSocket se cae y la brecha les vuelve
   //     en la respuesta del POST /gps (59 B). Ver `fraccionPantallaEncendida`.
-  //  2. Los que reciben comprimen o no según QUIÉN son: el navegador negocia
-  //     `permessage-deflate` (−90 %), la app nativa no lo ofrece y recibe el
-  //     estado entero.
+  //  2. Todos reciben el estado comprimido (−90 %): el navegador negocia
+  //     `permessage-deflate`, y la app nativa también (OkHttp lo ofrece solo).
   //
-  // Los paneles son navegador y están todo el turno: comprimen y no se van.
+  // Los paneles están todo el turno; los choferes, sólo con la pantalla
+  // encendida.
   const emisionesDia = rutas * (horasSeg / P.stateCadaSeg);
   const choferesConectados = P.unidadesPorRuta * P.fraccionPantallaEncendida;
   const panelesPorRuta = paneles / rutas;
   const egressDia = {
-    // Choferes: app nativa, SIN comprimir, sólo con la pantalla encendida.
-    wsStateChoferes: emisionesDia * stateBytes * choferesConectados,
+    // Choferes: app nativa, comprimida, sólo con la pantalla encendida.
+    wsStateChoferes: emisionesDia * stateBytes * MEDIDO.factorCompresion * choferesConectados,
     // Paneles: navegador, CON compresión, todo el turno.
     wsStatePaneles: emisionesDia * stateBytes * MEDIDO.factorCompresion * panelesPorRuta,
     chatYVoz: u * P.chatPorUnidadHora * P.horasOperacionDia * MEDIDO.chatEcho * P.unidadesPorRuta +
@@ -220,7 +226,7 @@ function modelo(esc) {
   // Sólo recibe estado mientras la pantalla está encendida; el resto del
   // turno paga nada más su GPS. Con el modelo viejo (WS las 8 h) el número
   // salía ~4× más alto, y es el que se usó para decir "89 MB por turno".
-  const choferMBturno = (8 * 3600 / P.stateCadaSeg * stateBytes * P.fraccionPantallaEncendida +
+  const choferMBturno = (8 * 3600 / P.stateCadaSeg * stateBytes * MEDIDO.factorCompresion * P.fraccionPantallaEncendida +
                          8 * 3600 / P.gpsPostCadaSeg * (MEDIDO.postGpsReq1 + 350)) / 1024 ** 2;
 
   // ── MAPAS: la cascada de tres niveles ────────────────────────────────

@@ -9212,13 +9212,15 @@ const server = http.createServer(app);
 // (`COSTOS.md` §4)— y es JSON repetitivo: 17 campos con los mismos nombres
 // por cada unidad. Deflate con contexto entre mensajes lo achica ~10×,
 // porque cada estado se parece muchísimo al anterior. Del otro lado del
-// mismo caño está el chofer: sus ~89 MB de datos móviles por turno bajan a
-// una fracción sin tocar una línea de los clientes.
+// mismo caño está el chofer: sus datos móviles por turno bajan a una
+// décima parte sin tocar una línea de los clientes.
 //
 // La negociación la hace cada cliente solo: los navegadores la ofrecen
-// siempre (paneles y app web), y el WebSocket de la app nativa (OkHttp) no
-// la ofrece — esa conexión sigue sin comprimir, exactamente como hasta hoy.
-// Por eso no hay caso "cliente viejo": quien no ofrece, no comprime.
+// siempre (paneles y app web), y el WebSocket de la app nativa también —
+// en Android es OkHttp, que ofrece permessage-deflate en cada conexión y
+// acepta la ventana de 4 KB de acá (medido el 2026-12-02 con la OkHttp de
+// RN 0.81: 18 660 → 1 955 B por estado con 20 unidades). Quien no ofrece,
+// no comprime: no hay caso "cliente viejo".
 //
 // Los números de la configuración son memoria por conexión, y a 2000
 // conexiones eso multiplica: la ventana de 2^12 = 4 KB por dirección (los
