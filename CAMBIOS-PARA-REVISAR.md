@@ -1604,6 +1604,52 @@ las del chat privado, `puerta-web`, `sos-sin-red`, `correccion-horas`,
 
 ---
 
+## 45. El GPS a 2 s después de un relanzamiento (H38) (2/12)
+
+**Qué.** En el turno largo del 2/12, después de que Android relanzó la app
+(al quitarle las notificaciones), el GPS leyó cada 2 s durante 2 h 45 min con
+la pantalla apagada. `adb shell dumpsys location` lo muestra al segundo, y
+otro relanzamiento a las 15:38 mostró la secuencia entera:
+
+| Hora | Pedido de la app a Android |
+|---|---|
+| 15:38:34,9 | cada 10 s (el pedido que dejó el proceso anterior) |
+| 15:38:35,5 | **cada 2 s**: expo-task-manager restaura la tarea desde lo guardado |
+| 15:38:45,7 | cada 3 s: la app la toma («la tarea ya corría…», bloque 42) |
+| 15:39:49 | cada 10 s: la pantalla se apagó |
+
+**Las dos causas.**
+1. **Nativa (expo-location):** al restaurar la tarea, las opciones vuelven
+   del disco como JSON y el intervalo llega como entero; `LocationOptions`
+   lo lee con `as? Long` y lo pierde. Sin intervalo, expo-location usa el de
+   la precisión alta: 2000 ms.
+2. **De la app:** la app corrige la cadencia recién después de pedir los
+   permisos de ubicación. A las 08:11 estaba abierto el diálogo de las
+   notificaciones y el chofer tocó Inicio: el pedido quedó esperando y la
+   tarea siguió a 2 s hasta que volvió a prender la pantalla.
+
+**El arreglo de ahora (JavaScript, llega con `publicar-arreglo.bat`):**
+- `gps.pedirPermisos` primero mira si ya están dados
+  (`get…PermissionsAsync`); si están, no le pregunta nada a Android y no
+  depende de ningún diálogo.
+- `gps.arrancar` recibe la cadencia de ahora (`cadenciaAhora()` en App.js:
+  3 s con la app en pantalla, 10 s atrás) y la usa también para la tarea
+  que ya corría.
+
+**Lo que queda para la próxima APK:** parchar `LocationOptions(map)` para
+leer el intervalo como número (`(map["timeInterval"] as? Number)?.toLong()`).
+Con eso la tarea restaurada vuelve con su intervalo y no hay ni esos
+primeros segundos a 2 s.
+
+**Archivos.** `app/gps/servicio.js`, `app/App.js` y `pruebas/nativas.js`.
+
+**Pruebas.** `nativas`: con los permisos dados no hay ningún pedido a
+Android (con el diálogo simulado que no contesta nunca); la tarea restaurada
+queda en la cadencia pedida (10 s); y cada `gps.arrancar` de App.js pasa la
+cadencia.
+
+---
+
 ## 44. Las contraseñas, sin espacios (H29) (2/12)
 
 **Qué.** El probador: «la contraseña sigue permitiendo espacios y eso puede

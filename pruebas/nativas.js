@@ -213,6 +213,14 @@ console.log('\nLA API QUE SE USA');
      /estaCorriendo\(\)/.test(app) && /gps\.arrancar/.test(app));
 }
 
+console.log('\nLA CADENCIA AL ARRANCAR (H38, 2/12)');
+{
+  const app = require('fs').readFileSync(RAIZ + '/app/App.js', 'utf8');
+  const llamadas = [...app.matchAll(/gps\.arrancar\(\{[^}]*\}\)/g)].map(m => m[0]);
+  ok('cada arranque del GPS le pasa la cadencia de ahora (3 s en pantalla, 10 s atrás)',
+     llamadas.length >= 3 && llamadas.every(l => /intervalo: cadenciaAhora\(\)/.test(l)), llamadas);
+}
+
 console.log('\nLAS CONTRASEÑAS SIN ESPACIOS (pruebas en teléfono, 2/12)');
 {
   const fs = require('fs');
@@ -665,7 +673,7 @@ const pruebaPresencia = (async () => {
       arrancar: async () => { r.log.push('arrancar'); }, parar: async () => { r.log.push('parar'); }, vaciarCola: () => {},
     };
     const env = {
-      React, gps, sesion: { unitId: 'pedro' }, reporta: true, textoRef: { current: '' }, saliendo: { current: false },
+      React, gps, sesion: { unitId: 'pedro' }, reporta: true, textoRef: { current: '' }, saliendo: { current: false }, cadenciaAhora: () => 3000,
       setPresencia: (v) => r.log.push('presencia:' + v), setAviso: (v) => r.log.push('aviso:' + (v ? 'si' : 'no')),
       SecureStore: { setItemAsync: async () => {} }, limpiarNotificacion: async () => {},
       cliente: { current: { marcarPresencia: (v) => r.log.push('declara:' + v) } },
@@ -811,6 +819,18 @@ const pruebaPermisos = (async () => {
     await new Promise(res => setTimeout(res, 0)); r.soltar();
     const [a, b] = await Promise.all([alEntrar, alSalir]);
     ok('entrar y deslizar a la vez: un solo diálogo, y los dos reciben la respuesta', r.frente === 1 && r.fondo === 1 && a.ok && b.ok, { r, a, b }); }
+  { // H38: con los permisos ya dados no se le pregunta nada a Android (un
+    // pedido podía quedar esperando detrás de otro diálogo abierto)
+    const r = { pedidos: 0 };
+    const Location = {
+      getForegroundPermissionsAsync: async () => ({ status: 'granted' }),
+      getBackgroundPermissionsAsync: async () => ({ status: 'granted' }),
+      requestForegroundPermissionsAsync: () => { r.pedidos++; return new Promise(() => {}); },   // no contesta nunca
+      requestBackgroundPermissionsAsync: () => { r.pedidos++; return new Promise(() => {}); },
+    };
+    const { pedirPermisos } = new Function('Location', bloque + '\nreturn { pedirPermisos };')(Location);
+    const res = await pedirPermisos();
+    ok('con los permisos ya dados, no se le pregunta nada a Android (H38)', res.ok === true && r.pedidos === 0, { res, r }); }
   { const { pedirPermisos, r } = armar('denied');
     const p1 = pedirPermisos(); await new Promise(res => setTimeout(res, 0)); r.soltar(); await p1;
     const p2 = pedirPermisos(); await new Promise(res => setTimeout(res, 0)); r.soltar(); const b = await p2;
@@ -832,7 +852,7 @@ const pruebaFilaGps = (async () => {
     const Location = {
       Accuracy: { High: 4 },
       hasStartedLocationUpdatesAsync: async () => r.corriendo,
-      startLocationUpdatesAsync: diferido('start', () => { r.corriendo = true; }),
+      startLocationUpdatesAsync: (_tarea, opciones) => { r.opciones = opciones; return diferido('start', () => { r.corriendo = true; })(); },
       stopLocationUpdatesAsync: diferido('stop', () => { r.corriendo = false; }),
     };
     const TaskManager = { isTaskRegisteredAsync: async () => false, unregisterTaskAsync: async () => {} };
@@ -894,6 +914,14 @@ const pruebaFilaGps = (async () => {
     const re = rearrancar({ textoNotificacion: 'x' }); await vaciar(); await re;
     ok('rearrancar A LA FUERZA para y arranca aunque Android diga que corre',
        r.log.join(',') === 'stop,start' && diagnostico.servicio === 'corriendo' && diagnostico.rearranques === 1, { log: r.log, diag: diagnostico }); }
+  { // H38: al relanzarse con la app ya atrás, la tarea restaurada (que
+    // expo-location dejó en 2 s) queda en la cadencia que se le pide: 10 s
+    const { arrancar, r, diagnostico, vaciar } = armar();
+    r.corriendo = true;
+    const a = arrancar({ textoNotificacion: 'x', intervalo: 10000 }); await vaciar(); await a;
+    ok('la tarea restaurada queda en la cadencia pedida (10 s con la app atrás, H38)',
+       r.log.join(',') === 'start' && r.opciones && r.opciones.timeInterval === 10000 && diagnostico.cadencia === 10000,
+       { log: r.log, intervalo: r.opciones && r.opciones.timeInterval, cadencia: diagnostico.cadencia }); }
   { const { arrancar, parar, r, vaciar } = armar();
     r.corriendo = true;
     const a = arrancar(); await vaciar(); await a;      // pide la notificación

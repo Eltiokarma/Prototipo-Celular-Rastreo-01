@@ -462,8 +462,8 @@ la pantalla apagada y las notificaciones quitadas.
 **Lo raro (H38):** 4959 lecturas desde el relanzamiento de las 08:11 son una
 cada 2 s. Con la pantalla apagada tendría que ser una cada 10 s (unas 1200 en
 total). El cambio a 10 s sí se vio con adb a las 08:05 y a las 08:10, antes
-del relanzamiento. Falta ver con `adb shell dumpsys location` qué le está
-pidiendo la app a Android después de un relanzamiento.
+del relanzamiento. `adb shell dumpsys location` mostró la causa: ver H38 y
+el bloque 45.
 
 ---
 
@@ -502,7 +502,7 @@ pidiendo la app a Android después de un relanzamiento.
 | H35 | En el Redmi, Despacho lo mostró SIN SEÑAL un rato a las 08:41. El logcat: después de que Android relanzó la app (al quitar las notificaciones), el GPS andaba **sin la notificación fija** (bloque 36); el probador tocó Inicio a las 08:40:42 y Android cortó las posiciones 60 s, hasta que volvió a la app a las 08:41:40. Al volver, la app arrancó la notificación fija y el GPS siguió en segundo plano sin cortes hasta las 08:50. Es lo que el aviso «Toca el botón de inicio de Android y vuelve a abrir la app» resuelve. Coincidió con la desinstalación del Poco, pero no tiene que ver. **Causa y arreglo en la APK 0.3.4** (bloque 42): la tarea restaurada al relanzar corría sin la notificación fija porque expo-location creía que la app estaba atrás; ahora le pregunta a Android, y la app pide la notificación aunque la tarea ya corra. **Comprobado con adb el 2/12 en la APK 0.3.4:** a las 08:11:06 Android mata la app al quitarle las notificaciones y a las 08:11:16, con la app relanzada adelante, arranca el servicio con la notificación fija («Background started FGS: Allowed … LocationTaskService … uidState: TOP»), sin esperar a que la app pase por atrás. Con Inicio, Despacho lo siguió viendo en vivo. | Falla, **arreglada y comprobada** | APK 0.3.3, 27/11 |
 | H36 | Al desinstalar la app del Poco con el chofer en ruta, Despacho siguió mostrando su combi SIN SEÑAL hasta que la app nueva entró. Es a propósito: el servidor no distingue un teléfono desinstalado de una combi en una zona sin señal, y esa combi no se le puede perder a Despacho. Se retira al salir de ruta, cerrar sesión o entrar de nuevo. | Observación (así está diseñado) | APK 0.3.3, 27/11 |
 | H37 | Si alguien de Despacho borra el recorrido entero y lo **guarda**, no hay forma de recuperarlo desde el panel: guardar reemplaza los puntos y no queda copia del anterior. Sólo vuelve con un respaldo de la base entera, que también deshace todo lo demás desde esa hora. Antes de guardar, «Deshacer» sí lo recupera (comprobado el 2/12), y guardar un recorrido vacío pide confirmar. | Falta (para decidir) | Pregunta del probador, 2/12 |
-| H38 | Después de que Android relanza la app (al quitar las notificaciones), el GPS lee **una vez cada 2 s** con la pantalla apagada, no cada 10 s: 4959 lecturas entre las 08:11 y las 10:56 del 2/12. No se pierde nada (cero fallidas) y la batería bajó poco (3 % en 2 h 29 min), pero gasta más de lo que debería. Causa por ver: el cambio a 10 s no se aplicó, o hay dos pedidos de posiciones a la vez. | Falla (batería), causa por ver | Turno largo, 2/12 |
+| H38 | Después de que Android relanza la app (al quitar las notificaciones), el GPS lee **una vez cada 2 s** con la pantalla apagada, no cada 10 s: 4959 lecturas entre las 08:11 y las 10:56 del 2/12. No se pierde nada (cero fallidas) y la batería bajó poco (3 % en 2 h 29 min), pero gasta más de lo que debería. **Causa (dumpsys location, 2/12):** expo-location restaura la tarea con 2 s (pierde el intervalo guardado), y la app la corregía recién después de pedir los permisos; con el diálogo de las notificaciones abierto y la app atrás, ese pedido no volvía. Arreglado en JavaScript (bloque 45): falta publicarlo y probarlo. El arreglo nativo, para la próxima APK. | Falla (batería), **arreglada en el código** | Turno largo, 2/12 |
 | H28 | El mismo chofer con **dos sesiones abiertas** (H15) también hace que cerrar sesión no baje su combi: el servidor no la toca mientras quede otra sesión, por si el otro teléfono es el que maneja. En la ronda 3 eso hizo fallar el 3.3 y el 3.4. | Observación | Ronda 3, pasos 3.3 y 3.4 |
 | H19 | Cuando la sesión se cierra desde otro teléfono, el aviso del ingreso no es «Tu sesión ya no vale: entra de nuevo». Sale **«Sesión inválida o expirada»** con la app cerrada y **«Sesión cerrada»** con la app en ruta. Son los textos que manda el servidor; el de la app solo sale por otro camino. Funciona, pero el chofer lee tres textos distintos para lo mismo. | Observación | Ronda 2, pasos 5.8 y 5.12 |
 | H20 | En el paso 3.3 de la segunda ronda, lo mismo falló una vez y anduvo la siguiente: el arreglo de H11 y H12, sea cual sea, tiene que cubrir un caso que **no pasa siempre**. | Observación | Ronda 2, paso 3.3 |
@@ -601,8 +601,10 @@ Bloque 36 de CAMBIOS-PARA-REVISAR.md. Es JavaScript de la app: llega con
 
 - **H8 y H9:** cerrados el 2/12 (APK 0.3.4): dos horas y media con la
   pantalla apagada y las notificaciones quitadas, cero fallidas.
-- **H38:** después de un relanzamiento el GPS lee cada 2 s con la pantalla
-  apagada. Falta `adb shell dumpsys location`.
+- **H38:** después de un relanzamiento el GPS leía cada 2 s con la pantalla
+  apagada. Causa vista con `dumpsys location`; arreglado en JavaScript
+  (bloque 45), falta publicarlo y probarlo. Queda un parche nativo para la
+  próxima APK.
 - **H29:** con VER, el campo ahora sigue siendo de contraseña y lo escrito se
   muestra en una línea aparte (en la rama, sin publicar).
 - **H32** (el aviso de «otro dispositivo»).

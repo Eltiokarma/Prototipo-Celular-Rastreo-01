@@ -218,6 +218,11 @@ const CUPO_ES = {
 // clave; el servidor rechaza una nueva con espacios.
 const sinEspacios = (v) => v.replace(/\s+/g, '');
 
+// La cadencia del GPS que corresponde ahora: 3 s con la app en pantalla, 10 s
+// con la app atrás o la pantalla apagada (H33 y H38)
+const cadenciaAhora = () => (AppState.currentState === 'active'
+  ? gps.CADENCIA_PANTALLA_ENCENDIDA : gps.CADENCIA_PANTALLA_APAGADA);
+
 const PRESENTACION_MIN_MS = 1200;
 
 function Presentacion({ mostrando }) {
@@ -476,7 +481,7 @@ function Aplicacion() {
       cliente.current.marcarPresencia(previa, null, { retomada: true });
       setAviso(null);   // el aviso de permisos viejo no sobrevive al permiso dado
       if (!vigenteSesion()) return;
-      await gps.arrancar({ textoNotificacion: 'Turno en curso' });
+      await gps.arrancar({ textoNotificacion: 'Turno en curso', intervalo: cadenciaAhora() });
     }
   };
 
@@ -574,7 +579,7 @@ function Aplicacion() {
       // que sale a manejar. Si de verdad lo es, el servicio la reemplaza
       // con la primera respuesta del servidor.
       if (!vigente()) return;
-      await gps.arrancar({ textoNotificacion: reporta ? textoRef.current : 'Turno en curso' });
+      await gps.arrancar({ textoNotificacion: reporta ? textoRef.current : 'Turno en curso', intervalo: cadenciaAhora() });
     }
   };
 
@@ -938,7 +943,7 @@ function Aplicacion() {
       if (gps.diagnostico.detenidoPor || gps.diagnostico.sesionRechazada) return;
       if (!corriendo) {
         gps.diagnostico.servicio = 'caído, rearrancando';
-        gps.arrancar({ textoNotificacion: textoRef.current }).catch(() => {});
+        gps.arrancar({ textoNotificacion: textoRef.current, intervalo: cadenciaAhora() }).catch(() => {});
       } else if (servicioMudo({ ahora: Date.now(), corriendo, primerPlano: AppState.currentState === 'active',
                                 ultimaLectura: ultimaLectura.current, desde, ultimoRearranque: ultimoRearranque.current })) {
         // Android dice que corre, pero hace un minuto que no da ni una
