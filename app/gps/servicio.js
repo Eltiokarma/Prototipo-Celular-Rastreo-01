@@ -885,6 +885,15 @@ export function pedirPermisos() {
   return pidiendoPermisos;
 }
 async function pedirPermisosAhora() {
+  // Si ya están los dos, no se le pregunta nada a Android. Pedirlos igual
+  // pasaba por la pantalla de la app, y con otro diálogo abierto (el de las
+  // notificaciones, al relanzarse) la respuesta no llegaba hasta que el chofer
+  // volvía a la app: el GPS se quedaba esperando con la cadencia que dejó el
+  // relanzamiento (2 s durante 2 h 45 min, H38, 2/12).
+  try {
+    const [f, b] = await Promise.all([Location.getForegroundPermissionsAsync(), Location.getBackgroundPermissionsAsync()]);
+    if (f.status === 'granted' && b.status === 'granted') return { ok: true };
+  } catch {}
   const frente = await Location.requestForegroundPermissionsAsync();
   if (frente.status !== 'granted') return { ok: false, cual: 'primer plano' };
   const fondo = await Location.requestBackgroundPermissionsAsync();
@@ -951,12 +960,16 @@ export function arrancar(opciones = {}) {
 // actualiza sus opciones: no rearranca nada).
 let notificacionConfirmada = false;
 
-async function arrancarAhora({ textoNotificacion = 'Turno en curso' } = {}) {
+// `intervalo`: la cadencia que corresponde AHORA (App.js la elige según la
+// pantalla). Importa cuando la tarea ya corría: al relanzarse la app,
+// expo-location la restaura con 2 s (pierde el intervalo guardado, H38), y si
+// la app ya está atrás tiene que quedar en 10 s, no en 3.
+async function arrancarAhora({ textoNotificacion = 'Turno en curso', intervalo = CADENCIA_PANTALLA_ENCENDIDA } = {}) {
   hidratarGrabacionGuardada().catch(() => {});
   if (await Location.hasStartedLocationUpdatesAsync(TAREA_GPS)) {
     if (!notificacionConfirmada) {
-      console.log('[gps] la tarea ya corría: se le pide la notificación fija');
-      await empezarLecturas(textoNotificacion);
+      console.log(`[gps] la tarea ya corría: se le pide la notificación fija (cada ${intervalo} ms)`);
+      await empezarLecturas(textoNotificacion, intervalo);
     }
     diagnostico.servicio = 'corriendo';
     return;
@@ -1014,10 +1027,11 @@ function opcionesDeLectura(textoNotificacion, conServicio, intervalo = CADENCIA_
 // «vuelta al frente» App.js rearranca con la notificación. Sin el permiso de
 // ubicación «todo el tiempo» el segundo intento también falla, y ese error
 // es el que queda.
-async function empezarLecturas(textoNotificacion) {
+async function empezarLecturas(textoNotificacion, intervalo = CADENCIA_PANTALLA_ENCENDIDA) {
   try {
-    await Location.startLocationUpdatesAsync(TAREA_GPS, opcionesDeLectura(textoNotificacion, true));
+    await Location.startLocationUpdatesAsync(TAREA_GPS, opcionesDeLectura(textoNotificacion, true, intervalo));
     notificacionConfirmada = true;
+    diagnostico.cadencia = intervalo;
     // Volvió la notificación fija: el aviso de «anda sin ella» ya no vale
     if (diagnostico.sinPrimerPlano) diagnostico.errorServicio = null;
     diagnostico.sinPrimerPlano = false;

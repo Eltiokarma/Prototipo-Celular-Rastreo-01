@@ -555,7 +555,7 @@ function Empresas({ api, empresas, recargar, aviso, fallo }) {
             </div>
             <div className="campo">
               <label>Su clave</label>
-              <input value={form.clave} onChange={e => setForm({ ...form, clave: e.target.value })} />
+              <input value={form.clave} onChange={e => setForm({ ...form, clave: e.target.value.replace(/\s+/g, '') })} />
             </div>
           </div>
           <div style={{ fontSize: 12, color: 'var(--dim2)', lineHeight: 1.5, margin: '4px 0 12px' }}>

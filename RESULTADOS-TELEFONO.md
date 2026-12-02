@@ -446,14 +446,35 @@ seguida `adb logcat -d | findstr COOP-R14`.
 
 ---
 
+## 2/12, 08:25 a 10:56: el turno largo con la pantalla apagada (APK 0.3.4)
+
+Las notificaciones quitadas desde las 08:11 (Android relanzó la app), la
+pantalla apagada desde las 08:25 sin tocarla, el teléfono quieto y sin cargar.
+
+- **Batería:** 73 % → 70 % en 2 h 29 min (un poco más de 1 % por hora).
+- **Perfil a las 10:56:** «Servicio de GPS: corriendo · Lecturas del GPS 4959,
+  última hace 0 s · 2 repetidas · GPS enviadas 4955 · fallidas 0 · 1 no
+  usadas · último hace 3 s».
+
+**H8 y H9, cerrados:** ni una posición sin mandar en dos horas y media con
+la pantalla apagada y las notificaciones quitadas.
+
+**Lo raro (H38):** 4959 lecturas desde el relanzamiento de las 08:11 son una
+cada 2 s. Con la pantalla apagada tendría que ser una cada 10 s (unas 1200 en
+total). El cambio a 10 s sí se vio con adb a las 08:05 y a las 08:10, antes
+del relanzamiento. `adb shell dumpsys location` mostró la causa: ver H38 y
+el bloque 45.
+
+---
+
 ## Hallazgos (pendientes de analizar)
 
 | # | Qué | Tipo | Dónde se vio |
 |---|---|---|---|
-| H1 | La pantalla nativa de arranque muestra el **ícono de la app**, aunque la imagen del plugin es transparente. **En la APK 0.3.4** (bloque 43): falta verla en el teléfono. | Falla, **hecho en el código** | Caso 0, los dos teléfonos |
+| H1 | La pantalla nativa de arranque muestra el **ícono de la app**, aunque la imagen del plugin es transparente. **En la APK 0.3.4** (bloque 43), **comprobado el 2/12** en el Redmi y en el Poco. | Falla, **arreglada y comprobada** | Caso 0, los dos teléfonos |
 | H2 | El arranque es **~25 % más lento** en el Redmi 15C que en el Poco X7. | Observación | Caso 0 |
-| H3 | En la presentación debe salir **solo el logo de Micros Tempo**. Hoy sale el ícono, «MICROS TEMPO» y «Control de ruta». **En la APK 0.3.4** (bloque 43): falta verla en el teléfono. | Pedido, **hecho en el código** | Caso 0 |
-| H4 | El **nombre de la app** debe ser **Micros Tempo**, no «Control de ruta». **En la APK 0.3.4** (bloque 43): falta verla en el teléfono. | Pedido, **hecho en el código** | Caso 0 |
+| H3 | En la presentación debe salir **solo el logo de Micros Tempo**. Hoy sale el ícono, «MICROS TEMPO» y «Control de ruta». **En la APK 0.3.4** (bloque 43), **comprobado el 2/12** en el Redmi y en el Poco. | Pedido, **hecho y comprobado** | Caso 0 |
+| H4 | El **nombre de la app** debe ser **Micros Tempo**, no «Control de ruta». **En la APK 0.3.4** (bloque 43), **comprobado el 2/12** en el Redmi y en el Poco. | Pedido, **hecho y comprobado** | Caso 0 |
 | H5 | Si un chofer entró a la app pero **no salió a ruta**, Despacho no puede escribirle. Si el chofer le escribe, Despacho abre ese mensaje, pero después **no puede volver a abrir la conversación**. Pasa en el chat de la ruta, en el de la combi y en el personal. | Falla | Durante el caso 0 |
 | H6 | Cuando el chofer se queda sin señal, el teléfono del cobrador podría **ofrecer usar su propia posición** para la combi. | Idea | Caso 1 |
 | H7 | En el Redmi, la primera vez que se quitaron las notificaciones con el chofer en ruta, **la app se cerró sola**. El probador sospecha la RAM. | Falla | Caso 2, Redmi |
@@ -472,14 +493,17 @@ seguida `adb logcat -d | findstr COOP-R14`.
 | H25 | Pedir confirmación al tocar **Salir** (cerrar sesión), como ya la pide SALIR DE RUTA. | Pedido | Ronda 3, paso 1.8 |
 | H26 | Tocar **Perfil** no da ninguna señal de que se tocó: el probador no sabe si la app está lenta o si el táctil no tomó el dedo. | Pedido | Ronda 3, paso 1.8 |
 | H27 | Después de deslizar **SALIR A RUTA**, si sale la confirmación del relevo y se toca **Cancelar**, el botón se queda al final, en «IR». Vuelve al tocarlo. Antes no se notaba porque la pantalla cambiaba enseguida a la ruta. | Falla menor | Ronda 3, paso 6.5 |
-| H29 | Con **VER** prendido, el campo de contraseña usa el teclado normal: sugiere palabras y **aprende la clave**. Además acepta espacios. | Falla (seguridad) | Ronda 4, paso P.2 |
+| H29 | Con **VER** prendido, el campo de contraseña usa el teclado normal: sugiere palabras y **aprende la clave**. Además acepta espacios. **Comprobado el 2/12:** con VER la clave se ve en una línea aparte y el teclado no la aprende. Los espacios: desde el 2/12 los campos de clave (APK, web, Despacho) los sacan al escribir y el servidor rechaza una clave nueva con espacios (bloque 44). | Falla (seguridad), **arreglada y comprobada** (los espacios, en el código) | Ronda 4, paso P.2 |
 | H30 | Una imagen animada en la puerta para salir a ruta, como «picar el reloj del poste». El botón actual se ve muy plano. | Pedido de diseño | Ronda 4, paso 7.1 |
 | H31 | El **Cerrar** de Perfil tiene que responder al toque como Perfil y Salir. | Pedido | Ronda 4, paso 7.3 |
 | H32 | Con T2 fuera de la cuenta, T1 recibió «Tu sesión siguió en otro dispositivo o pestaña»: el servidor vio otro socket del mismo chofer. La app ya silencia su socket viejo al abrir uno nuevo, así que la causa no está clara. | Falla, causa por confirmar | Ronda 4, paso 2.8 |
-| H33 | Bajar la cadencia del GPS a 10 s al apagar la pantalla **nunca funcionó**: expo-location rechaza el cambio porque la app ya está atrás, y el error se tragaba en silencio. El GPS sigue a 3 s con la pantalla apagada, que gasta más batería. **Arreglado el 27/11 en la APK 0.3.4** (bloque 42, parche a expo-location): falta comprobarlo con adb. | Falla (batería), **arreglada en el código** | Descubierto leyendo expo-location, ronda 4 |
+| H33 | Bajar la cadencia del GPS a 10 s al apagar la pantalla **nunca funcionó**: expo-location rechaza el cambio porque la app ya está atrás, y el error se tragaba en silencio. El GPS sigue a 3 s con la pantalla apagada, que gasta más batería. **Arreglado el 27/11 en la APK 0.3.4** (bloque 42, parche a expo-location) y **comprobado con adb el 2/12**: a las 08:05:07, al apagar la pantalla, «COOP-R14: opciones de 'coop-r14-gps' cambiadas con la app atrás (cada 10000 ms)» y «[gps] cadencia 10000 ms». Y a las 08:09:29, al desbloquear con la app adelante, «[gps] cadencia 3000 ms». **Cerrado.** | Falla (batería), **arreglada en el código** | Descubierto leyendo expo-location, ronda 4 |
 | H34 | La app no pedía los permisos al entrar: ubicación, notificaciones y batería salían recién al deslizar SALIR A RUTA (en el Poco, los tres de golpe al arrancar; en el Redmi el probador fue a Ajustes a mano antes). El probador prefiere que se pidan apenas se entra, como en la mayoría de las apps. **Hecho el 27/11** (bloque 41) y **comprobado en el teléfono** el mismo día: con la app recién instalada y el arreglo aplicado, al entrar pidió ubicación, notificaciones y batería. Ojo: una APK recién instalada arranca con lo que trae adentro; el arreglo publicado recién vale después de bajarlo (un minuto en el ingreso) y de cerrar y abrir la app. | Pedido, **arreglado y comprobado** | APK 0.3.3, 27/11 |
-| H35 | En el Redmi, Despacho lo mostró SIN SEÑAL un rato a las 08:41. El logcat: después de que Android relanzó la app (al quitar las notificaciones), el GPS andaba **sin la notificación fija** (bloque 36); el probador tocó Inicio a las 08:40:42 y Android cortó las posiciones 60 s, hasta que volvió a la app a las 08:41:40. Al volver, la app arrancó la notificación fija y el GPS siguió en segundo plano sin cortes hasta las 08:50. Es lo que el aviso «Toca el botón de inicio de Android y vuelve a abrir la app» resuelve. Coincidió con la desinstalación del Poco, pero no tiene que ver. **Causa y arreglo en la APK 0.3.4** (bloque 42): la tarea restaurada al relanzar corría sin la notificación fija porque expo-location creía que la app estaba atrás; ahora le pregunta a Android, y la app pide la notificación aunque la tarea ya corra. | Falla, **arreglada en el código** | APK 0.3.3, 27/11 |
+| H35 | En el Redmi, Despacho lo mostró SIN SEÑAL un rato a las 08:41. El logcat: después de que Android relanzó la app (al quitar las notificaciones), el GPS andaba **sin la notificación fija** (bloque 36); el probador tocó Inicio a las 08:40:42 y Android cortó las posiciones 60 s, hasta que volvió a la app a las 08:41:40. Al volver, la app arrancó la notificación fija y el GPS siguió en segundo plano sin cortes hasta las 08:50. Es lo que el aviso «Toca el botón de inicio de Android y vuelve a abrir la app» resuelve. Coincidió con la desinstalación del Poco, pero no tiene que ver. **Causa y arreglo en la APK 0.3.4** (bloque 42): la tarea restaurada al relanzar corría sin la notificación fija porque expo-location creía que la app estaba atrás; ahora le pregunta a Android, y la app pide la notificación aunque la tarea ya corra. **Comprobado con adb el 2/12 en la APK 0.3.4:** a las 08:11:06 Android mata la app al quitarle las notificaciones y a las 08:11:16, con la app relanzada adelante, arranca el servicio con la notificación fija («Background started FGS: Allowed … LocationTaskService … uidState: TOP»), sin esperar a que la app pase por atrás. Con Inicio, Despacho lo siguió viendo en vivo. | Falla, **arreglada y comprobada** | APK 0.3.3, 27/11 |
 | H36 | Al desinstalar la app del Poco con el chofer en ruta, Despacho siguió mostrando su combi SIN SEÑAL hasta que la app nueva entró. Es a propósito: el servidor no distingue un teléfono desinstalado de una combi en una zona sin señal, y esa combi no se le puede perder a Despacho. Se retira al salir de ruta, cerrar sesión o entrar de nuevo. | Observación (así está diseñado) | APK 0.3.3, 27/11 |
+| H37 | Si alguien de Despacho borra el recorrido entero y lo **guarda**, no hay forma de recuperarlo desde el panel: guardar reemplaza los puntos y no queda copia del anterior. Sólo vuelve con un respaldo de la base entera, que también deshace todo lo demás desde esa hora. Antes de guardar, «Deshacer» sí lo recupera (comprobado el 2/12), y guardar un recorrido vacío pide confirmar. | Falta (para decidir) | Pregunta del probador, 2/12 |
+| H38 | Después de que Android relanza la app (al quitar las notificaciones), el GPS lee **una vez cada 2 s** con la pantalla apagada, no cada 10 s: 4959 lecturas entre las 08:11 y las 10:56 del 2/12. No se pierde nada (cero fallidas) y la batería bajó poco (3 % en 2 h 29 min), pero gasta más de lo que debería. **Causa (dumpsys location, 2/12):** expo-location restaura la tarea con 2 s (pierde el intervalo guardado), y la app la corregía recién después de pedir los permisos; con el diálogo de las notificaciones abierto y la app atrás, ese pedido no volvía. Arreglado en JavaScript (bloque 45): falta publicarlo y probarlo. El arreglo nativo, para la próxima APK. | Falla (batería), **arreglada en el código** | Turno largo, 2/12 |
+| H39 | El **limpiador de Xiaomi** (la escoba de recientes) cierra la app en ruta («OneKeyClean», 15:38:29 del 2/12) y el GPS se apaga con ella. Al abrirla de nuevo se recupera sola: a las 15:38:36, 7 s después, ya llegaban posiciones; la tarea se corrigió a 3 s y, con la pantalla apagada, a 10 s. Si el chofer no la abre, el GPS queda apagado: es de Android y no se evita desde la app. **Para el manual:** no usar el limpiador mientras se está en ruta. | Observación (comprobada) | Prueba del probador, 2/12 |
 | H28 | El mismo chofer con **dos sesiones abiertas** (H15) también hace que cerrar sesión no baje su combi: el servidor no la toca mientras quede otra sesión, por si el otro teléfono es el que maneja. En la ronda 3 eso hizo fallar el 3.3 y el 3.4. | Observación | Ronda 3, pasos 3.3 y 3.4 |
 | H19 | Cuando la sesión se cierra desde otro teléfono, el aviso del ingreso no es «Tu sesión ya no vale: entra de nuevo». Sale **«Sesión inválida o expirada»** con la app cerrada y **«Sesión cerrada»** con la app en ruta. Son los textos que manda el servidor; el de la app solo sale por otro camino. Funciona, pero el chofer lee tres textos distintos para lo mismo. | Observación | Ronda 2, pasos 5.8 y 5.12 |
 | H20 | En el paso 3.3 de la segunda ronda, lo mismo falló una vez y anduvo la siguiente: el arreglo de H11 y H12, sea cual sea, tiene que cubrir un caso que **no pasa siempre**. | Observación | Ronda 2, paso 3.3 |
@@ -570,24 +594,26 @@ Bloque 36 de CAMBIOS-PARA-REVISAR.md. Es JavaScript de la app: llega con
 | # | Qué se hizo | Seguro de la causa |
 |---|---|---|
 | H8 y H9 | Si expo-location rechaza arrancar con la notificación fija «porque la app está atrás», el GPS arranca **sin** ella: da posiciones mientras la app está en pantalla. Al primer «vuelta al frente» se rearranca con la notificación. Mientras tanto, la app le dice al chofer: «Tu GPS anda, pero se va a cortar cuando apagues la pantalla. Toca el botón de inicio de Android y vuelve a abrir la app para que quede fijo». | **Sí**: el mensaje de Perfil y el código de expo-location coinciden. Falta comprobar en el teléfono que el arranque sin notificación sí da posiciones. |
-| H29 | Con VER, el teclado de contraseña a la vista, sin sugerencias ni diccionario. Los espacios se siguen aceptando. | Sí. |
+| H29 | Con VER, el teclado de contraseña a la vista, sin sugerencias ni diccionario. Los espacios se siguen aceptando. **Comprobado el 2/12:** con VER la clave se ve en una línea aparte y el teclado no la aprende. Los espacios: desde el 2/12 los campos de clave (APK, web, Despacho) los sacan al escribir y el servidor rechaza una clave nueva con espacios (bloque 44). | Falla (seguridad), **arreglada y comprobada** (los espacios, en el código)
 | H31 | El Cerrar de Perfil, con margen y respuesta al apretar. | — |
 | H33 | El cambio de cadencia rechazado ya no se anota como error del servicio. **Bajar a 10 s con la pantalla apagada sigue sin funcionar**: hay que hacerlo antes de que la app pase atrás, o con otro mecanismo. | Sí (la causa); el ahorro, pendiente. |
 
 ## Lo que falta
 
-- **H8 y H9:** la causa está vista con adb y es de `expo-task-manager`. La
-  recarga del bloque 37 no sirvió e hizo daño; el bloque 38 la saca. El
-  parche de la APK 0.3.2 (bloque 39) no llegó a compilarse: la 0.3.2 siguió
-  muda (27/11). Con la 0.3.3 (bloque 40), compilado desde la fuente, el GPS
-  sigue dando posiciones después de quitar las notificaciones (adb, 27/11,
-  08:38 a 08:50). Falta: verlo en Despacho y con la pantalla apagada.
+- **H8 y H9:** cerrados el 2/12 (APK 0.3.4): dos horas y media con la
+  pantalla apagada y las notificaciones quitadas, cero fallidas.
+- **H38:** después de un relanzamiento el GPS leía cada 2 s con la pantalla
+  apagada. Causa vista con `dumpsys location`; arreglado en JavaScript
+  (bloque 45), falta publicarlo y probarlo. Queda un parche nativo para la
+  próxima APK.
 - **H29:** con VER, el campo ahora sigue siendo de contraseña y lo escrito se
   muestra en una línea aparte (en la rama, sin publicar).
 - **H32** (el aviso de «otro dispositivo»).
 - **H33** (la cadencia con la pantalla apagada): arreglado en la APK 0.3.4
-  (bloque 42). Falta compilarla y ver con adb «[gps] cadencia 10000 ms» al
-  apagar la pantalla.
+  y comprobado con adb el 2/12: baja a 10000 ms al apagar la pantalla y
+  vuelve a 3000 ms al desbloquear. Cerrado.
 - **H30** (la imagen animada de la puerta): pedido de diseño, para decidir.
-- **Despacho:** `paneles` falla en `main` desde el #83 (C3, texto bajo 12 px,
-  y N4, borrar un tramo).
+- **H37** (recuperar un recorrido guardado por error): para decidir si se
+  guardan las versiones anteriores.
+- **Despacho:** `paneles` fallaba en `main` desde el #83; arreglado (#91) y
+  comprobado el 2/12 («Deshacer» recupera un tramo borrado).

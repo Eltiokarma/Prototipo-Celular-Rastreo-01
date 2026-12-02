@@ -212,6 +212,17 @@ const CUPO_ES = {
   sos: 'SOS',
 };
 
+// Las contraseñas no llevan espacios: el teclado los agrega solo después de
+// una palabra, no se ven en el campo, y la clave «bien escrita» no entraba
+// (pruebas en teléfono, 2/12). Se sacan al escribir, en todos los campos de
+// clave; el servidor rechaza una nueva con espacios.
+const sinEspacios = (v) => v.replace(/\s+/g, '');
+
+// La cadencia del GPS que corresponde ahora: 3 s con la app en pantalla, 10 s
+// con la app atrás o la pantalla apagada (H33 y H38)
+const cadenciaAhora = () => (AppState.currentState === 'active'
+  ? gps.CADENCIA_PANTALLA_ENCENDIDA : gps.CADENCIA_PANTALLA_APAGADA);
+
 const PRESENTACION_MIN_MS = 1200;
 
 function Presentacion({ mostrando }) {
@@ -470,7 +481,7 @@ function Aplicacion() {
       cliente.current.marcarPresencia(previa, null, { retomada: true });
       setAviso(null);   // el aviso de permisos viejo no sobrevive al permiso dado
       if (!vigenteSesion()) return;
-      await gps.arrancar({ textoNotificacion: 'Turno en curso' });
+      await gps.arrancar({ textoNotificacion: 'Turno en curso', intervalo: cadenciaAhora() });
     }
   };
 
@@ -568,7 +579,7 @@ function Aplicacion() {
       // que sale a manejar. Si de verdad lo es, el servicio la reemplaza
       // con la primera respuesta del servidor.
       if (!vigente()) return;
-      await gps.arrancar({ textoNotificacion: reporta ? textoRef.current : 'Turno en curso' });
+      await gps.arrancar({ textoNotificacion: reporta ? textoRef.current : 'Turno en curso', intervalo: cadenciaAhora() });
     }
   };
 
@@ -932,7 +943,7 @@ function Aplicacion() {
       if (gps.diagnostico.detenidoPor || gps.diagnostico.sesionRechazada) return;
       if (!corriendo) {
         gps.diagnostico.servicio = 'caído, rearrancando';
-        gps.arrancar({ textoNotificacion: textoRef.current }).catch(() => {});
+        gps.arrancar({ textoNotificacion: textoRef.current, intervalo: cadenciaAhora() }).catch(() => {});
       } else if (servicioMudo({ ahora: Date.now(), corriendo, primerPlano: AppState.currentState === 'active',
                                 ultimaLectura: ultimaLectura.current, desde, ultimoRearranque: ultimoRearranque.current })) {
         // Android dice que corre, pero hace un minuto que no da ni una
@@ -1413,7 +1424,7 @@ function Entrar({ servidor, aviso, central, onEntrar, clienteRef }) {
             vista» no alcanzó: el de Xiaomi siguió sugiriendo (ronda 5, paso
             8.3). Ahora VER muestra lo escrito en una línea aparte, debajo, y
             el teclado nunca recibe la clave como texto común. */}
-        <TextInput style={[s.campo, s.campoSinBorde]} value={clave} onChangeText={setClave}
+        <TextInput style={[s.campo, s.campoSinBorde]} value={clave} onChangeText={(v) => setClave(sinEspacios(v))}
           secureTextEntry autoCapitalize="none" autoCorrect={false}
           spellCheck={false} autoComplete="password" importantForAutofill="yes"
           placeholderTextColor={C.tenue} onSubmitEditing={enviar} />
@@ -2507,7 +2518,7 @@ function Perfil({ sesion, marca, diag, onCerrar, onCerrarTodo }) {
 
                   {claveDe === c.unitId && (<>
                     <TextInput style={[s.campo, { marginTop: 10 }]}
-                      value={claveNuevaCob} onChangeText={setClaveNuevaCob}
+                      value={claveNuevaCob} onChangeText={(v) => setClaveNuevaCob(sinEspacios(v))}
                       placeholder="Contraseña nueva (mínimo 6)" placeholderTextColor={C.tenue} secureTextEntry />
                     <Pressable style={[s.botonAncho, { backgroundColor: C.brillante, marginTop: 10 }]}
                       onPress={async () => {
@@ -2526,9 +2537,9 @@ function Perfil({ sesion, marca, diag, onCerrar, onCerrarTodo }) {
             {/* La contraseña: con la actual en la mano */}
             <View style={s.divisor} />
             <Text style={s.perfilSeccion}>CAMBIAR CONTRASEÑA</Text>
-            <TextInput style={s.campo} value={claveActual} onChangeText={setClaveActual}
+            <TextInput style={s.campo} value={claveActual} onChangeText={(v) => setClaveActual(sinEspacios(v))}
               placeholder="Contraseña actual" placeholderTextColor={C.tenue} secureTextEntry />
-            <TextInput style={[s.campo, { marginTop: 10 }]} value={claveNueva} onChangeText={setClaveNueva}
+            <TextInput style={[s.campo, { marginTop: 10 }]} value={claveNueva} onChangeText={(v) => setClaveNueva(sinEspacios(v))}
               placeholder="Contraseña nueva (mínimo 6)" placeholderTextColor={C.tenue} secureTextEntry />
             <Pressable style={[s.botonAncho, { backgroundColor: C.brillante, marginTop: 12 }]}
               onPress={async () => {

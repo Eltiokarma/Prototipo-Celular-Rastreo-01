@@ -1897,7 +1897,7 @@ function LoginScreen({ onSuccess, notice }) {
 
       <div onKeyDown={handleKeyDown}>
         <Field label="Usuario" value={user} onChange={setUser} autoFocus={true} error={!!error && !user} />
-        <Field label="Contraseña" value={pass} onChange={setPass} type="password" error={!!error} />
+        <Field label="Contraseña" value={pass} onChange={v => setPass(v.replace(/\s+/g, ''))} type="password" error={!!error} />
       </div>
 
       {(error || notice) && (
