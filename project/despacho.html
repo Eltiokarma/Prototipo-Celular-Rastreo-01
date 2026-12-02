@@ -1374,6 +1374,9 @@ function Trazador({ routeId, routeName, variantes, api, onClose, onGuardado }) {
   // Las grabaciones de la calle (3.4): null = todavía no se pidieron
   const [grabaciones, setGrabaciones] = React.useState(null);
   const [verGrabaciones, setVerGrabaciones] = React.useState(false);
+  // Las versiones guardadas de este recorrido (H37): null = no se pidieron
+  const [versiones, setVersiones] = React.useState(null);
+  const [verVersiones, setVerVersiones] = React.useState(false);
   // Y los pedidos de grabación (4.5): Despacho le encarga una a una unidad,
   // la app la arranca sola en su próximo reporte. La flota de la ruta se
   // carga una vez para el selector; los pedidos se recargan con cada
@@ -1381,6 +1384,45 @@ function Trazador({ routeId, routeName, variantes, api, onClose, onGuardado }) {
   const [pedidos, setPedidos] = React.useState([]);
   const [flota, setFlota] = React.useState(null);
   const [unidadPedir, setUnidadPedir] = React.useState('');
+  // H37: guardar reemplaza el recorrido, y antes no quedaba copia. El
+  // servidor guarda las últimas 20 versiones de cada variante; cargar una la
+  // pone en el editor como un cambio más (se deshace con «Deshacer») y recién
+  // queda con «Guardar recorrido», con su confirmación de siempre.
+  // Día y hora de una versión, siempre día/mes (el formato del navegador
+  // puede ser mes/día: «12/2» se leía como 12 de febrero)
+  const cuandoVersion = (ts) => `${new Date(ts).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' })} ${nowTime(ts)}`;
+  const cargarVersiones = () => {
+    setVersiones(null);
+    const q = variantId ? `?variantId=${variantId}` : '';
+    api(`/admin/routes/${encodeURIComponent(routeId)}/versiones${q}`)
+      .then(d => setVersiones(d.versiones || []))
+      .catch(e => { setVersiones([]); setError(e.message); });
+  };
+  const cargarVersion = (v) => {
+    const generacion = generacionRef.current;
+    api(`/admin/routes/${encodeURIComponent(routeId)}/versiones/${v.versionId}`)
+      .then(d => {
+        const actual = editorRef.current;
+        if (generacion !== generacionRef.current || ocupadoRef.current || !actual.tramos) return;
+        const nuevos = {
+          ida: (d.tramos?.ida || []).map(p => [p.lat, p.lng]),
+          vuelta: (d.tramos?.vuelta || []).map(p => [p.lat, p.lng]),
+        };
+        // Los dos tramos en UN paso del historial: un solo «Deshacer» vuelve
+        // a lo que había
+        const historia = { antes: [...actual.historial.antes.slice(-59), { tramos: actual.tramos, tramo: tramoRef.current }], despues: [] };
+        setHistorial(historia);
+        editorRef.current = { ...actual, tramos: nuevos, historial: historia };
+        setTramos(nuevos);
+        cambiarTramo(nuevos[tramoRef.current].length || !nuevos.ida.length ? tramoRef.current : 'ida');
+        encuadradoRef.current = false;
+        setVerVersiones(false);
+        setError(null);
+        setAviso(`Cargada la versión del ${cuandoVersion(v.savedAt)}. `
+          + 'Revísala en el mapa y toca «Guardar recorrido» para que quede. «Deshacer» vuelve a lo que tenías.');
+      })
+      .catch(e => setError(e.message));
+  };
   const cargarGrabaciones = () => {
     api('/admin/grabaciones')
       .then(d => { setGrabaciones(d.grabaciones || []); setPedidos(d.pedidos || []); })
@@ -2094,6 +2136,51 @@ function Trazador({ routeId, routeName, variantes, api, onClose, onGuardado }) {
                       title={`Cargar estos puntos como la ${tramo} (después ajustas y guardas como siempre)`}>
                       Usar en la {tramo}
                     </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {/* H37: lo guardado antes. Guardar reemplaza el recorrido; esto
+                lo trae de vuelta (al editor, sin guardar). */}
+            <button onClick={() => {
+              setVerVersiones(v => !v);
+              if (!verVersiones) cargarVersiones();
+            }} style={{ ...btnSecundario(38), width: '100%', color: HUD.fg2 }}>
+              {verVersiones ? 'Ocultar versiones' : 'Versiones anteriores'}
+            </button>
+            {verVersiones && (
+              <div data-versiones style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {!versiones && <span style={{ fontSize: 12, color: HUD.dim3 }}>Cargando…</span>}
+                {versiones && versiones.length === 0 && (
+                  <span style={{ fontSize: 12, color: HUD.dim3 }}>
+                    Todavía no hay versiones: se anotan cada vez que se guarda el recorrido.
+                  </span>
+                )}
+                {(versiones || []).map(v => (
+                  <div key={v.versionId} style={{
+                    ...tarjeta('8px 10px'), borderRadius: 8, display: 'flex',
+                    alignItems: 'center', gap: 8,
+                  }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 12, fontWeight: 700 }}>{cuandoVersion(v.savedAt)}</div>
+                      <div style={{ fontSize: 12, color: HUD.dim2 }}>{v.quien || 'Antes del historial'}</div>
+                      <div style={{ fontFamily: mono, fontSize: 12, color: HUD.dim3 }}>
+                        {v.puntosIda ? (<>
+                          <span style={{ whiteSpace: 'nowrap' }}>ida {(v.largoIdaM / 1000).toFixed(1)} km</span>
+                          {' · '}
+                          <span style={{ whiteSpace: 'nowrap' }}>{v.puntosVuelta ? `vuelta ${(v.largoVueltaM / 1000).toFixed(1)} km` : 'sin vuelta'}</span>
+                        </>) : 'recorrido vacío'}
+                      </div>
+                    </div>
+                    {v.actual
+                      ? <span style={{ fontSize: 12, color: HUD.dim2, flexShrink: 0 }}>La guardada</span>
+                      : (
+                        <button data-cargar-version disabled={!tramos || guardando || tieneBorrador}
+                          onClick={() => cargarVersion(v)} style={{ ...btnChico(HUD.fg2), flexShrink: 0 }}
+                          title="La pone en el editor. Queda recién cuando tocas «Guardar recorrido»">
+                          Cargar
+                        </button>
+                      )}
                   </div>
                 ))}
               </div>

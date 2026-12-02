@@ -718,6 +718,29 @@ function armarTramo(puntos) {
 // Los puntos que se leen son los de la variante ACTIVA: activar otra y
 // recargar acá es todo lo que hace falta para que cambie el trazado con el
 // que se miden progreso, brechas y desvíos de esa ruta.
+// Las versiones de cada recorrido (H37, 2/12). Guardar un recorrido
+// REEMPLAZA los puntos: si alguien borraba la ida y guardaba, no había vuelta
+// desde el panel (sólo un respaldo de la base entera, que deshace todo lo
+// demás). Cada guardado deja acá una copia de lo que quedó, con quién y
+// cuándo; se guardan las últimas VERSIONES_POR_VARIANTE de cada variante.
+// Recuperar una NO la guarda: el editor la carga como un dibujo más, y se
+// guarda con «Guardar recorrido», como siempre.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS route_point_versions (
+    versionId INTEGER PRIMARY KEY AUTOINCREMENT,
+    variantId INTEGER NOT NULL,
+    routeId TEXT NOT NULL,
+    savedAt INTEGER NOT NULL,
+    savedBy TEXT,                      -- null: lo que había antes del historial
+    ida TEXT NOT NULL,                 -- JSON [[lat, lng], …]
+    vuelta TEXT NOT NULL,
+    largoIdaM INTEGER NOT NULL,
+    largoVueltaM INTEGER NOT NULL
+  )
+`);
+db.exec('CREATE INDEX IF NOT EXISTS idx_route_point_versions ON route_point_versions (variantId, versionId)');
+const VERSIONES_POR_VARIANTE = 20;
+
 function puntosDeVariante(variantId, leg) {
   return db.prepare(
     'SELECT lat, lng FROM route_points WHERE variantId = ? AND leg = ? ORDER BY seq'
@@ -5978,6 +6001,43 @@ app.get('/admin/routes/:routeId/points', requireDispatch, (req, res) => {
   });
 });
 
+// Las versiones guardadas del recorrido de una variante (H37): la más nueva
+// primero, que es la que está guardada ahora. Sin los puntos: la lista es
+// liviana, y los puntos se piden al elegir una.
+app.get('/admin/routes/:routeId/versiones', requireDispatch, (req, res) => {
+  const routeId = String(req.params.routeId);
+  const veto = vetoDeRuta(req, routeId);
+  if (veto) return res.status(veto.error).json({ error: veto.msg });
+  const variante = varianteObjetivo(req, routeId);
+  if (!variante) return res.status(404).json({ error: 'Esa variante no existe' });
+  const filas = db.prepare(`
+    SELECT v.versionId, v.savedAt, v.savedBy, u.name AS nombre, v.ida, v.vuelta, v.largoIdaM, v.largoVueltaM
+    FROM route_point_versions v LEFT JOIN users u ON u.unitId = v.savedBy
+    WHERE v.variantId = ? ORDER BY v.versionId DESC`).all(variante.variantId);
+  res.json({
+    variante: { variantId: variante.variantId, name: variante.name },
+    versiones: filas.map((f, i) => ({
+      versionId: f.versionId, savedAt: f.savedAt,
+      quien: f.savedBy ? (f.nombre || f.savedBy) : null,
+      puntosIda: JSON.parse(f.ida).length, puntosVuelta: JSON.parse(f.vuelta).length,
+      largoIdaM: f.largoIdaM, largoVueltaM: f.largoVueltaM,
+      actual: i === 0,
+    })),
+  });
+});
+
+app.get('/admin/routes/:routeId/versiones/:versionId', requireDispatch, (req, res) => {
+  const routeId = String(req.params.routeId);
+  const veto = vetoDeRuta(req, routeId);
+  if (veto) return res.status(veto.error).json({ error: veto.msg });
+  const f = db.prepare('SELECT * FROM route_point_versions WHERE versionId = ? AND routeId = ?')
+    .get(Number(req.params.versionId), routeId);
+  if (!f) return res.status(404).json({ error: 'Esa versión ya no está' });
+  const comoPuntos = (txt) => JSON.parse(txt).map(([lat, lng]) => ({ lat, lng }));
+  res.json({ versionId: f.versionId, variantId: f.variantId, savedAt: f.savedAt,
+             tramos: { ida: comoPuntos(f.ida), vuelta: comoPuntos(f.vuelta) } });
+});
+
 // Guarda el recorrido completo de una vez: llega la lista entera de puntos y
 // reemplaza la anterior. Es más simple y más seguro que editar punto por
 // punto — el panel manda lo que quedó dibujado en el mapa.
@@ -5988,6 +6048,19 @@ app.get('/admin/routes/:routeId/points', requireDispatch, (req, res) => {
 // queda atrás justo en lo que recalcula todas las brechas de una ruta.
 //
 // Devuelve { error, status } o el resultado. `quien` es solo para el diario.
+// Una versión del recorrido de una variante (H37). Se llama dentro de la
+// transacción del guardado: si la escritura falla, tampoco queda la versión.
+function anotarVersion(routeId, variantId, tramos, quien, cuando) {
+  const comoLista = (pts) => JSON.stringify(pts.map(p => [p.lat, p.lng]));
+  const largo = (pts) => { const t = armarTramo(pts); return t ? Math.round(t.largoM) : 0; };
+  db.prepare(`INSERT INTO route_point_versions (variantId, routeId, savedAt, savedBy, ida, vuelta, largoIdaM, largoVueltaM)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(variantId, routeId, cuando, quien, comoLista(tramos.ida), comoLista(tramos.vuelta), largo(tramos.ida), largo(tramos.vuelta));
+  db.prepare(`DELETE FROM route_point_versions WHERE variantId = ? AND versionId NOT IN
+              (SELECT versionId FROM route_point_versions WHERE variantId = ? ORDER BY versionId DESC LIMIT ?)`)
+    .run(variantId, variantId, VERSIONES_POR_VARIANTE);
+}
+
 function guardarRecorrido(routeId, variante, cuerpoCrudo, quien) {
   // Llegan los dos tramos. Se acepta también una lista suelta, que se toma
   // como la ida (así no se rompe nada que mande el formato viejo).
@@ -6024,9 +6097,17 @@ function guardarRecorrido(routeId, variante, cuerpoCrudo, quien) {
   }
 
   const guardar = db.transaction(() => {
+    // H37: el recorrido de antes del primer guardado con historial no está
+    // en ninguna versión; se lo anota antes de pisarlo
+    const yaHay = db.prepare('SELECT 1 FROM route_point_versions WHERE variantId = ? LIMIT 1').get(variante.variantId);
+    if (!yaHay) {
+      const previos = { ida: puntosDeVariante(variante.variantId, 'ida'), vuelta: puntosDeVariante(variante.variantId, 'vuelta') };
+      if (previos.ida.length || previos.vuelta.length) anotarVersion(routeId, variante.variantId, previos, null, Date.now() - 1);
+    }
     db.prepare('DELETE FROM route_points WHERE variantId = ?').run(variante.variantId);
     const ins = db.prepare('INSERT INTO route_points (variantId, leg, seq, lat, lng) VALUES (?, ?, ?, ?, ?)');
     for (const leg of TRAMOS) limpios[leg].forEach((p, i) => ins.run(variante.variantId, leg, i, p.lat, p.lng));
+    anotarVersion(routeId, variante.variantId, limpios, quien || null, Date.now());
   });
   guardar();
 
