@@ -1498,6 +1498,14 @@ setInterval(() => {
 // cuentas viejas con claves cortas tienen que poder entrar hasta que Despacho
 // se las resetee, si no quedarían afuera de golpe.
 const CLAVE_MINIMA = 6;
+// Las contraseñas NUEVAS no llevan espacios: un espacio de más (el teclado
+// los agrega después de una palabra) no se ve en el campo y deja al chofer
+// afuera con una clave que él cree bien escrita (pruebas en teléfono,
+// 2/12). Los campos de las apps ya los sacan al escribir; esto es por si
+// llega uno igual. El login no se toca: una clave vieja con espacios sigue
+// entrando por donde se la cree, y Despacho la puede resetear.
+const CLAVE_SIN_ESPACIOS = 'La contraseña no puede tener espacios';
+const claveConEspacios = (clave) => /\s/.test(clave);
 const DISPATCH_ID = 'DESPACHO';
 
 // ─── LAS DOS PUERTAS QUE SE REVISAN ANTES DE TOCAR NADA ──────
@@ -4712,6 +4720,7 @@ app.post('/perfil/clave', (req, res) => {
   if (nueva.length < CLAVE_MINIMA || nueva.length > 64) {
     return res.status(400).json({ error: `La contraseña nueva necesita mínimo ${CLAVE_MINIMA} caracteres` });
   }
+  if (claveConEspacios(nueva)) return res.status(400).json({ error: CLAVE_SIN_ESPACIOS });
   // Con freno, como el login: sin él, con un token robado se probaban claves
   // sin límite (60 en 2,5 s) hasta dar con la actual, se la cambiaba y eso
   // cerraba las demás sesiones: el dueño quedaba afuera. Y cada intento es un
@@ -4937,6 +4946,7 @@ app.post('/perfil/cobradores/:unitId/clave', (req, res) => {
   if (nueva.length < CLAVE_MINIMA || nueva.length > 64) {
     return res.status(400).json({ error: `La contraseña necesita entre ${CLAVE_MINIMA} y 64 caracteres` });
   }
+  if (claveConEspacios(nueva)) return res.status(400).json({ error: CLAVE_SIN_ESPACIOS });
   const c = cobradorDeSuCombi(user, req.params.unitId, res);
   if (!c) return;
   // Y su privado personal con Despacho, de acá para atrás, deja de verse con
@@ -6344,6 +6354,7 @@ function altaDePersona(req, body, { silencioso = false, passHash = null } = {}) 
   if (password.length < CLAVE_MINIMA || password.length > 64) {
     return { status: 400, error: `La contraseña necesita entre ${CLAVE_MINIMA} y 64 caracteres` };
   }
+  if (claveConEspacios(password)) return { status: 400, error: CLAVE_SIN_ESPACIOS };
   if (!routeId) return { status: 400, error: 'La empresa todavía no tiene ninguna ruta' };
   if (db.prepare('SELECT unitId FROM users WHERE unitId = ?').get(unitId)) {
     return { status: 409, error: 'Ese usuario ya está tomado' };
@@ -6972,6 +6983,7 @@ app.post('/admin/users/:unitId/password', requireDispatch, (req, res) => {
   if (password.length < CLAVE_MINIMA || password.length > 64) {
     return res.status(400).json({ error: `La contraseña nueva necesita mínimo ${CLAVE_MINIMA} caracteres` });
   }
+  if (claveConEspacios(password)) return res.status(400).json({ error: CLAVE_SIN_ESPACIOS });
   const chequeo = cuentaEnAlcance(req, unitId);
   if (chequeo.error) return res.status(chequeo.error).json({ error: chequeo.msg });
   db.prepare('UPDATE users SET passHash = ? WHERE unitId = ?').run(hashPassword(password), unitId);

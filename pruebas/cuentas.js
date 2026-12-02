@@ -90,6 +90,9 @@ async function arrancar() {
   ok('ni da de baja a otro supervisor', r.status === 403 && !!base.prepare("SELECT 1 FROM users WHERE unitId = 'supB'").get(), r.body);
   r = await pedir('/admin/users/supA/password', { method: 'POST', headers: HS, body: JSON.stringify({ password: 'otraclave123' }) });
   ok('ni la suya por esta puerta (para eso está su perfil)', r.status === 403, r.body);
+  // 2/12: el reseteo tampoco acepta espacios (el campo de Despacho ya los saca)
+  r = await pedir('/admin/users/supA/password', { method: 'POST', headers: HG, body: JSON.stringify({ password: 'nueva clave123' }) });
+  ok('resetear con una clave con espacios: 400', r.status === 400, r.status);
   r = await pedir('/admin/users/supA/password', { method: 'POST', headers: HG, body: JSON.stringify({ password: 'nuevaclave123' }) });
   ok('la gerencia sí', r.status === 200, r.body);
 

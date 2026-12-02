@@ -163,6 +163,11 @@ const dias = n => Date.now() - n * 86400_000;
       body: JSON.stringify({ actual: 'clave1234', nueva: 'corta' }) });
     ok('una nueva demasiado corta, 400', r.status === 400, r.status);
 
+    // 2/12: un espacio no se ve en el campo y deja al chofer afuera
+    r = await pedir('/perfil/clave', s1.token, { method: 'POST',
+      body: JSON.stringify({ actual: 'clave1234', nueva: 'nueva clave9' }) });
+    ok('una nueva con espacios, 400 y lo dice', r.status === 400 && /espacios/.test(r.body.error || ''), { s: r.status, b: r.body });
+
     r = await pedir('/perfil/clave', s1.token, { method: 'POST',
       body: JSON.stringify({ actual: 'clave1234', nueva: 'nueva-clave-9' }) });
     ok('con la actual en la mano, cambia', r.status === 200, r.status);

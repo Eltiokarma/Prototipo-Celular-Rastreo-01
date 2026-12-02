@@ -213,6 +213,17 @@ console.log('\nLA API QUE SE USA');
      /estaCorriendo\(\)/.test(app) && /gps\.arrancar/.test(app));
 }
 
+console.log('\nLAS CONTRASEÑAS SIN ESPACIOS (pruebas en teléfono, 2/12)');
+{
+  const fs = require('fs');
+  const app = fs.readFileSync(RAIZ + '/app/App.js', 'utf8');
+  // Cada <TextInput … /> entero (el `>` de las flechas `=>` no lo corta)
+  const campos = app.split('<TextInput').slice(1).map(c => c.split('/>')[0]).filter(c => /secureTextEntry/.test(c));
+  ok('todos los campos de contraseña de la APK sacan los espacios al escribir',
+     campos.length >= 4 && campos.every(c => /onChangeText=\{\(v\) => set\w+\(sinEspacios\(v\)\)\}/.test(c)), campos.length);
+  ok('sinEspacios saca todo espacio, también los del medio', /const sinEspacios = \(v\) => v\.replace\(\/\\s\+\/g, ''\);/.test(app));
+}
+
 console.log('\nLOS PERMISOS, AL ENTRAR (pruebas en teléfono, 27/11)');
 {
   const fs = require('fs');
@@ -958,7 +969,7 @@ const pruebaFilaGps = (async () => {
     ok('sin la notificación fija, cambiar la cadencia no se intenta', r.opciones.length === 0, r.opciones); }
   { const app = require('fs').readFileSync(RAIZ + '/app/App.js', 'utf8');
     ok('con VER prendido, el campo sigue siendo de contraseña: el teclado nunca recibe la clave como texto común',
-       /value=\{clave\} onChangeText=\{setClave\}\s*secureTextEntry autoCapitalize/.test(app) && !/secureTextEntry=\{!verClave\}/.test(app));
+       /value=\{clave\} onChangeText=\{\(v\) => setClave\(sinEspacios\(v\)\)\}\s*secureTextEntry autoCapitalize/.test(app) && !/secureTextEntry=\{!verClave\}/.test(app));
     ok('y la clave se ve en una línea aparte', /\{verClave && \(\s*<Text style=\{s\.claveVista\}/.test(app));
     ok('al volver al frente con el GPS sin notificación fija, se rearranca',
        /if \(activo && gps\.diagnostico\.sinPrimerPlano\) \{\s*gps\.rearrancar\(/.test(app));

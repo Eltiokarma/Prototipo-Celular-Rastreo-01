@@ -3166,7 +3166,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                     </select>
                     <span style={{ display: 'flex', flex: '1 1 150px', gap: 4, minWidth: 0 }}>
                       <input placeholder="Contraseña (o generar →)" value={form.password}
-                        onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
+                        onChange={e => setForm(f => ({ ...f, password: e.target.value.replace(/\s+/g, '') }))}
                         style={{ ...campo(40), flex: 1 }} />
                       <button title="Generar una clave fácil de dictar"
                         onClick={() => setForm(f => ({ ...f, password: suggestPassword() }))}
@@ -3454,7 +3454,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                           }}>
                             <span style={rotulo(9)}>Nueva clave de {u.unitId}</span>
                             <input autoFocus placeholder="Déjala vacía y se genera una" value={resetPass}
-                              onChange={e => setResetPass(e.target.value)}
+                              onChange={e => setResetPass(e.target.value.replace(/\s+/g, ''))}
                               onKeyDown={e => { if (e.key === 'Enter') resetPassword(u.unitId); }}
                               style={{ ...campo(36), flex: '1 1 200px' }} />
                             <button onClick={() => resetPassword(u.unitId)} disabled={busy}

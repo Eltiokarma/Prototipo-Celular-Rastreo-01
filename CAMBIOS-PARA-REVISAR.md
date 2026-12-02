@@ -1604,6 +1604,38 @@ las del chat privado, `puerta-web`, `sos-sin-red`, `correccion-horas`,
 
 ---
 
+## 44. Las contraseñas, sin espacios (H29) (2/12)
+
+**Qué.** El probador: «la contraseña sigue permitiendo espacios y eso puede
+confundir». Un espacio no se ve en el campo (el teclado lo agrega solo
+después de una palabra) y la clave «bien escrita» no entra.
+
+- **Los campos sacan los espacios al escribir:** los cuatro de la APK
+  (ingreso, cambiar la propia, la nueva del cobrador) con `sinEspacios`, el
+  ingreso de la web del chofer, y en Despacho el alta y el reseteo; también
+  el alta del creador.
+- **El servidor rechaza una clave NUEVA con espacios** («La contraseña no
+  puede tener espacios»): alta de persona, cambio propio, reseteo del
+  cobrador y reseteo de Despacho.
+- **El login no se toca en el servidor.** Pero los campos de ingreso ya
+  sacan los espacios: si alguna cuenta tiene hoy una clave con espacios, no
+  va a poder entrar desde la app ni la web, y Despacho se la tiene que
+  resetear. Las claves que genera Despacho no llevan espacios.
+- Los ingresos de Despacho y del creador (la clave del panel) no se tocaron.
+
+**Archivos.** `server/index.js`, `app/App.js`, `project/Prototipo.html`,
+`project/despacho.html`, `server/creador.html`,
+`project/service-worker.js` (v135), `pruebas/perfil.js`,
+`pruebas/cuentas.js` y `pruebas/nativas.js`.
+
+**Qué mirar.** La APK lo recibe con `publicar-arreglo.bat` (es JavaScript);
+la web y Despacho, con el despliegue.
+
+**Pruebas.** `perfil` y `cuentas`: una clave nueva con espacios, 400.
+`nativas`: los cuatro campos de clave de la APK sacan los espacios.
+
+---
+
 ## 43. APK 0.3.4: se llama Micros Tempo y arranca con su logo (H1, H3 y H4) (28/11)
 
 **Qué.**
