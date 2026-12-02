@@ -84,6 +84,38 @@ const punto = (norte, este = 0) => ({ lat: LAT + gLat * norte, lng: LNG + gLng *
     body: JSON.stringify({ tramos: { ida: [punto(0), punto(1000)], vuelta: [punto(1000), punto(0)] } }),
   });
 
+  console.log('\nLAS VERSIONES DEL RECORRIDO (H37, 2/12)');
+  {
+    const guardarPuntos = (tramos) => pedir('/admin/routes/R-14/points', {
+      method: 'PUT', headers: HD, body: JSON.stringify({ tramos }) });
+    let v = await pedir('/admin/routes/R-14/versiones', { headers: HD });
+    ok('el primer guardado ya deja una versión, con quién', v.status === 200 && v.body.versiones.length === 1
+       && v.body.versiones[0].actual && v.body.versiones[0].quien && v.body.versiones[0].largoIdaM > 900, v.body);
+    // Alguien borra el recorrido entero y guarda
+    let r = await guardarPuntos({ ida: [], vuelta: [] });
+    ok('guardar el recorrido vacío funciona como antes', r.status === 200, r.body);
+    v = await pedir('/admin/routes/R-14/versiones', { headers: HD });
+    ok('…y queda como versión nueva, sin puntos; la anterior sigue en la lista',
+       v.body.versiones.length === 2 && v.body.versiones[0].puntosIda === 0 && v.body.versiones[1].puntosIda === 2, v.body.versiones);
+    const anterior = v.body.versiones[1];
+    const una = await pedir(`/admin/routes/R-14/versiones/${anterior.versionId}`, { headers: HD });
+    ok('la versión anterior trae sus puntos', una.status === 200 && una.body.tramos.ida.length === 2
+       && una.body.tramos.vuelta.length === 2 && Math.abs(una.body.tramos.ida[1].lat - punto(1000).lat) < 1e-9, una.body);
+    const vacia = await pedir('/admin/routes/R-14/points', { headers: HD });
+    ok('pedir una versión NO la guarda: el recorrido sigue vacío', vacia.body.tramos.ida.length === 0, vacia.body.tramos);
+    // Se recupera guardándola, como en el editor
+    r = await guardarPuntos(una.body.tramos);
+    const vuelto = await pedir('/admin/routes/R-14/points', { headers: HD });
+    ok('guardarla devuelve el recorrido', r.status === 200 && vuelto.body.tramos.ida.length === 2 && vuelto.body.tramos.vuelta.length === 2, vuelto.body.tramos);
+    const ajena = await pedir(`/admin/routes/OTRA/versiones/${anterior.versionId}`, { headers: HD });
+    ok('una versión no se lee por la dirección de otra ruta', ajena.status !== 200, ajena.status);
+    for (let i = 0; i < 22; i++) await guardarPuntos({ ida: [punto(0), punto(1000 + i)], vuelta: [] });
+    v = await pedir('/admin/routes/R-14/versiones', { headers: HD });
+    ok('se guardan las últimas 20 por variante', v.body.versiones.length === 20, v.body.versiones.length);
+    // Dejar el de siempre para el resto de la suite
+    await guardarPuntos({ ida: [punto(0), punto(1000)], vuelta: [punto(1000), punto(0)] });
+  }
+
   console.log('\nCREAR UNA VARIANTE (DESDE EL CREADOR)');
   let obraId;
   {
@@ -135,6 +167,12 @@ const punto = (norte, este = 0) => ({ lat: LAT + gLat * norte, lng: LNG + gLng *
       } }),
     });
     await sleep(700);
+    // H37: la variante nació copiada (sin pasar por el guardado), así que no
+    // tenía versiones: el primer guardado anota también lo de antes
+    const vObra = await pedir(`/admin/routes/R-14/versiones?variantId=${obraId}`, { headers: HD });
+    ok('el primer guardado de un recorrido sin historial anota también el de antes (sin autor)',
+       vObra.body.versiones.length === 2 && vObra.body.versiones[0].puntosIda === 4
+       && vObra.body.versiones[1].puntosIda === 2 && vObra.body.versiones[1].quien === null, vObra.body.versiones);
     ok('dibujar una variante guardada no le cambia el mapa a nadie', geo.length === 0,
       geo.map(g => g.variante));
 

@@ -1604,6 +1604,51 @@ las del chat privado, `puerta-web`, `sos-sin-red`, `correccion-horas`,
 
 ---
 
+## 46. Las versiones anteriores de un recorrido (H37) (2/12)
+
+**Qué.** Guardar un recorrido reemplaza los puntos, y antes no quedaba copia:
+si alguien borraba la ida y guardaba, sólo volvía con un respaldo de la base
+entera. Ahora:
+
+- **El servidor guarda una versión en cada guardado** (`route_point_versions`):
+  los puntos de la ida y de la vuelta, quién y cuándo, y el largo de cada
+  tramo. Las **20 últimas** por variante. Lo hace `guardarRecorrido`, la
+  función que usan Despacho y el creador, dentro de la misma transacción.
+- **Lo de antes del historial también:** el primer guardado de un recorrido
+  que todavía no tiene versiones (todos los que existen hoy) anota antes el
+  recorrido que va a reemplazar, sin autor («Antes del historial»).
+- **Despacho, en el editor:** el botón **«Versiones anteriores»**, debajo de
+  «Grabaciones de la calle». Cada fila: fecha y hora (siempre día/mes), quién
+  la guardó y los kilómetros de la ida y la vuelta. La más nueva dice «La
+  guardada»; las otras tienen **Cargar**.
+- **Cargar no guarda:** pone los dos tramos en el editor en un solo paso del
+  historial (un «Deshacer» vuelve a lo que había) y avisa «Revísala en el
+  mapa y toca Guardar recorrido para que quede». Se guarda con la misma
+  confirmación de siempre.
+- Dos rutas nuevas, con los mismos permisos que leer el recorrido:
+  `GET /admin/routes/:routeId/versiones` y `…/versiones/:versionId`.
+
+**Archivos.** `server/index.js`, `project/despacho.html`,
+`project/service-worker.js` (v136), `pruebas/variantes.js`,
+`pruebas/trazador-ui.js` (la API simulada contesta las versiones) y
+`pruebas/trazador-versiones-ui.js` (nueva).
+
+**Qué mirar.**
+- El creador también guarda versiones (usa la misma función), pero no tiene
+  el botón: el pedido era Despacho.
+- `pruebas/trazador-ui.js` (fuera de la regresión) falla 2 de cada 3 veces
+  en el primer arrastre, **también en `main`**: es inestable de antes. La
+  prueba nueva no arrastra puntos.
+
+**Pruebas.** `variantes`: el primer guardado deja versión con autor; guardar
+vacío deja otra y la anterior sigue; pedir una no la guarda; guardarla
+devuelve el recorrido; no se lee por otra ruta; se quedan 20; y un recorrido
+sin historial anota el de antes. `trazador-versiones-ui` (Chromium, Despacho
+real): la lista, «La guardada» sin botón, cargar sin guardar, y un solo
+«Deshacer».
+
+---
+
 ## 45. El GPS a 2 s después de un relanzamiento (H38) (2/12)
 
 **Qué.** En el turno largo del 2/12, después de que Android relanzó la app

@@ -60,6 +60,9 @@ async function montar(browser, opciones = {}) {
         window.__guardados.push(JSON.parse(peticion.body));
         return { ok: true };
       }
+      // H37: las versiones guardadas (la lista, y una con sus puntos)
+      if (url.includes('/versiones/')) return { tramos: window.__opciones.version || { ida: [], vuelta: [] } };
+      if (url.includes('/versiones')) return { versiones: window.__opciones.versiones || [] };
       if (url.includes('/points')) {
         if (window.__opciones.fallarCarga) throw Error('Fallo de prueba al cargar');
         return { tramos: Object.fromEntries(Object.entries(window.__inicial)
