@@ -1604,6 +1604,42 @@ las del chat privado, `puerta-web`, `sos-sin-red`, `correccion-horas`,
 
 ---
 
+## 48. Despacho ve la cuenta abierta en dos aparatos (H15 y H17) (3/12)
+
+**Qué.** El mismo chofer podía tener la sesión abierta en dos teléfonos (o en
+un teléfono y la web) y Despacho no se enteraba: sólo quedaba en Actividad.
+Sólo uno de los dos manda el GPS, y si no es el que va en la combi, la combi
+desaparece del mapa sin explicación.
+
+- **El servidor anota cada uso de una sesión** (`sessionUser`, por donde
+  pasa todo token: una posición, un pedido, el socket). Cuentan las sesiones
+  usadas en los últimos 5 minutos que todavía existen. Un teléfono en ruta
+  con la pantalla apagada manda posiciones cada 10 s, así que cuenta; uno
+  olvidado con la app cerrada, no. Va en memoria: es el estado de ahora.
+- **A Despacho le llega con el estado del teléfono** (`telefonos`, sólo a
+  los paneles de esa ruta), como `aparatos`. Se avisa al cambiar: al usarse
+  una sesión nueva, al cerrar sesión, al cerrar las otras con el cambio de
+  clave, al resetear la clave o dar de baja, y el barrido olvida lo viejo.
+- **La tarjeta de la combi** dice, en ámbar, **«CUENTA ABIERTA EN 2
+  APARATOS»**, con una nota que explica por qué importa y cómo dejar uno
+  solo: CERRAR TODAS MIS SESIONES en el Perfil del chofer y volver a entrar
+  en el teléfono de la combi, o resetearle la contraseña.
+
+El relevo en el mapa (la otra mitad de H17) ya se había arreglado en la
+ronda 3: la combi pasa al chofer nuevo con un solo punto.
+
+**Archivos.** `server/index.js`, `project/despacho.html`,
+`project/service-worker.js` (v138) y `pruebas/telefono.js`.
+
+**Qué mirar.** Despacho no tiene un botón para cerrarle las sesiones a un
+chofer sin cambiarle la clave: si hace falta, es un pedido aparte.
+
+**Pruebas.** `telefono`: una sesión, un aparato; el socket de un teléfono y
+la web, dos; al cerrar una vuelve a uno al toque; y en Chromium, la tarjeta
+lo dice para Ana y no para Pedro.
+
+---
+
 ## 47. Despacho le escribe al chofer que está en la puerta (H5) (3/12)
 
 **Qué.** H5 tenía dos partes, las dos en la pantalla de Despacho:
