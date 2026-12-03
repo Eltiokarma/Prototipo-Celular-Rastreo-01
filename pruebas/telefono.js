@@ -128,6 +128,15 @@ const gps = (token, telefono, version = '0.2.3/5') => pedir('/gps', { method: 'P
   ok('llega con su batería, como web y sin versión de app', web && web.bateria === 15 && web.origen === 'web' && web.version === null, web);
   anaWeb.close();
 
+  console.log('\nLA MISMA CUENTA EN DOS APARATOS (H15 y H17)');
+  ok('Pedro, con una sola sesión: un aparato', ultimo(panel, 'telefonos').items.pedro.aparatos === 1, ultimo(panel, 'telefonos').items.pedro);
+  ok('Ana, con el socket de un teléfono y la web: dos aparatos', web && web.aparatos === 2, web);
+  // Ana cierra la sesión de la web: a Despacho le llega al toque, sin
+  // esperar el barrido
+  await pedir('/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + tAnaWeb }, body: '{}' });
+  await sleep(900);
+  ok('al cerrar una, vuelve a uno', ultimo(panel, 'telefonos').items.ana.aparatos === 1, ultimo(panel, 'telefonos').items.ana);
+
   console.log('\nEN LA TARJETA DE DESPACHO (Chromium)');
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   const errores = [];
@@ -168,6 +177,9 @@ const gps = (token, telefono, version = '0.2.3/5') => pedir('/gps', { method: 'P
   ok('Pedro, todo bien: una línea gris y nada más', /BATERÍA 62 % · CARGANDO · APP 0\.3\.0/.test(pedro || '') &&
      !/AHORRO|POR APAGAR|VERSIÓN NUEVA/.test(pedro || ''), pedro);
   ok('Ana, desde la web: la batería que dio el navegador', /BATERÍA 43 % · CARGANDO · WEB/.test(anaT || ''), anaT);
+  // H15: Ana entró en la web con su otro teléfono todavía conectado (el socket de arriba)
+  ok('Ana, con la cuenta en dos aparatos: lo dice su tarjeta', /CUENTA ABIERTA EN 2 APARATOS/.test(anaT || ''), anaT);
+  ok('Pedro, con uno solo: nada', !/CUENTA ABIERTA/.test(pedro || ''), pedro);
   ok('ninguna página tiró errores', errores.length === 0, errores);
 
   await browser.close();
