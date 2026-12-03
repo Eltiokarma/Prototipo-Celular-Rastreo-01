@@ -1604,6 +1604,34 @@ las del chat privado, `puerta-web`, `sos-sin-red`, `correccion-horas`,
 
 ---
 
+## 47. Despacho le escribe al chofer que está en la puerta (H5) (3/12)
+
+**Qué.** H5 tenía dos partes, las dos en la pantalla de Despacho:
+1. **Al chofer que entró y no salió a ruta no se le podía escribir:** no
+   tiene tarjeta en el mapa, y la tarjeta es la que trae el botón del chat.
+   Ahora cada fila del bloque «entró y no salió a ruta» tiene **Escribir**,
+   que abre su privado personal.
+2. **Una conversación leída no se podía volver a abrir:** la bandeja de
+   privados mostraba sólo las que tenían algo sin leer, y al abrir una se
+   iba. Ahora muestra las 8 más recientes de la ruta: primero las que tienen
+   algo sin leer (ámbar, con el número, como antes) y después las leídas
+   (neutras, sin número). El rótulo dice «Privados sin leer» o «Privados».
+
+El servidor ya repartía los dos sentidos (un privado de Despacho le llega al
+chofer en la puerta y su respuesta llega a Despacho): probado en un servidor
+local.
+
+**Archivos.** `project/despacho.html`, `pruebas/puerta-web.js` y
+`pruebas/privado-web.js`.
+
+**Qué mirar.** La web del chofer no tiene chat en la puerta (H41); la APK sí.
+
+**Pruebas.** `puerta-web`: Escribir abre el privado con el nombre del chofer,
+el mensaje sale y la conversación queda en la bandeja. `privado-web`: ya
+leída, sigue en la bandeja sin número y se vuelve a abrir.
+
+---
+
 ## 46. Las versiones anteriores de un recorrido (H37) (2/12)
 
 **Qué.** Guardar un recorrido reemplaza los puntos, y antes no quedaba copia:

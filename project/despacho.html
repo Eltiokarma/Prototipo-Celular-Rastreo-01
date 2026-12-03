@@ -1034,6 +1034,26 @@ function ChatColumn({ messages, onSend, routeId, privadoCon, onCerrarPrivado, no
   // tiene tarjeta a la vista (un cobrador, el que está en la puerta) no se
   // pierda. Sólo en el canal de la ruta.
   const pendientes = Object.entries(noLeidos).filter(([, n]) => n > 0);
+  // Y las conversaciones ya leídas (H5, pruebas en teléfono): la bandeja
+  // mostraba sólo las que tenían algo sin leer, y al abrir una se iba de la
+  // vista; con alguien sin tarjeta (el que está en la puerta, un cobrador)
+  // no había cómo volver a abrirla. Ahora quedan las más recientes de la
+  // ruta: primero las que tienen algo sin leer, después las demás.
+  const privados = (() => {
+    const vistas = new Map();
+    for (let i = messages.length - 1; i >= 0 && vistas.size < 8; i--) {
+      const m = messages[i];
+      if (m.para && !vistas.has(m.para)) vistas.set(m.para, m);
+    }
+    for (const [clave] of pendientes) if (!vistas.has(clave)) vistas.set(clave, null);
+    return [...vistas.keys()].sort((a, b) => ((noLeidos[b] || 0) > 0) - ((noLeidos[a] || 0) > 0));
+  })();
+  // El nombre de una persona que no está en `nombres`: el de su último mensaje
+  const nombrePrivado = (clave) => {
+    if (!esPrivadoPersona(clave) || nombres[clave]) return nombreDe(clave);
+    const suyo = [...messages].reverse().find(m => m.para === clave && m.role !== 'dispatch-self' && m.role !== 'dispatch' && m.from);
+    return suyo ? suyo.from : nombreDe(clave);
+  };
   const [draft, setDraft] = React.useState('');
   const [noSalio, setNoSalio] = React.useState(false);
   const scrollRef = React.useRef(null);
@@ -1099,19 +1119,25 @@ function ChatColumn({ messages, onSend, routeId, privadoCon, onCerrarPrivado, no
         )}
       </div>
 
-      {!privadoCon && pendientes.length > 0 && (
+      {!privadoCon && privados.length > 0 && (
         <div data-bandeja style={{
-          padding: '8px 14px', borderBottom: `1px solid ${HUD.divider}`, background: HUD.ambarFondo,
+          padding: '8px 14px', borderBottom: `1px solid ${HUD.divider}`,
+          background: pendientes.length ? HUD.ambarFondo : HUD.hueco,
           display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center',
         }}>
-          <span style={{ ...rotulo(9, HUD.ambarTinta) }}>Privados sin leer</span>
-          {pendientes.map(([clave, n]) => (
-            <button key={clave} onClick={() => onAbrir && onAbrir(clave)}
-              title={esPrivadoPersona(clave) ? 'Privado con esa persona' : 'Privado con esa combi'}
-              style={{ ...btnChico(HUD.ambarTinta, HUD.ambarBorde), borderRadius: 16, fontSize: 12 }}>
-              <Icono n={esPrivadoPersona(clave) ? 'persona' : 'vehiculo'} tam={13} grosor={2} />{nombreDe(clave)} · {n}
-            </button>
-          ))}
+          <span style={{ ...rotulo(9, pendientes.length ? HUD.ambarTinta : HUD.dim2) }}>
+            {pendientes.length ? 'Privados sin leer' : 'Privados'}
+          </span>
+          {privados.map(clave => {
+            const n = noLeidos[clave] || 0;
+            return (
+              <button key={clave} data-privado={clave} onClick={() => onAbrir && onAbrir(clave, nombrePrivado(clave))}
+                title={esPrivadoPersona(clave) ? 'Privado con esa persona' : 'Privado con esa combi'}
+                style={{ ...(n ? btnChico(HUD.ambarTinta, HUD.ambarBorde) : btnChico(HUD.fg2)), borderRadius: 16, fontSize: 12 }}>
+                <Icono n={esPrivadoPersona(clave) ? 'persona' : 'vehiculo'} tam={13} grosor={2} />{nombrePrivado(clave)}{n ? ` · ${n}` : ''}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -6742,6 +6768,12 @@ function Panel({ session, onLogout, onAuthError, modo, onAlternarModo }) {
                     <span title={`Entró a las ${nowTime(e.desde)}`}>
                       {minutos(e) < 1 ? 'recién' : `hace ${minutos(e)} min`}
                     </span>
+                    {/* H5: a éste no se le podía escribir (no tiene tarjeta) */}
+                    <button data-escribir-puerta={e.personId} onClick={() => abrirPrivado('p:' + e.personId, e.nombre)}
+                      title={`Mensaje privado a ${e.nombre}: le llega aunque no haya salido a ruta`}
+                      style={{ ...btnChico(llamar ? HUD.ambarTinta : HUD.fg2, llamar ? HUD.ambarBorde : undefined), flexShrink: 0, fontFamily: 'inherit' }}>
+                      <Icono n="chat" tam={13} grosor={2} />Escribir
+                    </button>
                   </div>
                 ))}
               </div>
@@ -7112,7 +7144,7 @@ function Panel({ session, onLogout, onAuthError, modo, onAlternarModo }) {
         }}>
           <ChatColumn messages={messages} onSend={sendChat} routeId={routeInfo.routeId}
             privadoCon={privadoCon} onCerrarPrivado={() => setPrivadoCon(null)}
-            nombres={nombres} noLeidos={noLeidos} onAbrir={(clave) => abrirPrivado(clave)}
+            nombres={nombres} noLeidos={noLeidos} onAbrir={(clave, nombre) => abrirPrivado(clave, nombre)}
             onEvidencia={marcarEvidencia} onCargar={cargarContenido} />
         </div>
       </div>
