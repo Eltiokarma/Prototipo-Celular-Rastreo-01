@@ -2588,6 +2588,16 @@ pantalla), `sos-sin-red`, `sintaxis` y la regresión completa.
 
 ## Para el manual
 
+**Al día el 3/12:** `manual.tex` y `manual.pdf` dicen el nombre nuevo de la
+app en los caminos de Ajustes, que la ubicación y las notificaciones se piden
+al entrar, el aviso de la batería con «Ir a ajustes», y un recuadro nuevo:
+el limpiador y quitar un permiso cierran la app (H39, y el paso d del 2/12).
+En Despacho: «Escribir» en el bloque de la puerta (H5), la bandeja de
+privados con los ya leídos, «CUENTA ABIERTA EN N APARATOS» (H15), y el
+trazador con Deshacer y «Versiones anteriores» (H37) en vez del viejo
+«Recuperar la ida». **Faltan capturas:** de la APK 0.3.4 (el arranque con el
+logo, los permisos al entrar) y de esas cuatro cosas de Despacho.
+
 **Al día el 17/11:** `manual.tex` y `manual.pdf` cubren los bloques 19 a 23
 (sin señal, DESHACER de AUSENTE, el chat sin señal, «Lo vio Despacho», la
 línea «Para:», Informes como lista, «Recuperar la ida», la lista compacta en
