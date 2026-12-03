@@ -1463,6 +1463,49 @@ const renovarSesion = (token, expiresAt, ahora = Date.now()) => {
   } catch (e) { salud.anotarFallaDeBase(e); }
 };
 
+// ¿En cuántos aparatos está usando su cuenta cada persona AHORA? (H15 y
+// H17, pruebas en teléfono). El mismo chofer puede tener la sesión abierta en
+// dos teléfonos, y Despacho no se enteraba: sólo lo veía en Actividad. Cada
+// vez que una sesión se usa (una posición, un pedido, el socket) se anota la
+// hora; cuentan las sesiones usadas en los últimos USO_RECIENTE_MS que
+// todavía existen (una cerrada no cuenta, aunque se haya usado recién). Un
+// teléfono en ruta con la pantalla apagada manda posiciones cada 10 s, así
+// que cuenta; uno olvidado con la app cerrada, no. En memoria: es el estado de
+// ahora, y un reinicio lo arma de nuevo en un par de minutos.
+const USO_RECIENTE_MS = 5 * 60_000;
+const usoDeSesion = new Map();        // huella del token → { unitId, en }
+const aparatosAvisados = new Map();   // unitId → cuántos se le dijeron a Despacho
+function anotarUsoDeSesion(huella, unitId, ahora = Date.now()) {
+  const previo = usoDeSesion.get(huella);
+  usoDeSesion.set(huella, { unitId, en: ahora });
+  if (!previo || ahora - previo.en > USO_RECIENTE_MS) revisarAparatos(unitId, ahora);
+}
+function aparatosActivos(unitId, ahora = Date.now()) {
+  const existe = db.prepare('SELECT 1 FROM sessions WHERE token = ?');
+  let n = 0;
+  for (const [huella, u] of usoDeSesion) {
+    if (u.unitId === unitId && ahora - u.en <= USO_RECIENTE_MS && existe.get(huella)) n++;
+  }
+  return n;
+}
+// Si cambió cuántos aparatos tiene, a los paneles de su ruta
+function revisarAparatos(unitId, ahora = Date.now()) {
+  const n = aparatosActivos(unitId, ahora);
+  if ((aparatosAvisados.get(unitId) || 0) === n) return;
+  if (n) aparatosAvisados.set(unitId, n); else aparatosAvisados.delete(unitId);
+  const t = telefonos.get(unitId);
+  if (t && t.routeId) { telefonosSucios.add(t.routeId); scheduleStateBroadcast(t.routeId); }
+}
+// El barrido: los usos viejos se olvidan y lo que bajó se avisa
+function vencerUsosDeSesion(ahora = Date.now()) {
+  const tocados = new Set();
+  for (const [huella, u] of usoDeSesion) {
+    if (ahora - u.en > USO_RECIENTE_MS) { usoDeSesion.delete(huella); tocados.add(u.unitId); }
+  }
+  for (const unitId of aparatosAvisados.keys()) tocados.add(unitId);
+  for (const unitId of tocados) revisarAparatos(unitId, ahora);
+}
+
 function sessionUser(token) {
   if (typeof token !== 'string' || token.length < 20) return null;
   const ahora = Date.now();
@@ -1470,6 +1513,7 @@ function sessionUser(token) {
     .get(huellaToken(token), ahora);
   if (!s) return null;
   renovarSesion(token, s.expiresAt, ahora);
+  anotarUsoDeSesion(huellaToken(token), s.unitId, ahora);
   return db.prepare(
     'SELECT unitId, driverName, name, alias, role, routeId, vehicleId, companyId, appVersion, appVersionCode, appActualizacion FROM users WHERE unitId = ?'
   ).get(s.unitId) || null;
@@ -2881,7 +2925,7 @@ function telefonosDeRuta(routeId) {
   for (const [personId, t] of telefonos) {
     if (t.routeId !== routeId || ahora - t.en > 2 * 60 * 60_000) continue;
     const { avisadoEn, ...visible } = t;
-    items[personId] = { ...visible, versionEstado: estadoDeVersion(t.versionCode) };
+    items[personId] = { ...visible, versionEstado: estadoDeVersion(t.versionCode), aparatos: aparatosActivos(personId, ahora) };
   }
   return items;
 }
@@ -4767,6 +4811,7 @@ app.post('/perfil/clave', (req, res) => {
   const propio = tokenDe(req);
   const otras = db.prepare('DELETE FROM sessions WHERE unitId = ? AND token IS NOT ?')
     .run(user.unitId, propio ? huellaToken(propio) : null).changes;
+  revisarAparatos(user.unitId);
   // En la auditoría queda QUE la cambió, nunca cuál es.
   audit(user.unitId, 'clave_propia', user.unitId,
     otras ? `${otras} sesión(es) cerradas` : null, user.routeId);
@@ -4801,6 +4846,8 @@ app.post('/auth/logout', (req, res) => {
   // acuerde de reiniciar el servidor (REVISION-2026-09-10.md, L1).
   cerrarTurno(sesion.unitId);
   quitarDeLaPuerta(sesion.unitId);
+  // Una sesión menos: el «abierta en N aparatos» de Despacho, al día (H15)
+  revisarAparatos(sesion.unitId);
   // Y se baja de la combi, si es la suya y no le queda otra sesión abierta.
   // La app manda «fuera» antes de cerrar sesión, pero un lote de la tarea de
   // fondo tomado DESPUÉS de ese «fuera» la volvía a poner en el mapa (en
@@ -6343,6 +6390,7 @@ app.post('/admin/vehicles/:vehicleId/ruta', requireSupervisor, (req, res) => {
 // Cierra en vivo las conexiones de una unidad (clave reseteada o baja)
 function kickUnit(unitId, reason) {
   db.prepare('DELETE FROM sessions WHERE unitId = ?').run(unitId);
+  revisarAparatos(unitId);
   for (const [ws, id] of clients) {
     if (id === unitId) {
       try {
@@ -11496,6 +11544,8 @@ setInterval(() => {
     if (mudos) console.log(`Turnos cerrados por silencio: ${mudos}`);
     // Los que entraron y no salieron, sin app y sin señal hace media hora
     vencerPuerta(ahora);
+    // Los aparatos de cada persona (H15): lo que se dejó de usar se olvida
+    vencerUsosDeSesion(ahora);
   } catch (e) { salud.anotarFallaDeBase(e); console.error('Barrido: turnos y puerta: ' + (e && e.message)); }
   for (const [unitId, unit] of units) {
     try {

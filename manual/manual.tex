@@ -686,24 +686,25 @@ Al instalarla hay que darle cinco permisos; se hace una vez por teléfono.
     desconocidas} desde Archivos o desde el navegador. Se activa
     \emph{Permitir desde esta fuente}, se instala, y después se puede volver
     a apagar.
-  \item \textbf{Ubicación.} La primera vez que se desliza \boton{SALIR A RUTA}
-    (o al retomar un turno), la app pide la ubicación en dos pasos: primero
+  \item \textbf{Ubicación.} Al entrar con la cuenta, la app pide la
+    ubicación en dos pasos: primero
     \emph{Precisa} y \emph{Mientras la app está en uso}; enseguida lleva a los
     ajustes, donde hay que marcar \textbf{Permitir todo el tiempo}. Hacen falta
     los dos: sin cualquiera de ellos la app \textbf{no sale a ruta} y lo dice,
     \enambar{Falta el permiso de ubicación en segundo plano} (o en primer
-    plano). Si se negó, se arregla en Ajustes \flecha Apps \flecha Control de
-    ruta \flecha Permisos \flecha Ubicación \flecha \emph{Permitir todo el
+    plano). Si se negó, se arregla en Ajustes \flecha Apps \flecha Micros
+    Tempo \flecha Permisos \flecha Ubicación \flecha \emph{Permitir todo el
     tiempo}, y se vuelve a deslizar. \emph{Usar ubicación precisa} tiene que
     quedar prendido; sin ella la combi aparece corrida.
-  \item \textbf{Notificaciones: Permitir.} Por ahí llegan la brecha con la
+  \item \textbf{Notificaciones: Permitir.} La app las pide al entrar,
+    después de la ubicación. Por ahí llegan la brecha con la
     pantalla apagada, el aviso de sin señal y el de \enambar{Tu GPS dejó de
     funcionar}.
   \item \textbf{Batería: Sin restricciones.} Ajustes \flecha Apps \flecha
-    Control de ruta \flecha Batería. Si está \emph{Optimizado}, Android puede
+    Micros Tempo \flecha Batería. Si está \emph{Optimizado}, Android puede
     limitar la app con la pantalla apagada (cortarle la red o pararla), y la
-    combi deja de aparecer en el mapa. La app lo avisa en rojo y tiene un
-    atajo. En algunos teléfonos (Xiaomi, Huawei, Oppo) además hay que permitir
+    combi deja de aparecer en el mapa. La app lo avisa al entrar, con
+    \boton{Ir a ajustes}, y después en rojo en la pantalla de ruta. En algunos teléfonos (Xiaomi, Huawei, Oppo) además hay que permitir
     el \emph{inicio automático}.
   \item \textbf{La hora automática.} Ajustes \flecha Sistema \flecha Fecha y
     hora \flecha \emph{Establecer la hora automáticamente}. Con el reloj corrido
@@ -728,6 +729,16 @@ poco (\emph{Configuración} en vez de \emph{Ajustes}, \emph{Aplicaciones} en vez
 de \emph{Apps}), pero las opciones son las mismas. En naranja, lo que hay que
 tocar.
 \end{nota}
+
+\begin{importante}
+Dos cosas apagan el GPS en pleno turno, y las dos las decide Android, no la
+app. \textbf{El limpiador} (la escoba o la X de las apps recientes) cierra la
+app junto con las demás: no lo uses mientras estás en ruta. Y \textbf{quitarle
+un permiso} (la ubicación, las notificaciones) también la cierra, aunque
+después lo vuelvas a dar. En los dos casos la combi pasa a \emph{sin señal} en
+Despacho hasta que \textbf{vuelvas a abrir la app}: al abrirla retoma la ruta
+sola, sin tocar nada más.
+\end{importante}
 
 % ════════════════════════════════════════════════════════════════════════
 \chapter{El cobrador}
@@ -794,7 +805,8 @@ cuatro partes:
     \rotulo{8 de 9}: cuántas se ven de cuántas tiene la ruta. Encima de la lista, dos avisos cuando hace falta: las
     combis \textbf{fuera del recorrido} y los choferes que \textbf{entraron y
     no salieron a ruta}, con hace cuánto; a los diez minutos se pone en
-    ámbar: es para llamarlo.
+    ámbar: es para llamarlo. Cada uno tiene \boton{Escribir}, que abre su
+    privado: le llega aunque no haya salido a ruta.
   \item[El mapa.] El recorrido (ida llena, retorno punteado), las combis con
     el color de su brecha y la leyenda. Una combi \textbf{fuera del recorrido}
     lleva un rombo y un círculo ámbar. La que \textbf{perdió la señal}, la
@@ -841,6 +853,12 @@ importante:
     la app con la pantalla apagada: hay que ponerla «sin restricciones») o
     \enambar{APP VIEJA}. Antes de llamar al chofer porque «no aparece»,
     mira esto.
+  \item \enambar{CUENTA ABIERTA EN 2 APARATOS}: el que la maneja usó su cuenta
+    en dos teléfonos (o en un teléfono y la web) en los últimos cinco minutos.
+    El GPS lo manda uno solo, y si no es el que va en la combi, la combi
+    desaparece del mapa. Para dejar uno, el chofer toca \boton{CERRAR TODAS MIS
+    SESIONES} en su Perfil y vuelve a entrar en el teléfono de la combi; si
+    no puede, se le resetea la contraseña.
 \end{itemize}
 
 Arriba de la lista, un recuadro ámbar avisa las combis \textbf{fuera del
@@ -878,9 +896,11 @@ Hay dos privados, y no son lo mismo:
     mapa, se le escribe desde \textbf{Gestión} \flecha \textbf{Personas} \flecha \boton{Escribir}.
 \end{itemize}
 
-\boton{$\leftarrow$ Grupo} vuelve al canal de la ruta. Lo que llega por un
-privado que no está abierto aparece arriba del canal, en \rotulo{privados sin
-leer}, con el nombre de la combi o de la persona: un toque y se abre.
+\boton{$\leftarrow$ Grupo} vuelve al canal de la ruta. Arriba del canal están
+los privados recientes de la ruta, con el nombre de la combi o de la persona:
+primero, en ámbar y con el número, los que tienen algo sin leer
+(\rotulo{privados sin leer}); después, los ya leídos. Un toque y se abre, también
+una conversación que ya leíste con alguien que no tiene tarjeta en el mapa.
 
 \subsection*{Fotos, notas de voz y evidencia}
 
@@ -1151,9 +1171,16 @@ GPX o GeoJSON, o cargar una \boton{Grabación de la calle}: el recorrido que
 grabó un chofer con la app. Desde ahí mismo se le puede \textbf{pedir} a una
 combi que grabe su próxima vuelta. Nada cambia hasta \boton{Guardar recorrido}.
 
-\boton{Borrar la ida} vacía el tramo de un clic, pero no se pierde: aparece
-\emph{Se borró la ida (131 puntos)} con \boton{Recuperar la ida}, que lo
-trae de vuelta mientras no se haya dibujado nada nuevo en ese tramo.
+Todo lo que se hace en el trazador se puede deshacer: \boton{Deshacer}
+vuelve atrás paso por paso (también \boton{Borrar la ida}, que vacía el tramo
+entero) y \boton{Rehacer} vuelve a avanzar, mientras no se cierre.
+
+Lo que ya se guardó tampoco se pierde. \boton{Versiones anteriores} muestra
+los últimos 20 recorridos guardados de ese trazado, con la fecha, quién lo
+guardó y los kilómetros de la ida y de la vuelta. \boton{Cargar} pone uno en
+el trazador \textbf{sin guardarlo}: se revisa en el mapa y, si es el que se
+quería, se guarda con \boton{Guardar recorrido}, como siempre. Un recorrido que
+se borró y se guardó por error vuelve así, sin tocar nada más del sistema.
 
 \pc{d12-trazador}{El trazador de Despacho.}
 

@@ -100,6 +100,25 @@ const LAT = -15.4900, LNG = -70.1330, M = 1 / 111320;
   ok('con el nombre y la combi', !!b && /Pedro Mamani · M-05/.test(b), b);
   ok('y desde cuándo', !!b && /recién|hace \d+ min/.test(b), b);
 
+  console.log('\nA2. DESPACHO LE ESCRIBE AL QUE ESTÁ EN LA PUERTA (H5)');
+  // No tiene tarjeta en el mapa: el bloque de la puerta trae el botón
+  await de.click('[data-escribir-puerta="pedro"]');
+  await de.waitForTimeout(400);
+  const campo = de.locator('input[placeholder^="Mensaje solo para"]');
+  ok('se abre su privado, con su nombre', (await campo.getAttribute('placeholder').catch(() => null)) === 'Mensaje solo para Pedro Mamani…');
+  await campo.fill('Pedro, ¿ya sales?');
+  await campo.press('Enter');
+  await de.waitForTimeout(1200);
+  // El envío se ve en el hilo de Despacho (el servidor lo reparte a la
+  // persona aunque no haya salido a ruta: en la APK lo lee en el chat, que
+  // está siempre en el carrusel; la web del chofer no tiene chat en la
+  // puerta, ver RESULTADOS-TELEFONO, H41)
+  ok('el mensaje sale y queda en su hilo', (await de.evaluate(() => document.body.innerText)).includes('Pedro, ¿ya sales?'));
+  await de.click('button:has-text("← Grupo")');
+  await de.waitForTimeout(300);
+  const bandeja = await de.$eval('[data-bandeja]', d => d.innerText).catch(() => null);
+  ok('la conversación queda en la bandeja para volver a abrirla', !!bandeja && /Pedro Mamani/.test(bandeja), bandeja);
+
   console.log('\nC. QUIETO EN LA PUERTA, NADA');
   // Cinco minutos quieto, con el zigzag del GPS
   for (let i = 0; i < 60; i++) {

@@ -1604,6 +1604,70 @@ las del chat privado, `puerta-web`, `sos-sin-red`, `correccion-horas`,
 
 ---
 
+## 48. Despacho ve la cuenta abierta en dos aparatos (H15 y H17) (3/12)
+
+**Qué.** El mismo chofer podía tener la sesión abierta en dos teléfonos (o en
+un teléfono y la web) y Despacho no se enteraba: sólo quedaba en Actividad.
+Sólo uno de los dos manda el GPS, y si no es el que va en la combi, la combi
+desaparece del mapa sin explicación.
+
+- **El servidor anota cada uso de una sesión** (`sessionUser`, por donde
+  pasa todo token: una posición, un pedido, el socket). Cuentan las sesiones
+  usadas en los últimos 5 minutos que todavía existen. Un teléfono en ruta
+  con la pantalla apagada manda posiciones cada 10 s, así que cuenta; uno
+  olvidado con la app cerrada, no. Va en memoria: es el estado de ahora.
+- **A Despacho le llega con el estado del teléfono** (`telefonos`, sólo a
+  los paneles de esa ruta), como `aparatos`. Se avisa al cambiar: al usarse
+  una sesión nueva, al cerrar sesión, al cerrar las otras con el cambio de
+  clave, al resetear la clave o dar de baja, y el barrido olvida lo viejo.
+- **La tarjeta de la combi** dice, en ámbar, **«CUENTA ABIERTA EN 2
+  APARATOS»**, con una nota que explica por qué importa y cómo dejar uno
+  solo: CERRAR TODAS MIS SESIONES en el Perfil del chofer y volver a entrar
+  en el teléfono de la combi, o resetearle la contraseña.
+
+El relevo en el mapa (la otra mitad de H17) ya se había arreglado en la
+ronda 3: la combi pasa al chofer nuevo con un solo punto.
+
+**Archivos.** `server/index.js`, `project/despacho.html`,
+`project/service-worker.js` (v138) y `pruebas/telefono.js`.
+
+**Qué mirar.** Despacho no tiene un botón para cerrarle las sesiones a un
+chofer sin cambiarle la clave: si hace falta, es un pedido aparte.
+
+**Pruebas.** `telefono`: una sesión, un aparato; el socket de un teléfono y
+la web, dos; al cerrar una vuelve a uno al toque; y en Chromium, la tarjeta
+lo dice para Ana y no para Pedro.
+
+---
+
+## 47. Despacho le escribe al chofer que está en la puerta (H5) (3/12)
+
+**Qué.** H5 tenía dos partes, las dos en la pantalla de Despacho:
+1. **Al chofer que entró y no salió a ruta no se le podía escribir:** no
+   tiene tarjeta en el mapa, y la tarjeta es la que trae el botón del chat.
+   Ahora cada fila del bloque «entró y no salió a ruta» tiene **Escribir**,
+   que abre su privado personal.
+2. **Una conversación leída no se podía volver a abrir:** la bandeja de
+   privados mostraba sólo las que tenían algo sin leer, y al abrir una se
+   iba. Ahora muestra las 8 más recientes de la ruta: primero las que tienen
+   algo sin leer (ámbar, con el número, como antes) y después las leídas
+   (neutras, sin número). El rótulo dice «Privados sin leer» o «Privados».
+
+El servidor ya repartía los dos sentidos (un privado de Despacho le llega al
+chofer en la puerta y su respuesta llega a Despacho): probado en un servidor
+local.
+
+**Archivos.** `project/despacho.html`, `pruebas/puerta-web.js` y
+`pruebas/privado-web.js`.
+
+**Qué mirar.** La web del chofer no tiene chat en la puerta (H41); la APK sí.
+
+**Pruebas.** `puerta-web`: Escribir abre el privado con el nombre del chofer,
+el mensaje sale y la conversación queda en la bandeja. `privado-web`: ya
+leída, sigue en la bandeja sin número y se vuelve a abrir.
+
+---
+
 ## 46. Las versiones anteriores de un recorrido (H37) (2/12)
 
 **Qué.** Guardar un recorrido reemplaza los puntos, y antes no quedaba copia:
@@ -1684,7 +1748,10 @@ otro relanzamiento a las 15:38 mostró la secuencia entera:
 **Lo que queda para la próxima APK:** parchar `LocationOptions(map)` para
 leer el intervalo como número (`(map["timeInterval"] as? Number)?.toLong()`).
 Con eso la tarea restaurada vuelve con su intervalo y no hay ni esos
-primeros segundos a 2 s.
+primeros segundos a 2 s. **Preparado el 3/12** en
+`app/parches-proxima-apk/` (no se aplica todavía; su README dice los pasos
+al compilar), y `actualizacion` comprueba que trae todo lo del parche de
+ahora.
 
 **Archivos.** `app/gps/servicio.js`, `app/App.js` y `pruebas/nativas.js`.
 
@@ -2523,6 +2590,16 @@ pantalla), `sos-sin-red`, `sintaxis` y la regresión completa.
 ---
 
 ## Para el manual
+
+**Al día el 3/12:** `manual.tex` y `manual.pdf` dicen el nombre nuevo de la
+app en los caminos de Ajustes, que la ubicación y las notificaciones se piden
+al entrar, el aviso de la batería con «Ir a ajustes», y un recuadro nuevo:
+el limpiador y quitar un permiso cierran la app (H39, y el paso d del 2/12).
+En Despacho: «Escribir» en el bloque de la puerta (H5), la bandeja de
+privados con los ya leídos, «CUENTA ABIERTA EN N APARATOS» (H15), y el
+trazador con Deshacer y «Versiones anteriores» (H37) en vez del viejo
+«Recuperar la ida». **Faltan capturas:** de la APK 0.3.4 (el arranque con el
+logo, los permisos al entrar) y de esas cuatro cosas de Despacho.
 
 **Al día el 17/11:** `manual.tex` y `manual.pdf` cubren los bloques 19 a 23
 (sin señal, DESHACER de AUSENTE, el chat sin señal, «Lo vio Despacho», la

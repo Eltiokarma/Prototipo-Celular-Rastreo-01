@@ -135,6 +135,15 @@ const pedir = (ruta, o = {}) => fetch(`http://localhost:${P}${ruta}`,
   await de.click('[data-bandeja] button');
   await de.waitForTimeout(400);
   ok('y al abrirla está la respuesta', (await de.evaluate(() => document.body.innerText)).includes('Ahí estaré'));
+  // H5: leída, la conversación no se va de la bandeja
+  await de.click('button:has-text("← Grupo")');
+  await de.waitForTimeout(300);
+  const leida = await de.$eval('[data-bandeja]', d => d.innerText).catch(() => null);
+  ok('ya leída, sigue en la bandeja de privados, sin número', !!leida && /Privados/.test(leida) && /Pedro Mamani/.test(leida) && !/Pedro Mamani · \d/.test(leida), leida);
+  await de.click('[data-bandeja] button:has-text("Pedro Mamani")');
+  await de.waitForTimeout(400);
+  ok('y se vuelve a abrir', (await de.evaluate(() => document.body.innerText)).includes('Ahí estaré')
+     && (await de.locator('input[placeholder^="Mensaje solo para"]').getAttribute('placeholder')) === 'Mensaje solo para Pedro Mamani…');
   ok('que su cobradora tampoco vio', !deRosa.includes('Ahí estaré'));
 
   console.log('\nEL PRIVADO DE LA COMBI, COMO SIEMPRE');
