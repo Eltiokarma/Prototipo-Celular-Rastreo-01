@@ -175,6 +175,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
      && /\+\s*return info\.importance == ActivityManager\.RunningAppProcessInfo\.IMPORTANCE_FOREGROUND/.test(parcheUbicacion)
      && /\+\s*if \(!AppForegroundedSingleton\.alFrente\(\)\) \{\n\s*Log\.w\(TAG, "Foreground location task cannot be started/.test(parcheUbicacion)
      && /\+\s*if \(!AppForegroundedSingleton\.alFrente\(\) && options\.foregroundService != null && !yaCorre\) \{/.test(parcheUbicacion));
+  // H38: el parche de la próxima APK espera aparte (no se aplica) y tiene que
+  // traer TODO lo del parche de ahora, para no perder H33 ni H35 al cambiarlo
+  const proximo = fs.existsSync(RAIZ + '/app/parches-proxima-apk/expo-location+19.0.8.patch')
+    ? fs.readFileSync(RAIZ + '/app/parches-proxima-apk/expo-location+19.0.8.patch', 'utf8') : '';
+  if (proximo) {
+    const agregadas = (txt) => txt.split('\n').filter(l => l.startsWith('+') && !l.startsWith('+++')).map(l => l.trim());
+    const deProximo = new Set(agregadas(proximo));
+    const faltan = agregadas(parcheUbicacion).filter(l => !deProximo.has(l));
+    ok('el parche de la próxima APK (H38) trae todo lo del de ahora', faltan.length === 0, faltan.slice(0, 3));
+    ok('y lee las opciones restauradas como números (no pierde el intervalo)',
+       /\+\s*timeInterval = \(map\["timeInterval"\] as\? Number\)\?\.toLong\(\)/.test(proximo));
+  }
   ok('el parche deja un rastro en el logcat («COOP-R14 parche activo») para comprobar con adb que la APK lo trae',
      /\+\s*Log\.i\(TAG, "COOP-R14 parche activo/.test(parche));
   ok('la etiqueta va en la entrada y en cada envío del GPS',

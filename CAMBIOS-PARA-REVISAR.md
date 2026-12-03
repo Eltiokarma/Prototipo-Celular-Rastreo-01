@@ -1748,7 +1748,10 @@ otro relanzamiento a las 15:38 mostró la secuencia entera:
 **Lo que queda para la próxima APK:** parchar `LocationOptions(map)` para
 leer el intervalo como número (`(map["timeInterval"] as? Number)?.toLong()`).
 Con eso la tarea restaurada vuelve con su intervalo y no hay ni esos
-primeros segundos a 2 s.
+primeros segundos a 2 s. **Preparado el 3/12** en
+`app/parches-proxima-apk/` (no se aplica todavía; su README dice los pasos
+al compilar), y `actualizacion` comprueba que trae todo lo del parche de
+ahora.
 
 **Archivos.** `app/gps/servicio.js`, `app/App.js` y `pruebas/nativas.js`.
 
