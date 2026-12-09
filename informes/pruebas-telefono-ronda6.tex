@@ -1,0 +1,371 @@
+% Pruebas en teléfono, sexta ronda (diciembre): la guía con formulario para llenar.
+% El mismo contenido, sin formulario, está en PRUEBAS-TELEFONO-DICIEMBRE.md.
+% Se compila con:   cd informes && pdflatex pruebas-telefono-ronda6.tex   (dos veces)
+% y después:        python3 -I formulario-radios.py pruebas-telefono-ronda6.pdf pruebas-telefono-ronda6.pdf
+% (sin el segundo paso, en algunos visores marcar FALLA no desmarca OK).
+% Los campos se leen después con pypdf: resultado-<paso> vale ok, falla o
+% nopudo; hora-* y nota-* son texto.
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=1.9cm,right=1.9cm,headsep=0.8cm]{geometry}
+\usepackage{microtype}
+\usepackage[table]{xcolor}
+\usepackage{array,longtable}
+\usepackage{enumitem}
+\setlist{itemsep=0.25em, topsep=0.4em, leftmargin=1.2em}
+\usepackage{titlesec}
+\usepackage{newunicodechar}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{⋯}{\ensuremath{\cdots}}
+\usepackage{amssymb}
+\newunicodechar{▶}{\ensuremath{\blacktriangleright}}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{needspace}
+\usepackage[pdfencoding=pdfdoc,hidelinks]{hyperref}
+\hypersetup{pdftitle={Pruebas en teléfono: sexta ronda}, pdfauthor={Micros Tempo}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\emergencystretch}{2em}
+
+% ── Colores: azul es lo que tocas; marrón, lo que muestra la pantalla ──
+\definecolor{azul}{RGB}{28,72,136}
+\definecolor{marron}{RGB}{138,78,8}
+\definecolor{tenue}{RGB}{105,112,122}
+\definecolor{cabecera}{RGB}{233,238,245}
+\definecolor{fondoCampo}{RGB}{246,249,253}
+\newcommand{\toca}[1]{\textcolor{azul}{\textbf{#1}}}
+\newcommand{\pantalla}[1]{\textcolor{marron}{\textbf{#1}}}
+\newcommand{\nada}{\textcolor{tenue}{En este paso no hay nada que comprobar.}}
+
+\titleformat{\section}{\large\bfseries\color{azul}}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.3em}{0.4em}
+\titleformat{\subsection}{\normalsize\bfseries}{}{0em}{}
+\titlespacing*{\subsection}{0pt}{0.9em}{0.2em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{tenue}Pruebas en teléfono, sexta ronda · lo arreglado entre el 2 y el 9 de diciembre de 2026}
+\fancyfoot[R]{\small\color{tenue}Página \thepage{} de \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0pt}
+
+\newtcolorbox{alto}{colback=red!4, colframe=red!45!black, boxrule=0.5pt, arc=1.5mm,
+  left=2.5mm, right=2.5mm, top=1.5mm, bottom=1.5mm, before skip=0.6em, after skip=0.6em}
+\newtcolorbox{nota}{colback=azul!4, colframe=azul!55, boxrule=0.5pt, arc=1.5mm,
+  left=2.5mm, right=2.5mm, top=1.5mm, bottom=1.5mm, before skip=0.6em, after skip=0.6em}
+
+% ── Los campos del formulario ──────────────────────────────────────
+% pdfTeX le da a cada campo el alto de la caja que lo encierra, no el que se
+% le pide: sin esta caja, en una fila de la tabla todos medían la fila entera.
+\newcommand{\caja}[2]{\hbox{\vrule height #1 depth 0pt width 0pt #2}}
+\newcommand{\campo}[3]{% nombre, ancho, alto
+  \raisebox{-0.35\height}{\caja{#3}{\TextField[name=#1, width=#2, height=#3, charsize=8pt, bordercolor={0.55 0.6 0.68},
+    backgroundcolor={0.965 0.976 0.992}, multiline=true]{}}}}
+\newcommand{\dato}[3]{% rótulo, nombre, ancho
+  \mbox{#1~\TextField[name=#2, width=#3, height=13pt, charsize=9pt, bordercolor={0.55 0.6 0.68},
+    backgroundcolor={0.965 0.976 0.992}]{}}}
+\newcommand{\resultado}[1]{%
+  \caja{9pt}{\ChoiceMenu[radio, name=resultado-#1, width=9pt, height=9pt, radiosymbol=l,
+    bordercolor={0.35 0.38 0.45}, default=]{}{OK=ok,FALLA=falla,NO SE PUDO=nopudo}}}
+
+% Los botones de opción de hyperref ponen la palabra antes del botón, pegada,
+% y no declaran su estado inicial (/AS), que algunos visores exigen. Esta copia
+% de \@@Radio (hpdftex.def) pone el botón primero, la palabra después con aire,
+% y cada botón empieza apagado.
+\makeatletter
+\def\@@Radio#1{%
+  \Fld@listcount=0 %
+  \EdefEscapeName\Fld@default{\Fld@default}%
+  \@for\@curropt:=#1\do{%
+    \expandafter\Fld@checkequals\@curropt==\\%
+    \EdefEscapeName\@currValue{\@currValue}%
+    \Hy@StepCount\Fld@listcount
+    \leavevmode
+    \HyAnn@AbsPageLabel
+    \Hy@escapeform\PDFForm@Radio
+    \pdfstartlink user {%
+      \PDFForm@Radio
+      /AS/Off
+      /AP<</N<</\@currValue\space \DingObject>>>>%
+    }%
+    \relax
+    \MakeRadioField{\Fld@width}{\Fld@height}\pdfendlink
+    \ifnum\Fld@listcount=1 \HyField@AddToFields\fi
+    \hspace{0.3em}\@currDisplay\hspace{1.1em}%
+  }%
+}
+\makeatother
+
+% Un paso: número visible, número para los campos, qué haces, qué tiene que verse
+\newcommand{\paso}[4]{%
+  \textbf{#1} & #3 & #4 \\*
+  \multicolumn{3}{@{\hspace{6pt}}l@{}}{\rule{0pt}{15pt}\small
+    \resultado{#2}\hspace{0.4em}Hora:~\campo{hora-#2}{1.7cm}{13pt}\hspace{1.2em}Nota:~\campo{nota-#2}{8.3cm}{18pt}}\\[3pt]
+  \hline
+}
+\newenvironment{pasos}{%
+  \begin{longtable}{@{\hspace{6pt}}>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{7.9cm}>{\raggedright\arraybackslash}p{7.3cm}@{}}
+  \rowcolor{cabecera}\textbf{Paso} & \textbf{Qué haces} & \textbf{Qué tiene que verse} \\ \hline
+  \endhead
+}{\end{longtable}\vspace{-0.6em}}
+
+
+\begin{document}
+\begin{Form}
+
+{\LARGE\bfseries\color{azul} Pruebas en teléfono: sexta ronda}\par
+\vspace{0.2em}
+{\color{tenue} Lo arreglado entre el 2 y el 9 de diciembre de 2026, sin APK nueva}\par
+\vspace{0.6em}
+
+\begin{tabular}{@{}ll@{}}
+\dato{Quién prueba:}{tester}{5.6cm} & \dato{Fecha:}{fecha}{3.4cm} \\[4pt]
+\dato{Chofer A (combi X):}{chofer-a}{4.6cm} & \dato{Batería de T1:}{bateria-t1}{2.4cm} \\[4pt]
+\dato{Chofer B (combi Y):}{chofer-b}{4.6cm} & \dato{Batería de T2:}{bateria-t2}{2.4cm} \\
+\end{tabular}
+
+\section{Para qué es esta ronda}
+
+Esta ronda comprueba en los teléfonos todo lo que quedó arreglado en el código entre el 2 y el 9 de diciembre. Ninguna prueba pide instalar una APK nueva, porque lo de la app es JavaScript y llega con la actualización, mientras que lo del servidor y lo de Despacho llegan con el despliegue de Railway.
+
+Las pruebas van en el orden en que conviene hacerlas, porque cada una deja los teléfonos listos para la siguiente. Solo la última necesita el cable. La ronda entera toma unas dos horas, y la prueba 5 es la más larga, porque hay que moverse con el teléfono hasta que la brecha cambie de color.
+
+\begin{center}
+\rowcolors{2}{}{cabecera!45}
+\begin{tabular}{@{}>{\centering\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{10.4cm}>{\raggedright\arraybackslash}p{2.2cm}>{\centering\arraybackslash}p{1.2cm}@{}}
+\rowcolor{cabecera}\textbf{Prueba} & \textbf{Qué comprueba} & \textbf{Hallazgo} & \textbf{Cable} \\ \hline
+1 & Los cuatro sonidos se escuchan desde Perfil y se pueden apagar. & H44 & No \\
+2 & Despacho le escribe a un chofer que entró y no salió a ruta. & H5 & No \\
+3 & Despacho nota un privado nuevo mientras mira otro. & H42 & No \\
+4 & El teléfono avisa cuando Despacho escribe, con la pantalla apagada. & H43 & No \\
+5 & Los sonidos del rojo y de la falta de señal, en ruta. & H44 & No \\
+6 & La misma cuenta abierta en dos teléfonos. & H15 y H17 & No \\
+7 & El GPS vuelve a leer cada 10 s después de que Android relanza la app. & H38 & \textbf{Sí} \\ \hline
+\end{tabular}
+\end{center}
+
+\section{Quiénes participan}
+
+\begin{itemize}
+  \item \textbf{T1} es el Poco X7 y \textbf{T2} es el Redmi 15C.
+  \item \textbf{A} es un chofer de prueba que tiene habilitada \textbf{una sola} combi, la \textbf{X}.
+  \item \textbf{B} es otro chofer de prueba, con otra combi de la misma ruta, la \textbf{Y}. Hace falta en las pruebas 3 y 5, porque la brecha se mide entre dos combis en ruta.
+  \item \textbf{Despacho} es el panel abierto en la computadora.
+\end{itemize}
+
+\section{Cómo se anota}
+
+En cada paso marca una de las tres opciones, escribe la hora si algo salió distinto y, si hace falta, una nota corta.
+
+\begin{itemize}
+  \item \textbf{OK}: se vio exactamente lo que dice la columna «Qué tiene que verse».
+  \item \textbf{FALLA}: se vio otra cosa. Anota la hora exacta y saca dos capturas en ese mismo minuto, una del teléfono y otra de Despacho.
+  \item \textbf{NO SE PUDO}: el paso no se llegó a hacer. En la nota, escribe por qué.
+\end{itemize}
+
+\begin{alto}
+\textbf{Si lo que pide la columna «Qué haces» no coincide con lo que ves en la pantalla}, por ejemplo porque falta un botón o el texto es otro, detente ahí y anótalo. Desde ese punto, el resto de la prueba ya no sirve, aunque después todo parezca andar.
+\end{alto}
+
+Cuando me mandes una captura, dime de qué paso es, por ejemplo «paso 4.2». Si el reloj del teléfono muestra 12 horas, aclara en la nota si fue a.\,m. o p.\,m., porque en la galería la misma hora de la mañana y de la noche se ve igual.
+
+En las tablas, \toca{lo que está en azul} es lo que tocas o eliges, y \pantalla{lo que está en marrón} es lo que muestra la pantalla. Lo que solo sirve para ubicarte va entre comillas y en negro: eso no se toca.
+
+\toca{Salir} y \toca{SALIR DE RUTA} piden dos toques: al primero, Salir cambia a \pantalla{¿SALIR?} y SALIR DE RUTA cambia a \pantalla{¿SEGURO? TOCA DE NUEVO}, y recién el segundo toque hace lo que dice. Espera a ver ese cambio antes de tocar la segunda vez, porque un segundo toque demasiado seguido no cuenta.
+
+\begin{nota}
+\textbf{Los sonidos usan el volumen de la música}, no el del timbre ni el de las notificaciones. Si el volumen de la música está en cero, no se oye ningún aviso aunque todo funcione. Para subirlo, pon cualquier canción o video y sube el volumen con los botones del costado mientras suena.
+\end{nota}
+
+\begin{nota}
+\textbf{En Despacho, los dos privados de cada combi son íconos} que están a la derecha de su tarjeta. El \textbf{globo de chat} es el mensaje directo a la combi, que leen todos los que van arriba de ella, y la \textbf{silueta de una persona} es el privado con el chofer que la maneja, que solo lee él. Si pasas el ratón por encima de cada ícono, aparece su explicación.
+\end{nota}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Preparación (sin cable)}
+
+Se hace una sola vez, antes de la prueba 1. La rama ya está fusionada en \texttt{main} (PR \#98), así que el servidor y Despacho se despliegan solos.
+
+\begin{pasos}
+\paso{P.1}{P-1}{Carga los dos teléfonos hasta más de la mitad. En los ajustes de Android, apaga el ahorro de batería en cada uno y anota la carga arriba, en «Batería de T1» y «Batería de T2».}{T1 y T2 tienen más de 50~\% de batería.}
+\paso{P.2}{P-2}{En Railway, abre el servicio del servidor y mira el último despliegue.}{Está en verde y es posterior a la fusión del PR \#98.}
+\paso{P.3}{P-3}{En la computadora, corre \toca{publicar-arreglo.bat} y elige \toca{[1] PRUEBA}. Anota la hora en que termina.}{El programa termina sin ningún mensaje que empiece con \pantalla{[ERROR]}.}
+\paso{P.4}{P-4}{En cada teléfono, abre la app y espera un minuto en la pantalla de ingreso, sin entrar. Después ciérrala desde recientes y ábrela otra vez.}{\nada}
+\paso{P.5}{P-5}{En T1, entra con A, toca \toca{Perfil} y baja hasta «LA APP». Haz lo mismo en T2 con B.}{En los dos dice \pantalla{actualizada} con la fecha y una hora posterior a la del paso P.3. Si la hora es anterior, repite el paso P.4.}
+\paso{P.6}{P-6}{En cada teléfono, revisa que la app tenga las notificaciones activadas: Ajustes → Aplicaciones → \toca{Micros Tempo} → \toca{Notificaciones}.}{Están activadas en los dos teléfonos.}
+\paso{P.7}{P-7}{En la computadora, abre Despacho y recárgalo con \toca{Ctrl + F5}. Si el navegador pide permiso para mostrar notificaciones, acéptalo.}{El panel carga y muestra el mapa de la ruta.}
+\paso{P.8}{P-8}{En cada teléfono, sube el volumen de la música hasta la mitad o más, como dice el primer recuadro azul.}{\nada}
+\end{pasos}
+
+% ═══════════════════════════════════════════════════════════════════
+\clearpage
+\section{Prueba 1. Los sonidos desde Perfil (H44; sin cable)}
+
+\textbf{Para qué sirve.} Los choferes pidieron que la app avise con sonido cuando manejan con la pantalla apagada. Hay cuatro tonos distintos, ninguno con voz, y esta prueba comprueba que se escuchan y que se distinguen sin mirar.
+
+\begin{center}
+\rowcolors{2}{}{cabecera!45}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{7.6cm}@{}}
+\rowcolor{cabecera}\textbf{Tono} & \textbf{Cómo suena} & \textbf{Cuándo suena} \\ \hline
+\textbf{APURA} & Tres pitidos cortos que suben & La brecha entra en rojo y hay que apurar. \\
+\textbf{AFLOJA} & Dos tonos largos que bajan & La brecha entra en rojo y hay que aflojar. \\
+\textbf{DESPACHO} & Un «ding-dong» de campana & Despacho o la gerencia te escribió. \\
+\textbf{SIN SEÑAL} & Tres zumbidos graves & Llevas 30 segundos sin poder mandar la posición. \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{Cuándo suena el rojo.} La brecha se pinta de rojo cuando se aparta del objetivo en más de un 30~\%. Con un objetivo de 5 minutos, por ejemplo, entra en rojo por debajo de 3~min 30~s o por encima de 6~min 30~s. El tono suena \textbf{cada vez que la brecha entra en rojo}, aunque pase varias veces en un minuto, pero no se repite mientras la brecha siga en rojo. Tampoco suena cuando la pantalla de la ruta no pide apurar ni aflojar, que es lo que pasa con una combi detenida en el tráfico, con una combi sin señal o con un dato viejo.
+
+\textbf{Cómo saber qué tono corresponde.} Con la pantalla prendida, la ruta dice \pantalla{Apura un poco} o \pantalla{Afloja un poco}, y el tono que suena tiene que coincidir con esa frase.
+
+Se hace en T1 con A, en la puerta.
+
+\begin{pasos}
+\paso{1.1}{1-1}{En T1, toca \toca{Perfil} y baja hasta la sección «AVISOS CON SONIDO».}{Dice \pantalla{SONIDOS PRENDIDOS · TOCA PARA APAGAR}, y debajo están los botones \pantalla{▶ APURA}, \pantalla{▶ AFLOJA}, \pantalla{▶ DESPACHO} y \pantalla{▶ SIN SEÑAL}.}
+\paso{1.2}{1-2}{Toca los cuatro botones, uno por uno, con unos segundos entre cada uno.}{Suenan cuatro tonos distintos. En la nota, anota si alguno se confunde con otro o se oye demasiado bajo.}
+\paso{1.3}{1-3}{Toca \toca{SONIDOS PRENDIDOS · TOCA PARA APAGAR}.}{Cambia a \pantalla{SONIDOS APAGADOS · TOCA PARA PRENDER}.}
+\paso{1.4}{1-4}{Toca otra vez \toca{▶ DESPACHO}.}{Suena igual, porque los botones de prueba funcionan aunque los sonidos estén apagados.}
+\paso{1.5}{1-5}{Cierra la app desde recientes, ábrela y vuelve a \toca{Perfil}.}{Sigue diciendo \pantalla{SONIDOS APAGADOS}: la elección quedó guardada.}
+\paso{1.6}{1-6}{Toca \toca{SONIDOS APAGADOS · TOCA PARA PRENDER} y cierra Perfil.}{Vuelve a decir \pantalla{SONIDOS PRENDIDOS}.}
+\end{pasos}
+
+% ═══════════════════════════════════════════════════════════════════
+\clearpage
+\section{Prueba 2. Despacho le escribe al chofer que está en la puerta (H5; sin cable)}
+
+\textbf{Para qué sirve.} Antes, Despacho no podía escribirle a un chofer que había entrado a la app y no había salido a ruta, porque ese chofer no tiene tarjeta de combi. Ahora aparece en un bloque aparte, con un botón para escribirle.
+
+Sigue en T1 con A, en la puerta y con la app adelante.
+
+\begin{pasos}
+\paso{2.1}{2-1}{Deja T1 en la puerta un minuto, sin salir a ruta.}{En Despacho, en la columna de las combis, aparece el bloque \pantalla{1 chofer entró y no salió a ruta}, con el nombre de A, la combi X y el botón \pantalla{Escribir}.}
+\paso{2.2}{2-2}{En Despacho, toca \toca{Escribir} junto a A y manda «Prueba 2.2».}{Arriba del chat de Despacho dice el nombre de A y \pantalla{Solo esa persona}. En T1, el mensaje llega al chat \pantalla{PERSONAL} sin salir de la puerta.}
+\paso{2.3}{2-3}{En T1, contesta «Recibido 2.3» desde el chat \toca{PERSONAL}.}{El mensaje llega a la conversación con A en Despacho.}
+\paso{2.4}{2-4}{En Despacho, toca \toca{← Grupo}.}{Arriba del chat de la ruta aparece la bandeja \pantalla{Privados}, con el nombre de A.}
+\paso{2.5}{2-5}{Toca el nombre de A en la bandeja.}{Se abre otra vez la conversación con A, con los dos mensajes. Déjala abierta para la prueba 3.}
+\end{pasos}
+
+% ═══════════════════════════════════════════════════════════════════
+\clearpage
+\section{Prueba 3. Despacho nota un privado nuevo (H42; sin cable)}
+
+\textbf{Para qué sirve.} El 3/12, un privado nuevo llegó mientras Despacho miraba otro, y nadie lo notó. Ahora la cuenta de lo no leído aparece en el botón \pantalla{← Grupo}, en el botón \pantalla{Mapa en vivo} y en el nombre de la pestaña del navegador.
+
+Hace falta que B le escriba a Despacho desde T2, y B puede quedarse en la puerta mientras lo hace.
+
+\begin{pasos}
+\paso{3.1}{3-1}{En Despacho, deja abierta la conversación con A, como quedó en el paso 2.5.}{Arriba del chat dice el nombre de A y \pantalla{Solo esa persona}.}
+\paso{3.2}{3-2}{En T2, B le escribe a Despacho por el chat \toca{PERSONAL}: «Prueba 3.2».}{En Despacho, el botón \pantalla{← Grupo} se pone ámbar y muestra un \pantalla{1}. El nombre de la pestaña del navegador empieza con \pantalla{(1)}.}
+\paso{3.3}{3-3}{En Despacho, toca \toca{Gestión}, arriba. Después, en T2, B escribe «Prueba 3.3».}{El botón de arriba ahora dice \pantalla{Mapa en vivo} y muestra un \pantalla{2}.}
+\paso{3.4}{3-4}{En la computadora, pasa a otra pestaña del navegador. En T2, B escribe «Prueba 3.4».}{Si en el paso P.7 aceptaste las notificaciones, aparece una del navegador que dice \pantalla{Privado de} y el nombre de B, sin sonido. Si no las aceptaste, marca NO SE PUDO y sigue.}
+\paso{3.5}{3-5}{Vuelve a la pestaña de Despacho, toca \toca{Mapa en vivo}, después \toca{← Grupo}, y abre a B en la bandeja de privados.}{Están los tres mensajes de B. Las cuentas desaparecen y la pestaña vuelve a su nombre, sin el número.}
+\end{pasos}
+
+% ═══════════════════════════════════════════════════════════════════
+\clearpage
+\section{Prueba 4. El teléfono avisa cuando Despacho escribe (H43; sin cable)}
+
+\textbf{Para qué sirve.} El 3/12, Despacho le escribió en privado al chofer y el teléfono no avisó nada, porque con la pantalla apagada el chat no llega hasta abrir la app. Ahora, mientras el chofer está en ruta, el aviso viaja con cada envío del GPS: suena el «ding-dong», el teléfono vibra y aparece una notificación con el texto.
+
+\begin{nota}
+El aviso funciona solo en ruta, porque viaja con el GPS. En la puerta y con la pantalla apagada no hay aviso, y eso no es una falla.
+\end{nota}
+
+Se hace en T1 con A, mientras B sigue en la puerta en T2.
+
+\begin{pasos}
+\paso{4.1}{4-1}{En T1, desliza \toca{DESLIZA PARA SALIR A RUTA~→}. Espera un minuto y apaga la pantalla con el botón de encendido.}{En Despacho, la combi X aparece en el mapa.}
+\paso{4.2}{4-2}{En Despacho, en la tarjeta de la combi X, toca el ícono de la \toca{persona} (el privado con A) y escribe «Prueba 4.2».}{En T1, en menos de 20 segundos, suena el «ding-dong», el teléfono vibra y aparece \pantalla{Despacho te escribió} con el texto «Prueba 4.2». En la nota, anota cuántos segundos tardó, más o menos.}
+\paso{4.3}{4-3}{Toca la notificación.}{Se abre la app, y el mensaje está en el chat \pantalla{PERSONAL}.}
+\paso{4.4}{4-4}{Apaga la pantalla otra vez. En Despacho, en la tarjeta de la combi X, toca el ícono del \toca{globo de chat} (el mensaje directo a la combi) y escribe «Prueba 4.4».}{En T1 suena el «ding-dong» y aparece \pantalla{Despacho escribió a tu combi}, con el texto.}
+\paso{4.5}{4-5}{Apaga la pantalla otra vez. En Despacho, toca \toca{← Grupo} y escribe «Prueba 4.5» en el chat de la ruta.}{En T1 suena el «ding-dong» y aparece \pantalla{Despacho escribió a la ruta}, con el texto.}
+\paso{4.6}{4-6}{Prende la pantalla de T1 y deja la app adelante, en la ruta. En Despacho, abre el privado con A y escribe «Prueba 4.6».}{Suena el «ding-dong» y el mensaje aparece en el chat, pero \textbf{no} sale notificación, porque ya lo estás viendo.}
+\paso{4.7}{4-7}{Apaga la pantalla. Desde Despacho, en el privado con A, manda tres mensajes seguidos: «uno», «dos» y «tres».}{Sale una sola notificación, con «tres (y 2 más)» o algo parecido; no tienen que salir tres. El tono puede sonar una o dos veces, según cómo caigan los envíos.}
+\paso{4.8}{4-8}{Prende la pantalla y baja la bandeja de notificaciones.}{La notificación de la brecha sigue ahí, aparte: la de Despacho no la reemplazó.}
+\paso{4.9}{4-9}{En \toca{Perfil}, apaga los sonidos. Apaga la pantalla y, desde Despacho, manda «Prueba 4.9» por el privado con A.}{La notificación aparece y el teléfono vibra, pero \textbf{no} suena el «ding-dong».}
+\end{pasos}
+
+% ═══════════════════════════════════════════════════════════════════
+\clearpage
+\section{Prueba 5. Los sonidos en ruta: el rojo y la falta de señal (H44; sin cable)}
+
+\textbf{Para qué sirve.} Esta es la prueba que importa del pedido de los choferes: que el teléfono avise con la pantalla apagada cuando la brecha entra en rojo y cuando se queda sin señal. El riesgo es que Android calle el sonido con la pantalla apagada, y eso solo se puede ver en el teléfono. La prueba 1 explica, al principio, cuándo suena el rojo y cuándo no.
+
+Hacen falta las dos combis en ruta: A en T1 con la X, y B en T2 con la Y. Lo más práctico es que B se quede quieto sobre el recorrido y que A camine con T1, alejándose o acercándose, hasta que la brecha cambie de color.
+
+\begin{pasos}
+\paso{5.1}{5-1}{En T1, abre \toca{Perfil}, vuelve a prender los sonidos y ciérralo. En T2, B desliza \toca{DESLIZA PARA SALIR A RUTA~→}. Espera un minuto con las dos apps adelante.}{En Perfil de T1 dice \pantalla{SONIDOS PRENDIDOS}, y en T1 y en T2 la pantalla de la ruta muestra la brecha entre las dos combis.}
+\paso{5.2}{5-2}{Apaga la pantalla de T1 y muévete con T1 hasta que la brecha entre en rojo. Si no sabes cuándo pasa, prende la pantalla cada tanto para mirar.}{Al entrar en rojo suena \pantalla{APURA} o \pantalla{AFLOJA}. Prende la pantalla: la frase de la ruta coincide con el tono. En la nota, anota cuál sonó.}
+\paso{5.3}{5-3}{Quédate en rojo dos minutos, con la pantalla apagada.}{No vuelve a sonar mientras sigas en rojo. Si la frase cambió de «Apura» a «Afloja», o al revés, sí suena otra vez, y eso está bien.}
+\paso{5.4}{5-4}{Muévete hasta que la brecha vuelva a verde o ámbar, y después hasta que entre en rojo otra vez.}{Al volver a entrar en rojo, suena de nuevo.}
+\paso{5.5}{5-5}{Pon música o la radio en T1, con la pantalla apagada, y haz que la brecha entre en rojo otra vez.}{La música baja un momento mientras suena el tono y después vuelve, sin cortarse.}
+\paso{5.6}{5-6}{Quita la música. Con la pantalla apagada y buena señal, deja T1 en ruta diez minutos.}{En esos diez minutos no suena \pantalla{SIN SEÑAL}, porque con señal no tiene que sonar nunca.}
+\paso{5.7}{5-7}{Con la pantalla apagada, pon T1 en \toca{modo avión} y anota la hora. Espera un minuto.}{En menos de un minuto, más o menos a los 30 o 40 segundos, suena \pantalla{SIN SEÑAL}, una sola vez.}
+\paso{5.8}{5-8}{Quita el modo avión y espera un minuto. Después vuelve a ponerlo y espera otro minuto.}{Vuelve a sonar \pantalla{SIN SEÑAL}, una sola vez, porque es otro corte.}
+\paso{5.9}{5-9}{Quita el modo avión y espera un minuto.}{En Despacho, la combi X sigue en el mapa en vivo y ya no dice \pantalla{SIN SEÑAL}.}
+\paso{5.10}{5-10}{En \toca{Perfil}, apaga los sonidos. Apaga la pantalla y haz que la brecha entre en rojo otra vez. Después vuelve a prender los sonidos.}{Al entrar en rojo no suena nada.}
+\end{pasos}
+
+% ═══════════════════════════════════════════════════════════════════
+\clearpage
+\section{Prueba 6. La misma cuenta en dos teléfonos (H15 y H17; sin cable)}
+
+\textbf{Para qué sirve.} El 3/12, con la cuenta de A abierta en los dos teléfonos y los dos en ruta, la combi recibía posiciones de ambos y saltaba de un lugar a otro en el mapa. Ahora manda \textbf{un solo teléfono}, el último que tocó SALIR A RUTA, y Despacho avisa cuando una cuenta está abierta en dos aparatos.
+
+Para ver de cuál teléfono viene la posición, \textbf{T1 se queda quieto}, por ejemplo en la casa, y \textbf{T2 camina} por lo menos una cuadra. Los dos tienen la pantalla prendida y la app adelante, salvo que el paso diga otra cosa.
+
+\begin{pasos}
+\paso{6.1}{6-1}{En T1 y en T2, desliza \toca{SALIR DE RUTA} y espera a que las dos combis se vayan del mapa de Despacho. Después, en T2, sal de la cuenta de B con \toca{Salir}, y en T1, con A, desliza \toca{DESLIZA PARA SALIR A RUTA~→}.}{En Despacho, la combi X aparece donde está T1.}
+\paso{6.2}{6-2}{En T2, entra \textbf{con la misma cuenta de A} y quédate en la puerta.}{En T2 aparece un aviso ámbar que empieza con \pantalla{Tu cuenta está en ruta en otro aparato, y es ése el que manda el GPS de la combi}.}
+\paso{6.3}{6-3}{Espera un minuto.}{En Despacho, la tarjeta de la combi X dice \pantalla{CUENTA ABIERTA EN 2 APARATOS}.}
+\paso{6.4}{6-4}{En T2, desliza \toca{DESLIZA PARA SALIR A RUTA~→}.}{T2 sale a ruta sin pedir confirmación de relevo, porque la cuenta es la misma. En T1, en menos de 15 segundos, aparece el aviso \pantalla{Tu cuenta está en ruta en otro aparato…} y la notificación \pantalla{GPS EN OTRO APARATO}.}
+\paso{6.5}{6-5}{Camina con T2 una cuadra.}{En Despacho, la combi X \textbf{sigue a T2} y no salta a donde está T1. Hay un solo punto.}
+\paso{6.6}{6-6}{En T1, desliza \toca{SALIR DE RUTA}.}{En Despacho, la combi X \textbf{no se va del mapa}, porque la sigue llevando T2.}
+\paso{6.7}{6-7}{En T1, desliza \toca{DESLIZA PARA SALIR A RUTA~→}.}{Ahora manda T1: la combi vuelve a donde está T1, y en T2 aparece \pantalla{GPS EN OTRO APARATO}.}
+\paso{6.8}{6-8}{En T2, sal de la cuenta con \toca{Salir} y espera cinco minutos.}{La tarjeta de la combi X deja de decir \pantalla{CUENTA ABIERTA EN 2 APARATOS}, y la combi sigue con T1.}
+\paso{6.9}{6-9}{En T1, desliza \toca{SALIR DE RUTA}.}{La combi X se va del mapa.}
+\end{pasos}
+
+% ═══════════════════════════════════════════════════════════════════
+\clearpage
+\section{Prueba 7. El GPS vuelve a 10 s después de que Android relanza la app (H38; con cable)}
+
+\textbf{Para qué sirve.} El 2/12, después de que Android relanzó la app al quitarle las notificaciones, el GPS leía cada 2 segundos con la pantalla apagada, en vez de cada 10, y gastaba batería de más. El arreglo en JavaScript corrige el intervalo apenas la app arranca, y el arreglo de fondo, en el código nativo, va en la próxima APK.
+
+Se hace con T1 conectado a la computadora por cable.
+
+\begin{pasos}
+\paso{7.1}{7-1}{En T1, con A, desliza \toca{DESLIZA PARA SALIR A RUTA~→}.}{\nada}
+\paso{7.2}{7-2}{Quita el permiso de notificaciones: Ajustes → Aplicaciones → \toca{Micros Tempo} → \toca{Notificaciones} → desactivar.}{Android cierra la app.}
+\paso{7.3}{7-3}{Abre la app. Si pide el permiso de notificaciones, acéptalo.}{La app vuelve en ruta, sin pasar por la puerta.}
+\paso{7.4}{7-4}{Apaga la pantalla y espera un minuto. En la computadora, corre \texttt{adb shell dumpsys location > ubicacion8.txt}.}{\nada}
+\paso{7.5}{7-5}{Mándame el archivo \texttt{ubicacion8.txt}.}{En el archivo, la petición de Micros Tempo dice \pantalla{10000 ms} (o 10~s), y no 2000~ms.}
+\paso{7.6}{7-6}{Prende la pantalla y desliza \toca{SALIR DE RUTA}.}{\nada}
+\end{pasos}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Al terminar}
+
+Devuélveme este PDF lleno junto con las capturas de cada FALLA y el archivo \texttt{ubicacion8.txt}, y con eso paso los resultados a \texttt{RESULTADOS-TELEFONO.md}.
+
+Si Android calla los sonidos con la pantalla apagada en la prueba 5, el plan B va en la APK 0.3.5, donde los tonos pasarían a ser el sonido de las notificaciones.
+
+\textbf{Lo que no hay que probar todavía.} La APK 0.3.5, con el arreglo nativo de H38, se compila cuando digas «compilemos». Las decisiones pendientes (H23, H30, H10, H2, la frecuencia del aviso de batería, H41, H13, H6 y H14) no se prueban, porque primero hay que decidir qué tienen que hacer.
+
+\subsection{Observaciones generales}
+
+Anota aquí lo que no cupo en las notas de cada paso.
+
+\TextField[name=observaciones, width=\linewidth, height=3.8cm, charsize=9pt, multiline=true,
+  bordercolor={0.55 0.6 0.68}, backgroundcolor={0.965 0.976 0.992}]{}
+
+\end{Form}
+\end{document}
