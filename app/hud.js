@@ -211,6 +211,14 @@ function textoNotificacion(hud, reportaGps) {
 // Devuelve null cuando no hay nada que decir (sin brecha en la respuesta):
 // null significa "no toques la notificación", no "muestra vacío".
 function avisoDesdeRespuesta(brecha, ahora = Date.now()) {
+  const hud = hudDesdeRespuesta(brecha, ahora);
+  if (!hud) return null;
+  return { titulo: textoNotificacion(hud, true), detalle: hud.instruccion };
+}
+
+// El mismo HUD que arma la notificación, para el que lo necesite entero (el
+// sonido del rojo, abajo). null sin brecha en la respuesta.
+function hudDesdeRespuesta(brecha, ahora = Date.now()) {
   if (!brecha) return null;
   // Los tres estados de un lado, como en cliente.js: nadie / alguien a
   // tanto / alguien sin señal, más el tráfico encima. Ver PROTOCOLO.md.
@@ -220,14 +228,32 @@ function avisoDesdeRespuesta(brecha, ahora = Date.now()) {
     if (sinSenal || !tiempo) return { tiempo: null, unidad, sinSenal: true, ...t };
     return { tiempo, unidad, sinSenal: false, ...t };
   };
-  const hud = construirHud({
+  return construirHud({
     adelante: lado(brecha.toAhead, brecha.aheadUnit, brecha.aheadSinSenal,
                    brecha.aheadEnTrafico, brecha.aheadTraficoDesde, brecha.aheadTraficoConfirmado),
     atras:    lado(brecha.toBehind, brecha.behindUnit, brecha.behindSinSenal,
                    brecha.behindEnTrafico, brecha.behindTraficoDesde, brecha.behindTraficoConfirmado),
     objetivoMin: brecha.objetivoMin ?? null,
   }, ahora);
-  return { titulo: textoNotificacion(hud, true), detalle: hud.instruccion };
+}
+
+// El sonido del rojo (9/12): con la pantalla apagada el chofer no mira, así
+// que al ENTRAR en rojo suena un tono distinto para «apura» y para «afloja».
+// Dice lo mismo que la instrucción de la pantalla, por la misma cuenta: con
+// la de adelante (o la de atrás) trabada en el tráfico, con alguien sin
+// señal o con un dato viejo no suena nada, porque la pantalla tampoco pide
+// apurar ni aflojar. Devuelve 'apura', 'afloja' o null.
+function alertaDe(hud) {
+  if (!hud || hud.viejo || hud.estado !== 'rojo') return null;
+  const p = hud.principal;
+  if (!p || p.vacio || p.sinSenal || hud.adelante.enTrafico || hud.atras.enTrafico) return null;
+  if (!Number.isFinite(p.minutos) || !hud.objetivoMin) return null;
+  const esAtras = p === hud.atras;
+  const dev = p.minutos - hud.objetivoMin;
+  return (esAtras ? dev < 0 : dev > 0) ? 'apura' : 'afloja';
+}
+function alertaDesdeRespuesta(brecha, ahora = Date.now()) {
+  return alertaDe(hudDesdeRespuesta(brecha, ahora));
 }
 
 // La notificación cuando los envíos dejan de salir (auditoría de UI, N1 en la
@@ -298,6 +324,7 @@ function avisoDeMiCombi(e) {
 
 module.exports = {
   construirHud, textoNotificacion, avisoDesdeRespuesta, avisoSinSenal, estadoDeMiCombi, avisoDeMiCombi,
+  hudDesdeRespuesta, alertaDe, alertaDesdeRespuesta,
   // Se exportan para las pruebas y para que las pantallas no las repitan
   aMinutos, estadoDe, objetivoLegible, sinCeroInicial, duracionLegible,
   VIEJA_MS, PERDIDA_MS,

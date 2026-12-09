@@ -180,10 +180,15 @@ async function notificarGrabacionAhora(alPedir) {
 // Despacho escribió (9/12). Lo trae la respuesta de POST /gps (`despacho`),
 // y se avisa sólo con la app atrás o la pantalla apagada: con la app delante
 // el mensaje ya está en el chat. Es la ÚNICA de estas notificaciones que
-// suena y salta: una instrucción de Despacho es para leerla ahora, no de
+// vibra y salta: una instrucción de Despacho es para leerla ahora, no de
 // reojo. Por eso tiene su propio canal, de importancia alta, y su propio
 // identificador: no pisa la brecha, y la siguiente reemplaza a la anterior.
-const CANAL_DESPACHO = 'despacho';
+// El sonido no es el de la notificación: es el tono propio de Despacho
+// (`sonidos.js`), que el chofer puede apagar en Perfil. La notificación
+// vibra y salta, sin sonido, para no sonar dos veces. Canal con otro nombre
+// que el del primer intento (que sonaba): Android no deja cambiarle el
+// sonido a un canal ya creado.
+const CANAL_DESPACHO = 'despacho-aviso';
 const ID_DESPACHO = 'despacho-escribio';
 const A_QUIEN = { ti: 'Despacho te escribió', combi: 'Despacho escribió a tu combi', ruta: 'Despacho escribió a la ruta' };
 export async function notificarDespacho(nuevos) {
@@ -197,13 +202,14 @@ export async function notificarDespacho(nuevos) {
     await Notifications.setNotificationChannelAsync(CANAL_DESPACHO, {
       name: 'Mensajes de Despacho',
       importance: Notifications.AndroidImportance.HIGH,
+      sound: null, enableVibrate: true, vibrationPattern: [0, 250, 150, 250],
     }).catch(() => {});
     await Notifications.scheduleNotificationAsync({
       identifier: ID_DESPACHO,
       content: {
         title: titulo,
         body: nuevos.length > 1 ? `${texto} (y ${nuevos.length - 1} más)` : texto,
-        sound: 'default',
+        sound: false,
       },
       trigger: { channelId: CANAL_DESPACHO },
     });
