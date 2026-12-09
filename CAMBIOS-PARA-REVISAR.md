@@ -1700,11 +1700,11 @@ la misma.
 **Cambia una regla vieja.** Antes, la misma cuenta que entraba en otro
 aparato se llevaba el reporte con sólo conectarse (el `identify`); ahora,
 como entre dos personas, entrar no es salir: hace falta SALIR A RUTA. Las
-pruebas `cliente` y `gpshttp` decían lo de antes y se ajustaron.
+pruebas `cliente`, `gpshttp` y `metidos` decían lo de antes y se ajustaron.
 
 **Archivos.** `server/index.js` (`/presencia`, `/gps`, la presencia y el GPS
 por el socket, y el `identify`), `app/notificacion.js`,
-`pruebas/dos-aparatos.js` (nueva), `pruebas/cliente.js`,
+`pruebas/dos-aparatos.js` (nueva), `pruebas/cliente.js`, `pruebas/metidos.js`,
 `pruebas/gpshttp.js`, `pruebas/nativas.js` y `pruebas/regresion.js`.
 
 **Qué mirar.** Un chofer que tenga la web abierta en una tablet y la APK en
