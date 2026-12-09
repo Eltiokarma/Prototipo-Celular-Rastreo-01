@@ -46,6 +46,7 @@ import { useAudioRecorder, useAudioPlayer, RecordingPresets,
 import { tomarFoto, elegirFoto, comoTexto } from './foto';
 import { WebView } from 'react-native-webview';
 import * as gps from './gps/servicio';
+import { sonidosActivos, fijarSonidos, sonar } from './sonidos';
 import * as Location from 'expo-location';
 import { crearVigiaPuerta, CALLADO_MS, relevoPorConfirmar } from './puerta';
 import { servicioMudo } from './vigilante';
@@ -2230,7 +2231,39 @@ function Perfil({ sesion, marca, diag, onCerrar, onCerrarTodo }) {
   // el `fetch` del perfil fallado, la pantalla entera se reducía a «No se
   // pudo cargar» y el chofer se quedaba justo sin la única herramienta que
   // ahí sí le servía (REVISION-2026-09-10.md, P10).
+  // Los avisos con sonido (9/12): vienen prendidos, se apagan acá. Están
+  // junto al grabador porque, como él, no necesitan al servidor. Sólo el
+  // chofer: el cobrador no manda el GPS, que es por donde llegan.
+  const [conSonido, setConSonido] = React.useState(true);
+  React.useEffect(() => { sonidosActivos().then(setConSonido).catch(() => {}); }, []);
+  const bloqueSonidos = sesion.role === 'collector' ? null : (<>
+            <View style={s.divisor} />
+            <Text style={s.perfilSeccion}>AVISOS CON SONIDO</Text>
+            <Text style={s.diagnostico}>
+              En ruta, aunque la pantalla esté apagada, suena un tono distinto
+              cuando la brecha entra en rojo y hay que apurar o aflojar, cuando
+              Despacho te escribe y cuando el teléfono se queda sin señal.
+              Suenan con el volumen de la música.
+            </Text>
+            <Pressable style={[s.botonAncho, {
+              backgroundColor: C.panel, borderWidth: 1, borderColor: conSonido ? C.verde : C.linea, marginTop: 12,
+            }]} onPress={() => { const nuevo = !conSonido; setConSonido(nuevo); fijarSonidos(nuevo); }}
+              accessibilityRole="switch" accessibilityState={{ checked: conSonido }}>
+              <Text style={[s.botonAnchoTexto, { color: conSonido ? C.brillante : C.tenue }]}>
+                {conSonido ? 'SONIDOS PRENDIDOS · TOCA PARA APAGAR' : 'SONIDOS APAGADOS · TOCA PARA PRENDER'}
+              </Text>
+            </Pressable>
+            <Text style={[s.diagnostico, { marginTop: 10 }]}>Escucha cómo suena cada uno:</Text>
+            <View style={[s.cobradorBotones, { flexWrap: 'wrap' }]}>
+              {[['apura', 'APURA'], ['afloja', 'AFLOJA'], ['despacho', 'DESPACHO'], ['sinsenal', 'SIN SEÑAL']].map(([id, texto]) => (
+                <Pressable key={id} style={[s.cobradorBoton, { minWidth: '45%' }]} onPress={() => sonar(id, { probar: true })}>
+                  <Text style={[s.cobradorBotonTexto, { color: C.brillante }]}>▶ {texto}</Text>
+                </Pressable>
+              ))}
+            </View>
+  </>);
   const bloqueGrabador = (<>
+            {bloqueSonidos}
             {diag && (<>
               <View style={s.divisor} />
               <Text style={s.perfilSeccion}>EL GPS</Text>

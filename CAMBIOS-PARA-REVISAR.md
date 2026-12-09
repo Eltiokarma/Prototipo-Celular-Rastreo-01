@@ -1604,6 +1604,61 @@ las del chat privado, `puerta-web`, `sos-sin-red`, `correccion-horas`,
 
 ---
 
+## 52. Los avisos con sonido, con la pantalla apagada (9/12)
+
+**Qué.** Pedido de los choferes, por el probador: que la app funcione con la
+pantalla apagada y avise con sonido. Decidido el 9/12: **cuatro tonos
+distintos**, no una voz; el rojo suena **cada vez que se entra**, aunque sea
+varias veces por minuto; **prendidos de fábrica** y se pueden apagar.
+
+| Tono | Cómo suena | Cuándo |
+|---|---|---|
+| `apura` | tres pitidos cortos que suben | la brecha entra en rojo y hay que apurar |
+| `afloja` | dos tonos largos que bajan | la brecha entra en rojo y hay que aflojar |
+| `despacho` | «ding-dong» de campana | Despacho o la gerencia escribió |
+| `sinsenal` | tres zumbidos graves | 30 s sin que salga un envío, una vez por corte |
+
+- **Cuándo suena el rojo** lo decide `hud.js` (`alertaDe`), con la misma
+  cuenta que la instrucción de la pantalla: no suena con el vecino trabado en
+  el tráfico, ni con alguien sin señal, ni con un dato viejo, porque la
+  pantalla tampoco pide apurar ni aflojar ahí.
+- **Lo toca la tarea de fondo** (`servicio.js`) con la respuesta de cada
+  `POST /gps`: igual con la pantalla prendida o apagada. Guarda el último
+  aviso y suena cuando cambia a «apura» o «afloja».
+- **Con `expo-audio`**, que ya está en la APK por las notas de voz: **no hay
+  que compilar**. Los `.wav` viajan con la actualización (comprobado con
+  `expo export`) y la guardia nativa dice que lo nativo no cambió. El módulo
+  nativo no pausa lo que empieza a sonar con la app atrás.
+- Suena con el **volumen de la música** y baja la radio un momento en vez de
+  cortarla (`duckOthers`).
+- **Perfil** tiene «AVISOS CON SONIDO»: el interruptor y un botón para
+  escuchar cada tono. No se le muestra al cobrador, que no manda el GPS.
+- La notificación de Despacho del bloque 51 **ya no suena**: vibra y salta, y
+  el sonido lo pone el tono, que el chofer puede apagar. Va en un canal nuevo
+  (`despacho-aviso`) porque Android no deja cambiarle el sonido a un canal
+  ya creado.
+- Los tonos se generan con `herramientas/sonidos.js`: sin archivos bajados de
+  ningún lado ni licencias.
+
+**Archivos.** `app/sonidos.js` (nuevo), `app/assets/sonidos/*.wav` (nuevos),
+`herramientas/sonidos.js` (nuevo), `app/hud.js`, `app/gps/servicio.js`,
+`app/notificacion.js`, `app/App.js`, `pruebas/sonidos.js` (nueva),
+`pruebas/despacho-escribe.js`, `pruebas/chk-rn.js` y `pruebas/regresion.js`.
+
+**Qué mirar.**
+- Que se OIGA con la pantalla apagada sólo se ve en el teléfono (prueba 6 de
+  `PRUEBAS-TELEFONO-DICIEMBRE.md`). Si Android lo calla, el plan B es la
+  APK 0.3.5: los tonos como sonido de canales de notificación.
+- Con el volumen de la música en cero no se oye nada. Si resulta un problema,
+  se puede avisar en Perfil.
+- El rojo sin tope puede sonar seguido en una brecha que oscila justo en el
+  borde (30 %). Fue lo pedido; si molesta, se agrega un margen.
+
+**Pruebas.** `sonidos` (34 comprobaciones), `despacho-escribe`, `hud`,
+`nativas`, `actualizacion` y `sintaxis`.
+
+---
+
 ## 51. El teléfono avisa cuando Despacho escribe (9/12)
 
 **Qué.** En la prueba del 3/12, Despacho le escribió en privado al chofer y

@@ -14,7 +14,7 @@
 //   - una nota de voz llega como «Nota de voz» (sin el audio);
 //   - lo ya visto no vuelve;
 //   - la app de antes (sin `vistoHasta`) no recibe nada nuevo en la respuesta;
-//   - la app avisa sólo con la app atrás, y por un canal que suena.
+//   - la app avisa con su tono, y con la notificación sólo con la app atrás.
 const RAIZ = require('path').join(__dirname, '..');
 const S = __dirname;
 const { spawn } = require('child_process');
@@ -140,9 +140,11 @@ const escribir = (ws, m) => ws.send(JSON.stringify({ type: 'chat', timestamp: Da
   const servicio = fs.readFileSync(RAIZ + '/app/gps/servicio.js', 'utf8');
   const notif = fs.readFileSync(RAIZ + '/app/notificacion.js', 'utf8');
   ok('manda vistoHasta en cada POST /gps', /grabando:[^\n]*\n\s*vistoHasta,/.test(servicio));
-  ok('avisa sólo con la app atrás y si ya sabía dónde estaba', /vistoHasta > 0 && nuevos\.length && AppState\.currentState !== 'active'/.test(servicio));
+  ok('avisa si ya sabía dónde estaba: el tono siempre, la notificación sólo con la app atrás',
+    /vistoHasta > 0 && nuevos\.length\) \{\s*\/\/[^\n]*\n\s*sonar\('despacho'\)[^\n]*\n\s*if \(AppState\.currentState !== 'active'\) notificarDespacho/.test(servicio));
   ok('y al cerrar sesión el cursor vuelve a 0', /export function limpiarSesion\(\) \{\s*vaciarCola\(\);\s*vistoHasta = 0;/.test(servicio));
-  ok('la notificación de Despacho tiene su canal, que suena', /CANAL_DESPACHO[\s\S]{0,200}AndroidImportance\.HIGH/.test(notif) && /sound: 'default'/.test(notif));
+  ok('la notificación de Despacho tiene su canal, que salta y vibra (el tono es aparte, ver `sonidos`)',
+    /CANAL_DESPACHO = 'despacho-aviso'/.test(notif) && /CANAL_DESPACHO[\s\S]{0,200}AndroidImportance\.HIGH,\s*sound: null, enableVibrate: true/.test(notif));
   ok('y su propio identificador: no pisa la brecha', /identifier: ID_DESPACHO/.test(notif) && /const ID_DESPACHO = 'despacho-escribio'/.test(notif));
 
   wsD.close(); wsAna.close();

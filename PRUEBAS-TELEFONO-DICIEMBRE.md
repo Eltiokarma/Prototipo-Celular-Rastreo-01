@@ -47,17 +47,18 @@ viaja con el GPS y sale una notificación que suena.
 **Ojo:** el aviso funciona solo **en ruta**, porque viaja con el GPS. En la
 puerta, con la pantalla apagada, no hay aviso; eso es la prueba 2.
 
-Solo con T1 y el chofer A.
+Solo con T1 y el chofer A. Antes, sube el **volumen de la música** del
+teléfono (no el del timbre): los tonos suenan con ése.
 
 | Paso | Qué haces | Qué tiene que verse | Resultado |
 |---|---|---|---|
 | 1.1 | En T1, entra con A y desliza **SALIR A RUTA**. Espera un minuto y **apaga la pantalla**. | — | |
-| 1.2 | En Despacho, en la tarjeta de la combi X, toca **Solo a A** y escribe «Prueba 1.2». | En T1, antes de 15 segundos: suena o vibra, y aparece **Despacho te escribió** con el texto «Prueba 1.2». Anota cuántos segundos tardó, más o menos. | |
+| 1.2 | En Despacho, en la tarjeta de la combi X, toca **Solo a A** y escribe «Prueba 1.2». | En T1, antes de 15 segundos: suena el tono de Despacho (un «ding-dong»), vibra y aparece **Despacho te escribió** con el texto «Prueba 1.2». Anota cuántos segundos tardó, más o menos. | |
 | 1.3 | Toca la notificación. | Se abre la app y el mensaje está en el chat **PERSONAL**. | |
 | 1.4 | Apaga la pantalla otra vez. En Despacho, en la tarjeta de X, toca **Mensaje directo** y escribe «Prueba 1.4». | **Despacho escribió a tu combi**, con el texto. | |
 | 1.5 | Apaga la pantalla otra vez. En Despacho, vuelve al canal de la ruta (**← Grupo**) y escribe «Prueba 1.5». | **Despacho escribió a la ruta**, con el texto. | |
-| 1.6 | Con la app **adelante** y la pantalla prendida, en Despacho escribe «Prueba 1.6» con **Solo a A**. | El mensaje aparece en el chat y **no** sale notificación: ya lo estás viendo. | |
-| 1.7 | Con la pantalla apagada, desde Despacho escribe tres mensajes seguidos con **Solo a A**: «uno», «dos» y «tres». | Una sola notificación, con «tres (y 2 más)» o parecido. No tienen que salir tres. | |
+| 1.6 | Con la app **adelante** y la pantalla prendida, en Despacho escribe «Prueba 1.6» con **Solo a A**. | Suena el «ding-dong» y el mensaje aparece en el chat, pero **no** sale notificación: ya lo estás viendo. | |
+| 1.7 | Con la pantalla apagada, desde Despacho escribe tres mensajes seguidos con **Solo a A**: «uno», «dos» y «tres». | Una sola notificación, con «tres (y 2 más)» o parecido. No tienen que salir tres. El tono puede sonar una o dos veces, según cómo caigan los envíos. | |
 | 1.8 | Mira la bandeja de notificaciones. | La de la brecha sigue ahí, aparte. La de Despacho no la tapó. | |
 | 1.9 | Desliza **SALIR DE RUTA**. | — | |
 
@@ -138,6 +139,40 @@ Con T1 conectado a la computadora por cable.
 | 5.4 | Apaga la pantalla y espera un minuto. En la computadora, corre: `adb shell dumpsys location > ubicacion8.txt` | — | |
 | 5.5 | Mándame el archivo `ubicacion8.txt`. | En el archivo, la petición de Micros Tempo dice **10000 ms** (o 10 s), no 2000 ms. | |
 | 5.6 | Sal de ruta. | — | |
+
+---
+
+## Prueba 6. Los avisos con sonido (pedido del 9/12; sin cable)
+
+**Para qué sirve.** Que el chofer se entere sin mirar, con la pantalla
+apagada. Hay cuatro tonos distintos:
+
+| Tono | Cómo suena | Cuándo |
+|---|---|---|
+| **APURA** | Tres pitidos cortos que suben | La brecha **entra** en rojo y hay que apurar |
+| **AFLOJA** | Dos tonos largos que bajan | La brecha **entra** en rojo y hay que aflojar |
+| **DESPACHO** | Un «ding-dong» | Despacho te escribe |
+| **SIN SEÑAL** | Tres zumbidos graves | Lleva 30 segundos sin poder mandar la posición |
+
+El rojo suena **cada vez** que se entra, aunque sea varias veces por minuto.
+Vienen prendidos; se apagan en Perfil. Suenan con el **volumen de la
+música**: súbelo antes de empezar.
+
+Hace falta otro chofer en ruta (B en T2, con otra combi) para que haya
+brecha. Lo más fácil es que T2 se quede quieto y T1 se aleje o se acerque.
+
+| Paso | Qué haces | Qué tiene que verse | Resultado |
+|---|---|---|---|
+| 6.1 | En T1, abre **Perfil**. | Está la sección **AVISOS CON SONIDO**, con **SONIDOS PRENDIDOS · TOCA PARA APAGAR**. | |
+| 6.2 | Toca **▶ APURA**, **▶ AFLOJA**, **▶ DESPACHO** y **▶ SIN SEÑAL**, uno por uno. | Suenan cuatro tonos distintos. ¿Se distinguen sin mirar? Anota cuál se confunde, si alguno. | |
+| 6.3 | Con T1 y T2 en ruta, uno detrás del otro, apaga la pantalla de T1. Aléjate (o acércate) hasta que la brecha pase a rojo. | Al entrar en rojo suena **APURA** o **AFLOJA**, el que corresponda a lo que dice la notificación. | |
+| 6.4 | Vuelve a verde o ámbar y entra en rojo otra vez. | Vuelve a sonar. | |
+| 6.5 | Quédate en rojo un par de minutos. | **No** suena de nuevo mientras sigas en rojo: suena al entrar. | |
+| 6.6 | Pon T1 en **modo avión** con la pantalla apagada. Espera un minuto. | A los 30 segundos, más o menos, suena **SIN SEÑAL**, una sola vez. | |
+| 6.7 | Quita el modo avión, espera un minuto y vuelve a ponerlo. | Vuelve a sonar **SIN SEÑAL**: es otro corte. | |
+| 6.8 | Con la radio o música sonando en T1, haz que entre en rojo otra vez. | La música baja un momento y vuelve. No se corta. | |
+| 6.9 | En Perfil, toca para dejar **SONIDOS APAGADOS**. Repite 6.3. | No suena nada. Los botones ▶ siguen sonando, para probar. | |
+| 6.10 | Vuelve a prenderlos. Cierra la app desde recientes, ábrela y mira Perfil. | Siguen prendidos: la elección se guarda. | |
 
 ---
 

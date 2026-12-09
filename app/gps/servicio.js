@@ -31,6 +31,8 @@ import { crearVigiaDeEnvio, mezclarCola, filtrarEntregadas } from '../envio.js';
 import { crearPedidor } from '../pedido.js';
 import { notificarBrecha, notificarSinSenal, notificarGrabacionPedida, notificarSinRol, limpiarNotificacion, vigilarSilencio, notificarDespacho } from '../notificacion.js';
 import { AppState } from 'react-native';
+import { sonar } from '../sonidos.js';
+import { alertaDesdeRespuesta } from '../hud.js';
 import { crearGrabador } from '../grabador.js';
 import { cabeceraDeApp, actualizacionDe } from '../version.js';
 import * as Updates from 'expo-updates';
@@ -135,6 +137,16 @@ let vigia = null;
 // la única manera de enterarse (pruebas en teléfono, 3/12). En 0 —recién
 // arrancado— el servidor sólo dice dónde está el último, sin avisar nada.
 let vistoHasta = 0;
+
+// Los sonidos (`sonidos.js`). El del rojo suena al ENTRAR en rojo: se guarda
+// el último ('apura', 'afloja' o null) y suena cuando cambia a uno de los
+// dos, todas las veces que pase. El de la señal, una vez por corte: cuando
+// lleva SIN_SENAL_SONIDO_MS sin que salga un envío, y de nuevo recién
+// después de que uno salga. Treinta segundos y no diez: con la pantalla
+// apagada un solo envío perdido ya son diez, y eso no es un corte.
+let ultimaAlerta = null;
+let sinSenalSonado = false;
+const SIN_SENAL_SONIDO_MS = 30_000;
 
 export const diagnostico = {
   enviadas: 0, fallidas: 0, ultimoEnvio: null, ultimoError: null,
@@ -485,6 +497,8 @@ export function vaciarCola() {
 export function limpiarSesion() {
   vaciarCola();
   vistoHasta = 0;
+  ultimaAlerta = null;
+  sinSenalSonado = false;
   vigia = null;
   sinSesionSeguidas = 0;
   noAutorizadosSeguidos = 0;
@@ -768,6 +782,7 @@ async function subirAhora(nuevas) {
       diagnostico.motivoNoUsadas = cuerpo.motivo || null;
       diagnostico.relojAdelantadoSec = null;
       diagnostico.ultimoEnvio = Date.now();
+      sinSenalSonado = false;
       diagnostico.ultimoError = null;
       // La brecha vuelve en la misma respuesta: es lo que mantiene VIVA la
       // notificación con la pantalla apagada — el WebSocket ya murió y este
@@ -782,6 +797,10 @@ async function subirAhora(nuevas) {
         // pedido de grabación de abajo) son de ESTA corrida
         if (!mia()) return;
         if (sigue === 'ruta') notificarBrecha(cuerpo.brecha).catch(() => {});
+        // El rojo, con sonido: al entrar, cada vez
+        const alerta = sigue === 'ruta' ? alertaDesdeRespuesta(cuerpo.brecha) : null;
+        if (alerta && alerta !== ultimaAlerta) sonar(alerta).catch(() => {});
+        ultimaAlerta = alerta;
       }
       // Despacho pidió una grabación (4.5). Mejor esfuerzo, como todo lo que
       // cuelga de esta respuesta: si falla, el pedido sigue vivo en el
@@ -792,8 +811,10 @@ async function subirAhora(nuevas) {
       const despacho = cuerpo?.despacho;
       if (despacho && Number.isInteger(despacho.hasta) && despacho.hasta >= vistoHasta) {
         const nuevos = Array.isArray(despacho.nuevos) ? despacho.nuevos : [];
-        if (vistoHasta > 0 && nuevos.length && AppState.currentState !== 'active') {
-          notificarDespacho(nuevos).catch(() => {});
+        if (vistoHasta > 0 && nuevos.length) {
+          // El tono suena siempre; la notificación, sólo con la app atrás
+          sonar('despacho').catch(() => {});
+          if (AppState.currentState !== 'active') notificarDespacho(nuevos).catch(() => {});
         }
         vistoHasta = despacho.hasta;
       }
@@ -868,6 +889,12 @@ async function subirAhora(nuevas) {
       const sigue = await SecureStore.getItemAsync(LLAVE_PRESENCIA).catch(() => null);
       if (!mia()) return;
       if (sigue === 'ruta') notificarSinSenal(diagnostico.ultimoEnvio).catch(() => {});
+      // Y suena, una vez por corte (ver SIN_SENAL_SONIDO_MS)
+      if (sigue === 'ruta' && !sinSenalSonado && diagnostico.ultimoEnvio &&
+          Date.now() - diagnostico.ultimoEnvio >= SIN_SENAL_SONIDO_MS) {
+        sinSenalSonado = true;
+        sonar('sinsenal').catch(() => {});
+      }
     } catch {}
   } finally {
     vigiaEnvio.terminar(vuelo);

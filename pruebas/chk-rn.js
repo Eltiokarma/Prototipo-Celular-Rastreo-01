@@ -27,6 +27,7 @@ const ARCHIVOS = process.argv.slice(2).length ? process.argv.slice(2) : [
   'app/voz.js',
   'app/foto.js',
   'app/notificacion.js',
+  'app/sonidos.js',
   'app/grabador.js',
   'app/envio.js',
   'app/pedido.js',
