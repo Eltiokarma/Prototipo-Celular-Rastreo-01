@@ -160,6 +160,26 @@ const pedir = (ruta, o = {}) => fetch(`http://localhost:${P}${ruta}`,
   ok('y Pedro lo ve en COMBI, «para tu combi»',
      /DESPACHO · PARA TU COMBI[\s\S]*M-01: espera en el mercado/.test(await ch.evaluate(() => document.body.innerText)));
 
+  console.log('\nUN PRIVADO NUEVO SE NOTA (3/12)');
+  // Despacho está en el privado de M-01 y escribe OTRA persona: la bandeja
+  // no se ve desde adentro de un privado
+  wsRosa.send(JSON.stringify({ type: 'chat', text: 'Despacho, se me acabó el cambio', personal: true, timestamp: Date.now() }));
+  await de.waitForTimeout(1200);
+  const volver = await de.$eval('[data-volver-grupo]', b => b.innerText).catch(() => null);
+  ok('el botón «← Grupo» lo cuenta', /Grupo\s*1/.test(volver || ''), volver);
+  ok('y la pestaña del navegador también', /^\(1\) /.test(await de.title()), await de.title());
+  await de.click('button:has-text("Gestión")');
+  await de.waitForTimeout(600);
+  const mapaEnVivo = await de.$eval('[data-boton-gestion]', b => b.innerText).catch(() => null);
+  ok('con Gestión abierta, «Mapa en vivo» lo cuenta', /Mapa en vivo\s*1/.test(mapaEnVivo || ''), mapaEnVivo);
+  await de.click('[data-boton-gestion]');
+  await de.waitForTimeout(600);
+  await de.click('[data-volver-grupo]');
+  await de.waitForTimeout(300);
+  await de.click('[data-bandeja] button:has-text("Rosa")');
+  await de.waitForTimeout(400);
+  ok('leído, la pestaña vuelve a su nombre', !/^\(\d+\) /.test(await de.title()), await de.title());
+
   console.log('\nDESDE PERSONAS');
   await de.click('button:has-text("← Grupo")');
   await de.click('button:has-text("Gestión")');

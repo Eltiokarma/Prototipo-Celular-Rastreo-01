@@ -447,7 +447,7 @@ console.log('\nLA TANDA 4 DE LA REVISIÓN DEL 8/9, POR LECTURA');
      /if \(reporta\) \{ gps\.diagnostico\.detenidoPor = null; limpiarSiSinRol\(\)/.test(app));
   // Y SÓLO esa: el rol vuelve en cada reconexión y la brecha no se borra
   ok('limpiarSiSinRol sólo borra si lo puesto es «modo acompañante»',
-     /export async function limpiarSiSinRol\(\) \{\s*if \(ultimo !== 'MODO ACOMPAÑANTE'\) return;/.test(notif));
+     /export async function limpiarSiSinRol\(\) \{\s*if \(ultimo !== 'MODO ACOMPAÑANTE'( && ultimo !== TITULO_OTRO_APARATO)?\) return;/.test(notif));
 }
 
 console.log('\nLA APK NO ESCRIBE COLORES A MANO (auditoría de UI, A3)');

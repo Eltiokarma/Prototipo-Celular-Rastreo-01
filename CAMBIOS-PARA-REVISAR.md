@@ -1604,6 +1604,120 @@ las del chat privado, `puerta-web`, `sos-sin-red`, `correccion-horas`,
 
 ---
 
+## 51. El teléfono avisa cuando Despacho escribe (9/12)
+
+**Qué.** En la prueba del 3/12, Despacho le escribió en privado al chofer y
+el teléfono no avisó nada. Con la pantalla apagada el WebSocket muere y el
+chat no llega; el chofer se enteraba recién al abrir la app.
+
+- **El servidor** contesta cada `POST /gps` con lo nuevo de Despacho o la
+  gerencia (`despacho`): el privado personal del chofer, el de su combi y lo
+  que se escribió al canal de la ruta. La app manda hasta qué mensaje vio
+  (`vistoHasta`, el id); con 0 (recién arrancada) sólo se le dice dónde está
+  el último, para no avisar nada viejo. Se mandan los tres más nuevos; la
+  nota de voz va como «Nota de voz» y la foto como «Foto», sin el contenido.
+  La app de antes, que no manda `vistoHasta`, no recibe nada distinto.
+- **La app** (`servicio.js`) avisa sólo si la app está atrás o la pantalla
+  apagada: con la app delante el mensaje ya está en el chat. La
+  notificación (`notificarDespacho`) dice «Despacho te escribió», «Despacho
+  escribió a tu combi» o «Despacho escribió a la ruta», con el texto, y
+  «(y N más)» si hubo varios.
+- **Es la única que suena.** Tiene su propio canal, «Mensajes de Despacho»,
+  de importancia alta, y su propio identificador: no pisa la de la brecha, y
+  la siguiente reemplaza a la anterior.
+
+Es JavaScript: llega con `publicar-arreglo.bat`, sin APK nueva.
+
+**Archivos.** `server/index.js` (`loDeDespacho`), `app/gps/servicio.js`,
+`app/notificacion.js`, `pruebas/despacho-escribe.js` (nueva) y
+`pruebas/regresion.js`.
+
+**Qué mirar.**
+- El cobrador no manda `POST /gps`: a él no le llega este aviso.
+- Si el chofer no dio el permiso de notificaciones, no hay aviso (como con
+  la brecha). Y Android deja que el chofer silencie el canal desde Ajustes.
+- Llega con el próximo envío del GPS: hasta 10 s de demora con la pantalla
+  apagada.
+
+**Pruebas.** `despacho-escribe` (18 comprobaciones), `gpshttp` y `nativas`.
+
+---
+
+## 50. Despacho nota un privado nuevo (3/12)
+
+**Qué.** En la prueba del 3/12, un privado nuevo llegó mientras Despacho
+miraba otro privado, y no se notó: la bandeja de privados sin leer, ámbar,
+sólo se ve desde el canal de la ruta.
+
+- **Adentro de un privado**, el botón «← Grupo» se pone ámbar y lleva la
+  cuenta de lo sin leer en las otras conversaciones.
+- **Con Gestión abierta** (el chat no se ve), el botón «Mapa en vivo» lleva
+  la cuenta.
+- **La pestaña del navegador** dice «(2) Panel de Despacho…». Con un SOS
+  manda el SOS, que parpadea como antes.
+- **Con el panel tapado** (otra pestaña u otra ventana), una notificación del
+  navegador «Privado de …», sin sonido, si Despacho ya dio el permiso de
+  notificaciones para el SOS.
+
+Sin sonido a propósito: el sonido es del SOS. Si se quiere uno suave para
+los privados, es una decisión pendiente.
+
+**Archivos.** `project/despacho.html` (`CuentaSinLeer`, `notificarPrivado`),
+`project/service-worker.js` (v139) y `pruebas/privado-web.js`.
+
+**Pruebas.** `privado-web` (cuatro comprobaciones nuevas, en Chromium),
+`contraste` y `sintaxis`.
+
+---
+
+## 49. La misma cuenta en dos teléfonos: manda uno solo (H15) (9/12)
+
+**Qué.** En la prueba del 3/12, con la misma cuenta abierta en el Poco y en
+el Redmi y los dos en ruta, Despacho veía dos posiciones para la misma combi.
+Reproducido en un servidor local: el servidor aceptaba las posiciones de los
+dos teléfonos, porque el mando del GPS era de la **persona** y la persona era
+la misma.
+
+- **Ahora la combi la reporta el aparato que salió a ruta último**
+  (`aparatoDelMando`: la combi, la persona y la huella de la sesión). El otro
+  recibe `gpsRole: false` con `otroAparato: true` y el motivo «Tu cuenta está
+  en ruta en otro aparato, y es ése el que manda el GPS de la combi…». La
+  app lo trata como al relevado: apaga el GPS y lo dice en la notificación,
+  que ahora se titula **«GPS EN OTRO APARATO»** y no «MODO ACOMPAÑANTE».
+- **Lo que no toma la combi desde el segundo teléfono:** entrar, la
+  re-declaración al reconectar, la salida automática del vigía y las
+  posiciones. Su SALIR DE RUTA se ignora: la combi sigue en el mapa porque la
+  maneja el otro.
+- **Lo que sí la toma:** SALIR A RUTA tocado a mano en ese teléfono. El
+  primero queda callado en su próximo envío.
+- **Para que ninguna combi quede muda:** si el aparato que manda se calla
+  `OLVIDAR_MS` (3 minutos) o cierra la sesión, el otro lo toma solo.
+- Vale igual por HTTP (la APK) y por el WebSocket (la web del chofer).
+- **El primero se entera al toque** si tiene la app abierta: al pasar el
+  mando, a sus sockets se les manda `gps_role` con `reporting: false`. Sin la
+  app abierta, se entera en su próximo envío.
+
+**Cambia una regla vieja.** Antes, la misma cuenta que entraba en otro
+aparato se llevaba el reporte con sólo conectarse (el `identify`); ahora,
+como entre dos personas, entrar no es salir: hace falta SALIR A RUTA. Las
+pruebas `cliente` y `gpshttp` decían lo de antes y se ajustaron.
+
+**Archivos.** `server/index.js` (`/presencia`, `/gps`, la presencia y el GPS
+por el socket, y el `identify`), `app/notificacion.js`,
+`pruebas/dos-aparatos.js` (nueva), `pruebas/cliente.js`,
+`pruebas/gpshttp.js`, `pruebas/nativas.js` y `pruebas/regresion.js`.
+
+**Qué mirar.** Un chofer que tenga la web abierta en una tablet y la APK en
+el teléfono ya no reporta por los dos: reporta el último en salir a ruta.
+Antes lo hacían los dos y ganaba la posición más nueva.
+
+**Pruebas.** `dos-aparatos` (36 comprobaciones: los dos teléfonos, el pase
+del mando a mano, el que se calla, el que cierra sesión, la web y el relevo
+entre dos personas, que sigue igual), `cliente`, `gpshttp`, `relevo`,
+`nativas` y la regresión completa.
+
+---
+
 ## 48. Despacho ve la cuenta abierta en dos aparatos (H15 y H17) (3/12)
 
 **Qué.** El mismo chofer podía tener la sesión abierta en dos teléfonos (o en

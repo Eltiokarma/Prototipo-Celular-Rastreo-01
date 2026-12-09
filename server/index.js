@@ -2751,6 +2751,47 @@ function quienManeja(vehicleId) {
 }
 const MOTIVO_OCUPADA = (quien) => `${quien || 'Otro chofer'} está manejando esta combi: la app no la toma sola. ` +
   'Si es un relevo, toca tú SALIR A RUTA.';
+// ─── UNA CUENTA EN DOS APARATOS (H15, 9/12) ─────────────
+// El mando es de una PERSONA (`duenoDe`), y la misma persona con la cuenta
+// abierta en dos teléfonos mandaba posiciones de la misma combi desde los
+// dos: el servidor aceptaba las dos y la combi saltaba entre ambos (probado
+// en el teléfono: Despacho veía dos posiciones). Ahora la combi la reporta
+// el APARATO —la sesión— que salió a ruta último. El otro recibe
+// `gpsRole: false` y se apaga, como el relevado. Lo de él no se pierde: si
+// va a manejar con ése, toca SALIR A RUTA y el mando pasa ahí.
+// Si el aparato que reportaba se calla OLVIDAR_MS, o se cerró su sesión, el
+// que sigue mandando lo toma solo: no se deja una combi muda por un
+// teléfono que se apagó en el bolsillo.
+const MOTIVO_OTRO_APARATO = 'Tu cuenta está en ruta en otro aparato, y es ése el que manda el GPS de la combi. ' +
+  'Para manejar con este teléfono, toca SALIR A RUTA en él (si ya estás en ruta, primero SALIR DE RUTA).';
+const aparatoDelMando = new Map();   // vehicleId → { personId, huella, en }
+function otroAparatoTieneElMando(vehicleId, personId, huella, ahora = Date.now()) {
+  if (!huella) return false;
+  const a = aparatoDelMando.get(vehicleId);
+  if (!a || a.personId !== personId || a.huella === huella) return false;
+  if (ahora - a.en > OLVIDAR_MS) return false;
+  return !!db.prepare('SELECT 1 FROM sessions WHERE token = ?').get(a.huella);
+}
+function anotarAparatoDelMando(vehicleId, personId, huella, ahora = Date.now()) {
+  if (!huella) return;
+  const previo = aparatoDelMando.get(vehicleId);
+  aparatoDelMando.set(vehicleId, { personId, huella, en: ahora });
+  // Cambió de aparato: a los sockets abiertos de la misma persona en OTRO
+  // aparato se les dice ya, para que su pantalla deje de creer que reporta
+  // (la APK lo sabría recién en su próximo envío)
+  if (previo && previo.personId === personId && previo.huella === huella) return;
+  for (const [ws, quien] of clients) {
+    if (quien !== personId || ws.readyState !== 1 || !tokenDeSocket.has(ws)) continue;
+    if (huellaToken(tokenDeSocket.get(ws)) === huella) continue;
+    avisadoSinMando.add(ws);
+    if (gpsOwner.get(vehicleId) === ws) gpsOwner.delete(vehicleId);
+    try { ws.send(JSON.stringify({ type: 'gps_role', reporting: false, otroAparato: true, reason: MOTIVO_OTRO_APARATO })); } catch {}
+  }
+}
+function soltarAparatoDelMando(vehicleId, personId) {
+  if (aparatoDelMando.get(vehicleId)?.personId === personId) aparatoDelMando.delete(vehicleId);
+}
+
 // A quién no se le volvió a decir que su GPS no se usa: el que manda
 // posiciones sin el mando recibe el aviso una vez por conexión, no cada 3 s.
 const avisadoSinMando = new WeakSet();
@@ -4244,6 +4285,15 @@ app.post('/presencia', (req, res) => {
   const estado = ['ruta', 'ausente', 'fuera'].includes(req.body?.estado) ? req.body.estado : null;
   if (!estado) return res.status(400).json({ error: 'Estado inválido: ruta, ausente o fuera' });
   const vehicleId = user.vehicleId || user.unitId;
+  const huella = huellaToken(auth.slice(7));
+  const explicita = req.body?.motivo !== 'auto' && req.body?.redeclara !== true;
+  // La misma cuenta, en ruta en OTRO aparato que se sigue oyendo (H15): la
+  // re-declaración o la salida sola de éste no le saca la combi, y su
+  // «fuera» no la saca del mapa —la sigue manejando el otro—. SALIR A RUTA
+  // tocado acá sí: es pasar el mando a este teléfono.
+  if (otroAparatoTieneElMando(vehicleId, user.unitId, huella) && (estado === 'fuera' || !explicita)) {
+    return res.json({ ok: true, estado, ignorada: true, gpsRole: false, otroAparato: true, motivo: MOTIVO_OTRO_APARATO });
+  }
   quitarDeLaPuerta(user.unitId);
   if (estado === 'fuera') borrarRelevado(user.unitId);
   // El relevado no recupera la combi re-declarando (ver `relevados`)
@@ -4267,9 +4317,10 @@ app.post('/presencia', (req, res) => {
   if (estado === 'ruta' || estado === 'ausente') {
     asumirMando(vehicleId, user.unitId, null, `declaró ${estado} por HTTP`,
       { routeId: user.routeId, driverName: displayName(user) });
+    anotarAparatoDelMando(vehicleId, user.unitId, huella);
     if (estado === 'ruta' && req.body?.motivo === 'auto') anotarSalidaSola(user.unitId, vehicleId, user.routeId);
   }
-  if (estado === 'fuera') soltarMando(vehicleId, user.unitId);
+  if (estado === 'fuera') { soltarMando(vehicleId, user.unitId); soltarAparatoDelMando(vehicleId, user.unitId); }
   fijarPresencia(vehicleId, rutaDeLaCombi(vehicleId, user.routeId), estado);
   // «Fuera» es el fin del turno del chofer, y por HTTP no hay socket que se
   // cierre para cerrarlo (REVISION-2026-09-10.md, L1).
@@ -5258,6 +5309,47 @@ app.delete('/admin/grabaciones/pedir/:vehicleId', requireDispatch, (req, res) =>
   res.json({ ok: true, estado: p.estado });
 });
 
+// ─── LO QUE ESCRIBIÓ DESPACHO, CON LA PANTALLA APAGADA (9/12) ──────────
+// Con la pantalla apagada el socket muere y el chat no llega: Despacho le
+// escribía al chofer y el teléfono no decía nada hasta que lo abría (pruebas
+// en teléfono, 3/12). La respuesta de POST /gps es el único canal que queda,
+// así que viaja ahí: la app manda hasta qué mensaje vio (`vistoHasta`, el id)
+// y recibe lo nuevo de Despacho o la gerencia para ella —su privado
+// personal, el de su combi y el canal de la ruta—, para avisarlo con una
+// notificación. Con `vistoHasta: 0` (la app recién arrancada) sólo se le dice
+// dónde está el último, sin avisar nada viejo. Una app que no lo manda no
+// recibe nada: es la de antes. El id es la clave primaria: mirar «lo de
+// después» es un rango del índice, no recorrer la tabla cada 10 s.
+const loDeDespachoStmt = db.prepare(`
+  SELECT m.id, m.kind, m.text, m.toVehicleId, m.toPersonId, m.timestamp
+  FROM messages m JOIN users u ON u.unitId = m.unitId
+  WHERE m.id > @desde AND m.kind IN ('chat', 'voice', 'photo')
+    AND u.role IN ('dispatch', 'manager')
+    AND ((m.toPersonId = @persona AND m.timestamp > @privadoDesde)
+         OR m.toVehicleId = @combi
+         OR (m.routeId = @ruta AND m.toVehicleId IS NULL AND m.toPersonId IS NULL))
+  ORDER BY m.id DESC LIMIT 3
+`);
+const ultimoIdStmt = db.prepare('SELECT MAX(id) AS id FROM messages');
+function loDeDespacho(vistoHasta, user, vehicleId, ruta) {
+  const desde = Number(vistoHasta);
+  if (!Number.isInteger(desde) || desde < 0) return null;
+  const hasta = ultimoIdStmt.get().id || 0;
+  if (desde === 0 || desde >= hasta) return { hasta, nuevos: [] };
+  const privadoDesde = db.prepare('SELECT privadoDesde FROM users WHERE unitId = ?').get(user.unitId)?.privadoDesde || 0;
+  const filas = loDeDespachoStmt.all({ desde, persona: user.unitId, privadoDesde, combi: vehicleId, ruta });
+  return {
+    hasta,
+    nuevos: filas.reverse().map(f => ({
+      id: f.id,
+      a: f.toPersonId ? 'ti' : f.toVehicleId ? 'combi' : 'ruta',
+      texto: f.kind === 'voice' ? 'Nota de voz' : f.kind === 'photo' ? (f.text && f.text !== 'Foto' ? 'Foto: ' + f.text : 'Foto')
+        : String(f.text || '').slice(0, 200),
+      cuando: f.timestamp,
+    })),
+  };
+}
+
 app.post('/gps', (req, res) => {
   const auth = String(req.headers.authorization || '');
   const user = sessionUser(auth.startsWith('Bearer ') ? auth.slice(7) : null);
@@ -5293,6 +5385,12 @@ app.post('/gps', (req, res) => {
       return res.json({ ok: true, aceptadas: 0, yaVistas: 0, descartadas: 0, routeId: user.routeId || DEFAULT_ROUTE,
         gpsRole: false, motivo: MOTIVO_RELEVADO });
     }
+    // La misma cuenta reporta esta combi desde OTRO aparato (H15)
+    const huella = huellaToken(auth.slice(7));
+    if (otroAparatoTieneElMando(vehicleId, user.unitId, huella)) {
+      return res.json({ ok: true, aceptadas: 0, yaVistas: 0, descartadas: 0, routeId: user.routeId || DEFAULT_ROUTE,
+        gpsRole: false, otroAparato: true, motivo: MOTIVO_OTRO_APARATO });
+    }
     const dueno = duenoDe.get(vehicleId);
     // La hora de la posición más vieja del lote (ver `abrirTurno`): tras una
     // zona sin señal, el turno arranca ahí y no «ahora»
@@ -5314,6 +5412,7 @@ app.post('/gps', (req, res) => {
     } else if (!dueno) {
       asumirMando(vehicleId, user.unitId, null, 'por HTTP, sin dueño', { routeId: user.routeId, driverName: displayName(user), desde: desdeLote });
     }
+    anotarAparatoDelMando(vehicleId, user.unitId, huella);
   }
 
   // La presencia puede venir pegada a las posiciones: con la pantalla
@@ -5508,6 +5607,7 @@ app.post('/gps', (req, res) => {
   // Todo el lote volvió como «ya visto» y lo último que entró vino por el
   // OTRO canal, recién: es el caso de arriba (C20). Se dice, y el que manda
   // lo muestra en su diagnóstico en vez de ver ceros sin explicación.
+  const despacho = loDeDespacho(req.body?.vistoHasta, user, vehicleId, routeId || user.routeId || DEFAULT_ROUTE);
   const otroCanal = canalDe.get(vehicleId);
   const porOtroAparato = !nuevas.length && yaVistas > 0 &&
     otroCanal && otroCanal.canal === 'ws' && ahora - otroCanal.cuando < 60_000;
@@ -5522,6 +5622,7 @@ app.post('/gps', (req, res) => {
     // ruta solo» tras una ausencia y en realidad se fue a su casa (auditoría
     // 11/11). null: la unidad no está en el mapa.
     enRuta: units.has(vehicleId) ? units.get(vehicleId).enRuta !== false : null,
+    ...(despacho ? { despacho } : {}),
   });
 });
 
@@ -9680,7 +9781,11 @@ wss.on('connection', (ws) => {
         // cobrador nunca. Un chofer llega acá sólo si ya tiene el mando y
         // reconecta: el socket nuevo pasa a ser el que reporta, y al viejo
         // —si sigue abierto— se le avisa.
-        if (user.role === 'driver') {
+        if (user.role === 'driver' && otroAparatoTieneElMando(vehicleId, user.unitId, huellaToken(msg.token))) {
+          // La misma persona, pero la combi la reporta OTRO aparato suyo
+          // (H15): éste mira y no le saca el socket al que manda
+          ws.send(JSON.stringify({ type: 'gps_role', reporting: false, otroAparato: true, reason: MOTIVO_OTRO_APARATO }));
+        } else if (user.role === 'driver') {
           const anterior = gpsOwner.get(vehicleId);
           if (anterior && anterior !== ws && anterior.readyState === 1) {
             // ¿De verdad es OTRO chofer, o es la misma persona que volvió
@@ -9799,6 +9904,16 @@ wss.on('connection', (ws) => {
       // por dos puertas y sólo una miraba lo que le daban. Antes que nada:
       // una coordenada basura no toma el mando de nadie.
       if (!coordenadaValida(msg.lat, msg.lng)) return;
+      // La misma cuenta reporta esta combi desde OTRO aparato (H15): se le
+      // dice una vez por conexión, como al relevado
+      const huellaWs = tokenDeSocket.has(ws) ? huellaToken(tokenDeSocket.get(ws)) : null;
+      if (otroAparatoTieneElMando(vehicleId, personId, huellaWs)) {
+        if (!avisadoSinMando.has(ws)) {
+          avisadoSinMando.add(ws);
+          try { ws.send(JSON.stringify({ type: 'gps_role', reporting: false, otroAparato: true, reason: MOTIVO_OTRO_APARATO })); } catch {}
+        }
+        return;
+      }
 
       // Se acepta la posición SOLO del reportero designado del vehículo.
       // El celular del cobrador (o del chofer relevado) sigue conectado y
@@ -9832,6 +9947,7 @@ wss.on('connection', (ws) => {
       // como dueño del socket (barrido del 22/9).
       if (otroTieneElMando(vehicleId, personId)) return;
       { const d = duenoDe.get(vehicleId); if (d && d.personId === personId) d.oidoEn = Date.now(); }
+      anotarAparatoDelMando(vehicleId, personId, huellaWs);
       // El turno lo abría el `identify`; ahora, la primera posición (y si el
       // barrido lo cerró por mudo y vuelve, lo retoma). Memoizado: no cuesta.
       abrirTurnoSiHaceFalta(personId, vehicleId, rutaDeLaCombi(vehicleId, prof.routeId), 'driver');
@@ -9857,6 +9973,14 @@ wss.on('connection', (ws) => {
       // cobrador, cerrar SU app mandaría 'fuera' y borraría del mapa una
       // combi que sigue manejando otro — descartándole la vuelta en curso.
       if (vehicleId && estado && prof.role === 'driver') {
+        // La misma cuenta, en ruta en OTRO aparato (H15): como por HTTP
+        const huellaWs = tokenDeSocket.has(ws) ? huellaToken(tokenDeSocket.get(ws)) : null;
+        const explicita = msg.motivo !== 'auto' && msg.redeclara !== true;
+        if (otroAparatoTieneElMando(vehicleId, personId, huellaWs) && (estado === 'fuera' || !explicita)) {
+          avisadoSinMando.add(ws);
+          try { ws.send(JSON.stringify({ type: 'gps_role', reporting: false, otroAparato: true, reason: MOTIVO_OTRO_APARATO })); } catch {}
+          return;
+        }
         // Cualquier declaración lo saca de «entró y no salió» (opción A)
         quitarDeLaPuerta(personId);
         // SALIR DE RUTA del relevado termina lo suyo y le saca la marca: su
@@ -9890,9 +10014,10 @@ wss.on('connection', (ws) => {
         // la puerta—, y llega acá sólo si nadie más tiene la combi viva.
         if (estado === 'ruta' || estado === 'ausente') {
           asumirMando(vehicleId, personId, ws, `declaró ${estado} por WS`, prof);
+          anotarAparatoDelMando(vehicleId, personId, huellaWs);
           if (estado === 'ruta' && msg.motivo === 'auto') anotarSalidaSola(personId, vehicleId, prof.routeId);
         }
-        if (estado === 'fuera') soltarMando(vehicleId, personId);
+        if (estado === 'fuera') { soltarMando(vehicleId, personId); soltarAparatoDelMando(vehicleId, personId); }
         fijarPresencia(vehicleId, rutaDeLaCombi(vehicleId, prof.routeId), estado);
         if (estado === 'fuera') cerrarTurno(personId);
       }

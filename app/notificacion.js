@@ -177,6 +177,39 @@ async function notificarGrabacionAhora(alPedir) {
 
 // Al salir de ruta o cerrar sesión, la brecha vieja no puede quedar colgada
 // en la bandeja diciendo un número de hace una hora.
+// Despacho escribió (9/12). Lo trae la respuesta de POST /gps (`despacho`),
+// y se avisa sólo con la app atrás o la pantalla apagada: con la app delante
+// el mensaje ya está en el chat. Es la ÚNICA de estas notificaciones que
+// suena y salta: una instrucción de Despacho es para leerla ahora, no de
+// reojo. Por eso tiene su propio canal, de importancia alta, y su propio
+// identificador: no pisa la brecha, y la siguiente reemplaza a la anterior.
+const CANAL_DESPACHO = 'despacho';
+const ID_DESPACHO = 'despacho-escribio';
+const A_QUIEN = { ti: 'Despacho te escribió', combi: 'Despacho escribió a tu combi', ruta: 'Despacho escribió a la ruta' };
+export async function notificarDespacho(nuevos) {
+  if (!Array.isArray(nuevos) || !nuevos.length) return;
+  await preparar();
+  if (!permitido) return;
+  const ultimoMsg = nuevos[nuevos.length - 1];
+  const titulo = A_QUIEN[ultimoMsg.a] || A_QUIEN.ruta;
+  const texto = String(ultimoMsg.texto || 'Mensaje nuevo');
+  try {
+    await Notifications.setNotificationChannelAsync(CANAL_DESPACHO, {
+      name: 'Mensajes de Despacho',
+      importance: Notifications.AndroidImportance.HIGH,
+    }).catch(() => {});
+    await Notifications.scheduleNotificationAsync({
+      identifier: ID_DESPACHO,
+      content: {
+        title: titulo,
+        body: nuevos.length > 1 ? `${texto} (y ${nuevos.length - 1} más)` : texto,
+        sound: 'default',
+      },
+      trigger: { channelId: CANAL_DESPACHO },
+    });
+  } catch {}
+}
+
 // El teléfono quedó RELEVADO: otro chofer tomó la unidad y este GPS ya no se
 // usa. La pantalla lo dice («modo acompañante»), pero con la pantalla apagada
 // la única superficie es esta notificación — y antes se la borraba y ya, así
@@ -186,6 +219,7 @@ async function notificarGrabacionAhora(alPedir) {
 //
 // Va con el MISMO identificador que la brecha, así que la reemplaza en vez de
 // sumar una segunda. Mismo canal de importancia baja: no suena ni salta.
+const TITULO_OTRO_APARATO = 'GPS EN OTRO APARATO';
 export function notificarSinRol(motivo) {
   // Relevado, este GPS ya no tiene que mandar: el silencio no es una falla
   apagarVigiaDeSilencio().catch(() => {});
@@ -197,7 +231,9 @@ async function notificarSinRolAhora(motivo, alPedir) {
   if (limpiezas !== alPedir) return;
   await preparar();
   if (!permitido || limpiezas !== alPedir) return;
-  const titulo = 'MODO ACOMPAÑANTE';
+  // La misma cuenta en otro teléfono no es «acompañante»: es que el GPS lo
+  // manda el otro (H15). Se dice así, para que no parezca un relevo.
+  const titulo = /otro aparato/i.test(motivo || '') ? TITULO_OTRO_APARATO : 'MODO ACOMPAÑANTE';
   if (titulo === ultimo) return;
   try {
     await Notifications.scheduleNotificationAsync({
@@ -219,7 +255,7 @@ async function notificarSinRolAhora(motivo, alPedir) {
 // al terminar un relevo: borrar a ciegas se llevaba también la brecha en
 // cada reconexión (segundo repaso, 22/9).
 export async function limpiarSiSinRol() {
-  if (ultimo !== 'MODO ACOMPAÑANTE') return;
+  if (ultimo !== 'MODO ACOMPAÑANTE' && ultimo !== TITULO_OTRO_APARATO) return;
   await limpiarNotificacion();
 }
 
