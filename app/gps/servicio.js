@@ -29,7 +29,8 @@ import * as Battery from 'expo-battery';
 import { crearVigia } from '../ausencia.js';
 import { crearVigiaDeEnvio, mezclarCola, filtrarEntregadas } from '../envio.js';
 import { crearPedidor } from '../pedido.js';
-import { notificarBrecha, notificarSinSenal, notificarGrabacionPedida, notificarSinRol, limpiarNotificacion, vigilarSilencio } from '../notificacion.js';
+import { notificarBrecha, notificarSinSenal, notificarGrabacionPedida, notificarSinRol, limpiarNotificacion, vigilarSilencio, notificarDespacho } from '../notificacion.js';
+import { AppState } from 'react-native';
 import { crearGrabador } from '../grabador.js';
 import { cabeceraDeApp, actualizacionDe } from '../version.js';
 import * as Updates from 'expo-updates';
@@ -128,6 +129,12 @@ export function cuandoLlegueUnaPosicion(fn) { alRecibir = fn; }
 // La pantalla se entera por `diagnostico.presenciaAuto` (la vigilancia de
 // App.js lo lee cada 2 s) y ajusta lo suyo.
 let vigia = null;
+
+// Hasta qué mensaje se vio de lo que escribe Despacho (el id del servidor).
+// Viaja en cada POST /gps y vuelve con lo nuevo: con la pantalla apagada es
+// la única manera de enterarse (pruebas en teléfono, 3/12). En 0 —recién
+// arrancado— el servidor sólo dice dónde está el último, sin avisar nada.
+let vistoHasta = 0;
 
 export const diagnostico = {
   enviadas: 0, fallidas: 0, ultimoEnvio: null, ultimoError: null,
@@ -477,6 +484,7 @@ export function vaciarCola() {
 // `authError`.
 export function limpiarSesion() {
   vaciarCola();
+  vistoHasta = 0;
   vigia = null;
   sinSesionSeguidas = 0;
   noAutorizadosSeguidos = 0;
@@ -694,6 +702,7 @@ async function subirAhora(nuevas) {
         // 10/9, C21). El pedido se levanta cuando la grabación LLEGA o
         // cuando el chofer la descarta, no cuando se aprieta parar.
         grabando: flagGrabando === '1' || archivoGrabacion?.exists === true,
+        vistoHasta,
       }),
     }, control);
     if (r.ok) {
@@ -778,6 +787,16 @@ async function subirAhora(nuevas) {
       // cuelga de esta respuesta: si falla, el pedido sigue vivo en el
       // servidor y el próximo POST lo vuelve a traer.
       if (cuerpo?.grabar === true) atenderPedidoGrabacion().catch(() => {});
+      // Lo que escribió Despacho: con la app delante ya está en el chat; con
+      // la app atrás o la pantalla apagada, una notificación que suena
+      const despacho = cuerpo?.despacho;
+      if (despacho && Number.isInteger(despacho.hasta) && despacho.hasta >= vistoHasta) {
+        const nuevos = Array.isArray(despacho.nuevos) ? despacho.nuevos : [];
+        if (vistoHasta > 0 && nuevos.length && AppState.currentState !== 'active') {
+          notificarDespacho(nuevos).catch(() => {});
+        }
+        vistoHasta = despacho.hasta;
+      }
     } else {
       // Lo mismo que con el 200: la respuesta de otra sesión no se aplica
       if (!mia()) return;

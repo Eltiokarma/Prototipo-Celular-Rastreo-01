@@ -113,13 +113,17 @@ async function hasta(cond, ms = 6000) {
   c20.conectar((await nuevo().entrar('M-20', 'chofer1234')).token);
   await hasta(() => c20.conectado);
 
-  // El relevo: otro chofer entra a la MISMA unidad y se lleva el rol.
+  // La misma cuenta en otro aparato. Entrar no le da el rol (H15, 9/12: los
+  // dos teléfonos mandaban y la combi saltaba); SALIR A RUTA en él, sí.
   const relevo = nuevo();
   const sRelevo = await relevo.entrar('M-12', 'chofer1234');
   let perdido = null;
   c12.on('rolGps', r => { if (!r.reporta) perdido = r; });
   relevo.conectar(sRelevo.token);
-  ok('el que entra después se lleva el reporte', await hasta(() => relevo.reportaGps === true));
+  await hasta(() => relevo.conectado);
+  ok('el otro aparato que entra no se lleva el reporte', relevo.reportaGps === false && c12.reportaGps === true);
+  relevo.marcarPresencia('ruta');
+  ok('el que sale a ruta después se lleva el reporte', await hasta(() => relevo.reportaGps === true));
   ok('y al anterior se le avisa con motivo', await hasta(() => perdido !== null) && !!perdido.motivo,
      perdido?.motivo);
   // Acá las dos conexiones son de la MISMA cuenta: el motivo tiene que ser
@@ -127,7 +131,7 @@ async function hasta(cond, ms = 6000) {
   // cartel de "otro chofer tomó la unidad" apareciéndole al propio chofer
   // en cada reconexión fue un bug de campo, no un caso teórico.
   ok('y como es la misma persona, el motivo no grita «otro chofer»',
-     /dispositivo|pestaña/i.test(perdido?.motivo || ''), perdido?.motivo);
+     /aparato|dispositivo|pestaña/i.test(perdido?.motivo || '') && !/otro chofer/i.test(perdido?.motivo || ''), perdido?.motivo);
   ok('el relevado deja de creer que reporta', c12.reportaGps === false);
   ok('y su mandarGps se niega en vez de mandar al vacío',
      c12.mandarGps({ lat: LAT0, lng: LNG0 }) === 'sin-rol');

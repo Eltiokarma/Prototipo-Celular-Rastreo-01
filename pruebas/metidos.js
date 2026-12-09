@@ -275,7 +275,10 @@ let servidor = null;
     escritura.prepare("UPDATE users SET routeId = 'R-20' WHERE unitId = 'M-03'").run();
     escritura.prepare("UPDATE vehicles SET routeId = 'R-20' WHERE vehicleId = 'M-03'").run();
     escritura.close();
-    const s3b = await login('M-03', 'chofer1234');
+    // Con la MISMA sesión, como el teléfono de verdad: una sesión nueva de
+    // la misma cuenta es otro aparato, y no manda mientras éste siga en ruta
+    // (H15, 9/12)
+    const s3b = s3;
     const ws3 = new WebSocket(`ws://localhost:${P}`);
     await new Promise(r2 => ws3.on('open', r2));
     ws3.send(JSON.stringify({ type: 'identify', token: s3b.token }));

@@ -398,6 +398,20 @@ function notificarSos(s) {
   } catch {}
 }
 
+// Un privado nuevo con el panel tapado (otra pestaña, otra ventana): una
+// notificación del navegador, si Despacho ya dio el permiso para el SOS. Sin
+// sonido ni `requireInteraction`: no es una emergencia. Una por conversación
+// (`tag`): la siguiente reemplaza a la anterior (pruebas en teléfono, 3/12).
+function notificarPrivado(nombre, texto, clave) {
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
+  try {
+    const n = new Notification(`Privado de ${nombre}`, {
+      body: texto || 'Mensaje nuevo', tag: 'privado-' + clave, silent: true,
+    });
+    n.onclick = () => { try { window.focus(); } catch {} n.close(); };
+  } catch {}
+}
+
 function parseMin(s) {
   if (!s) return null;
   const [m, sec] = String(s).split(':').map(Number);
@@ -752,6 +766,17 @@ function Insignia({ n }) {
     }}>{n}</span>
   );
 }
+// La misma cuenta, pero en línea, dentro de un botón con texto: la
+// `Insignia` va en la esquina de un ícono y en un botón tapaba la palabra.
+function CuentaSinLeer({ n }) {
+  return (
+    <span data-sin-leer={n} style={{
+      minWidth: 19, height: 19, padding: '0 5px', borderRadius: 10, marginLeft: 2,
+      background: HUD.pinAmbar, color: HUD.sobrePin,
+      fontFamily: mono, fontSize: 12, fontWeight: 800, lineHeight: '19px', textAlign: 'center',
+    }}>{n}</span>
+  );
+}
 // Un menú desplegable (el «⋯» de las filas, el «Descargar ▾» de Números). Se
 // dibuja con position: fixed para que una tabla con overflow no lo corte.
 function Menu({ etiqueta, icono = 'mas', items, titulo, data, estilo }) {
@@ -1034,6 +1059,7 @@ function ChatColumn({ messages, onSend, routeId, privadoCon, onCerrarPrivado, no
   // tiene tarjeta a la vista (un cobrador, el que está en la puerta) no se
   // pierda. Sólo en el canal de la ruta.
   const pendientes = Object.entries(noLeidos).filter(([, n]) => n > 0);
+  const otrosSinLeer = pendientes.filter(([k]) => k !== privadoCon).reduce((a, [, n]) => a + n, 0);
   // Y las conversaciones ya leídas (H5, pruebas en teléfono): la bandeja
   // mostraba sólo las que tenían algo sin leer, y al abrir una se iba de la
   // vista; con alguien sin tarjeta (el que está en la puerta, un cobrador)
@@ -1085,8 +1111,15 @@ function ChatColumn({ messages, onSend, routeId, privadoCon, onCerrarPrivado, no
       }}>
         {privadoCon ? (
           <>
-            <button onClick={onCerrarPrivado} title="Volver al grupo de la ruta"
-              style={{ ...btnFantasma(34), padding: '0 8px', flexShrink: 0 }}>← Grupo</button>
+            {/* Adentro de un privado la bandeja no se ve: lo que escribe OTRO
+                tiene que notarse acá (pruebas en teléfono, 3/12: el mensaje
+                de El Gordo llegó mientras se miraba el de Karma) */}
+            <button data-volver-grupo onClick={onCerrarPrivado}
+              title={otrosSinLeer ? `Volver al grupo: ${otrosSinLeer} sin leer en otros privados` : 'Volver al grupo de la ruta'}
+              style={{ ...(otrosSinLeer ? btnChico(HUD.ambarTinta, HUD.ambarBorde) : btnFantasma(34)),
+                padding: '0 8px', flexShrink: 0 }}>
+              ← Grupo{otrosSinLeer > 0 && <CuentaSinLeer n={otrosSinLeer} />}
+            </button>
             {esPrivadoPersona(privadoCon)
               ? <Avatar nombre={nombreDe(privadoCon)} tam={34} />
               : <span style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0, background: HUD.hueco, color: HUD.fg2,
@@ -5844,6 +5877,15 @@ function Panel({ session, onLogout, onAuthError, modo, onAlternarModo }) {
   const [privadoCon, setPrivadoCon] = React.useState(null);
   // Privados sin leer por unidad, para el punto en la lista
   const [noLeidos, setNoLeidos] = React.useState({});
+  // Y lo sin leer de los privados, en la pestaña: «(2) …». Se ve desde otra
+  // pestaña sin hacer ruido. Con un SOS manda el SOS (su efecto, que va antes).
+  const totalSinLeer = Object.values(noLeidos).reduce((a, b) => a + (b || 0), 0);
+  React.useEffect(() => {
+    if (sosLista.length || !totalSinLeer) return;
+    const base = document.title.replace(/^\(\d+\) /, '');
+    document.title = `(${totalSinLeer}) ${base}`;
+    return () => { document.title = base; };
+  }, [totalSinLeer, sosLista.length]);
   // Cómo se llama cada persona con la que hay un privado PERSONAL ('p:pedro'
   // → 'Pedro'): lo dicen sus mensajes, la tarjeta de su combi o Personas
   const [nombres, setNombres] = React.useState({});
@@ -5969,6 +6011,8 @@ function Panel({ session, onLogout, onAuthError, modo, onAlternarModo }) {
       }
       return actual;
     });
+    notificarPrivado(msg.driverName || msg.unitId || 'un chofer',
+      typeof msg.text === 'string' && msg.text ? msg.text.slice(0, 120) : null, clave);
   };
 
   const mapMsg = (m, kind) => ({ ...mapMsgSinClave(m, kind), k: ++SEQ_MSG });
@@ -6566,11 +6610,14 @@ function Panel({ session, onLogout, onAuthError, modo, onAlternarModo }) {
             como botón secundario, y con Gestión abierta el mismo botón vuelve
             al mapa. En el celular vive en la barra de abajo. */}
         {!isMobile && (
-          <button onClick={() => setAdminOpen(a => !a)} aria-pressed={adminOpen} style={{
+          <button onClick={() => setAdminOpen(a => !a)} aria-pressed={adminOpen} data-boton-gestion
+            title={adminOpen && totalSinLeer ? `${totalSinLeer} privados sin leer en el chat` : undefined} style={{
             ...btnSecundario(36), flexShrink: 0,
             ...(adminOpen ? { background: HUD.azulFondo, borderColor: HUD.azulBorde, color: HUD.azulTinta } : {}),
           }}>
             <Icono n={adminOpen ? 'mapa' : 'gestion'} tam={16} />{adminOpen ? 'Mapa en vivo' : 'Gestión'}
+            {/* Con Gestión abierta el chat no se ve: lo sin leer, acá */}
+            {adminOpen && totalSinLeer > 0 && <CuentaSinLeer n={totalSinLeer} />}
           </button>
         )}
         {/* Si la alarma está muda o falta el permiso de notificaciones, se

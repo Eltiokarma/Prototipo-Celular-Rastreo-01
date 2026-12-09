@@ -284,6 +284,12 @@ async function hasta(cond, ms = 4000) {
     ok('volver a entrar con la clave y salir a ruta, sí: M-12 manda de nuevo', otraVez.status === 200 && otraVez.body.gpsRole === true && otraVez.body.aceptadas === 1, otraVez.body);
     const relevado = await mandar(relevoHttp.token, [{ ...anillo(0.162), speed: 18, timestamp: Date.now() }]);
     ok('y ahora el relevo es el de afuera', relevado.body.gpsRole === false, relevado.body);
+    // La sesión vieja de M-12 es OTRO aparato de la misma persona: la combi
+    // la reporta el que salió a ruta último (H15, 9/12). Al cerrarse ésa,
+    // la vieja vuelve a mandar al toque (la usan las pruebas de abajo).
+    const viejo = await mandar(s12.token, [{ ...anillo(0.1622), speed: 18, timestamp: Date.now() }]);
+    ok('la sesión vieja de M-12, otro aparato, no manda: gpsRole false', viejo.body.gpsRole === false && viejo.body.otroAparato === true, viejo.body);
+    await fetch(`${API}/auth/logout`, { method: 'POST', headers: { Authorization: 'Bearer ' + deNuevo.token } });
     try { wsVuelve.close(); } catch {}
   }
 
