@@ -33,7 +33,7 @@ import * as Updates from 'expo-updates';
 import { crearCliente } from './protocolo/cliente';
 import { cabeceraDeApp, avisoDeApp, actualizacionDe } from './version';
 import { tocaPreguntar } from './actualizacion';
-import { limpiarNotificacion, limpiarSiSinRol, remirarPermiso, pedirPermiso as pedirPermisoNotificaciones } from './notificacion.js';
+import { limpiarNotificacion, limpiarSiSinRol, remirarPermiso, pedirPermiso as pedirPermisoNotificaciones, alTocarDespacho } from './notificacion.js';
 import { construirHud, textoNotificacion, VIEJA_MS, estadoDeMiCombi, avisoDeMiCombi } from './hud';
 import { aMensaje, hilo, sinLeer, conTipoSos, TIPOS_SOS } from './chat';
 import { margenes, margenBarra } from './margenes';
@@ -287,6 +287,20 @@ function Aplicacion() {
   }, [tipificarSos]);
   const [canal, setCanal] = React.useState('grupo');        // 'grupo' | 'directo' | 'personal'
   const [vistoHasta, setVistoHasta] = React.useState({ grupo: 0, directo: 0, personal: 0 });
+  // Tocar la notificación de Despacho abre el chat donde escribió (sexta
+  // ronda, paso 4.3). Si el toque levantó la app y la sesión todavía se está
+  // leyendo del disco, el chat espera en `chatPedido` hasta que haya sesión.
+  const [chatPedido, setChatPedido] = React.useState(null);
+  React.useEffect(() => alTocarDespacho((cual) => setChatPedido({ cual, en: Date.now() })), []);
+  React.useEffect(() => {
+    if (!chatPedido || !sesion) return;
+    const { cual } = chatPedido;
+    setChatPedido(null);
+    setVerPerfil(false);
+    setCanal(cual);
+    setPantalla('chat');
+    setVistoHasta(v => ({ ...v, [cual]: Date.now() }));
+  }, [chatPedido, sesion]);
   const cliente = React.useRef(null);
   const alCambiarDeCombi = React.useRef(() => {});
   const [sosVisto, setSosVisto] = React.useState(null);
@@ -1704,12 +1718,21 @@ function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto,
   // acertaba y nada decía si el toque había entrado (H26). Ahora tienen
   // margen para el dedo y se aclaran al apretarlos.
   const apretado = ({ pressed }) => [s.botonCabecera, pressed && { opacity: 0.45 }];
+  // En la puerta el GPS no está prendido todavía, así que no llegan brechas
+  // y la cuenta de siempre decía «○ SIN SEÑAL» a los 10 s: parecía que el
+  // sistema estaba caído (sexta ronda, 10/12). Ahí dice «GPS APAGADO», en
+  // gris, que es lo que pasa. SIN SEÑAL queda para cuando falla de verdad
+  // (en ruta), y SIN CONEXIÓN para cuando no se llega al servidor.
+  const enLaPuertaSinGps = presencia === 'fuera' && rol !== 'collector';
+  const chip = enLaPuertaSinGps
+    ? (conectado ? { texto: '○ GPS APAGADO', color: C.tenue } : { texto: '○ SIN CONEXIÓN', color: C.ambarTexto })
+    : hud.viejo ? { texto: `○ SIN SEÑAL · ${hud.hace}`, color: C.ambarTexto }
+    : conectado ? { texto: '● EN VIVO', color: C.verdeTexto }
+    : { texto: '○ SIN CONEXIÓN', color: C.ambarTexto };
   const cabecera = (
     <View style={s.barra}>
       <Marca marca={marca} />
-      <Text style={[s.chip, { color: conectado && !hud.viejo ? C.verdeTexto : C.ambarTexto }]}>
-        {hud.viejo ? `○ SIN SEÑAL · ${hud.hace}` : conectado ? '● EN VIVO' : '○ SIN CONEXIÓN'}
-      </Text>
+      <Text style={[s.chip, { color: chip.color }]}>{chip.texto}</Text>
       {onPerfil && <Pressable onPress={onPerfil} hitSlop={10} style={apretado}><Text style={s.salir}>Perfil</Text></Pressable>}
       <Pressable onPress={tocarSalir} hitSlop={10} style={apretado}>
         <Text style={[s.salir, !!armarSalir && { color: C.ambarTexto }]}>{armarSalir ? '¿SALIR?' : 'Salir'}</Text>

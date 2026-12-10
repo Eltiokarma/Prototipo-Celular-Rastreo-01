@@ -185,12 +185,18 @@ async function notificarGrabacionAhora(alPedir) {
 // identificador: no pisa la brecha, y la siguiente reemplaza a la anterior.
 // El sonido no es el de la notificación: es el tono propio de Despacho
 // (`sonidos.js`), que el chofer puede apagar en Perfil. La notificación
-// vibra y salta, sin sonido, para no sonar dos veces. Canal con otro nombre
-// que el del primer intento (que sonaba): Android no deja cambiarle el
-// sonido a un canal ya creado.
-const CANAL_DESPACHO = 'despacho-aviso';
+// salta sin sonido, para no sonar dos veces, y tampoco vibra: la vibración
+// la pone el servicio del GPS, porque la del canal no andaba en el Poco ni
+// en el Redmi (sexta ronda, 10/12). Cada intento lleva un canal con otro
+// nombre porque Android no deja cambiarle el sonido ni la vibración a un
+// canal ya creado; los anteriores se borran para que no queden en Ajustes.
+const CANAL_DESPACHO = 'despacho-mensaje';
+const CANALES_DESPACHO_VIEJOS = ['despacho', 'despacho-aviso'];
+let canalesViejosBorrados = false;
 const ID_DESPACHO = 'despacho-escribio';
 const A_QUIEN = { ti: 'Despacho te escribió', combi: 'Despacho escribió a tu combi', ruta: 'Despacho escribió a la ruta' };
+// El chat que abre la notificación al tocarla (sexta ronda, paso 4.3)
+export const CANAL_DE_CHAT = { ti: 'personal', combi: 'directo', ruta: 'grupo' };
 export async function notificarDespacho(nuevos) {
   if (!Array.isArray(nuevos) || !nuevos.length) return;
   await preparar();
@@ -202,14 +208,21 @@ export async function notificarDespacho(nuevos) {
     await Notifications.setNotificationChannelAsync(CANAL_DESPACHO, {
       name: 'Mensajes de Despacho',
       importance: Notifications.AndroidImportance.HIGH,
-      sound: null, enableVibrate: true, vibrationPattern: [0, 250, 150, 250],
+      sound: null, enableVibrate: false,
     }).catch(() => {});
+    if (!canalesViejosBorrados) {
+      canalesViejosBorrados = true;
+      for (const viejo of CANALES_DESPACHO_VIEJOS) {
+        await Notifications.deleteNotificationChannelAsync(viejo).catch(() => {});
+      }
+    }
     await Notifications.scheduleNotificationAsync({
       identifier: ID_DESPACHO,
       content: {
         title: titulo,
         body: nuevos.length > 1 ? `${texto} (y ${nuevos.length - 1} más)` : texto,
         sound: false,
+        data: { chat: CANAL_DE_CHAT[ultimoMsg.a] || 'grupo' },
       },
       trigger: { channelId: CANAL_DESPACHO },
     });
@@ -354,4 +367,30 @@ export function apagarVigiaDeSilencio() {
     try { await Notifications.cancelScheduledNotificationAsync(ID_SILENCIO); } catch {}
     try { await Notifications.dismissNotificationAsync(ID_SILENCIO); } catch {}
   });
+}
+
+// Tocar la notificación de Despacho abre el chat donde escribió. Antes solo
+// abría la app, y si la app ya estaba abierta no pasaba nada (sexta ronda,
+// paso 4.3, 10/12). Cubre los dos casos: la app viva (el listener) y la app
+// que Android tuvo que levantar con el toque (la última respuesta, que se
+// borra después de usarla para no reabrir el chat en cada arranque).
+// Devuelve la función que deja de escuchar.
+export function alTocarDespacho(abrir) {
+  const atender = (respuesta) => {
+    const pedido = respuesta?.notification?.request;
+    if (!pedido || pedido.identifier !== ID_DESPACHO) return false;
+    const chat = pedido.content?.data?.chat;
+    abrir(['personal', 'directo', 'grupo'].includes(chat) ? chat : 'grupo');
+    return true;
+  };
+  let sub = null;
+  try {
+    sub = Notifications.addNotificationResponseReceivedListener((r) => {
+      if (atender(r)) Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
+    });
+  } catch {}
+  Notifications.getLastNotificationResponseAsync?.()
+    .then((r) => { if (atender(r)) return Notifications.clearLastNotificationResponseAsync?.(); })
+    .catch(() => {});
+  return () => { try { sub?.remove(); } catch {} };
 }

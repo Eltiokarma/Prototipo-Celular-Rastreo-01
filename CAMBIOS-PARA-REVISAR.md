@@ -1604,6 +1604,53 @@ las del chat privado, `puerta-web`, `sos-sin-red`, `correccion-horas`,
 
 ---
 
+## 53. Lo que pidió la sexta ronda: el toque, la vibración y la puerta (10/12)
+
+**Qué.** Tres arreglos de JavaScript que salieron de la sexta ronda de
+pruebas en teléfono, y uno nativo que queda preparado para la próxima APK.
+
+- **Tocar la notificación de Despacho abre su chat (H45).** Antes solo abría
+  la app, y si la app ya estaba abierta no pasaba nada. Ahora la
+  notificación lleva el chat donde escribió Despacho (`data.chat`:
+  `personal`, `directo` o `grupo`), y `alTocarDespacho` lo abre. Cubre la app
+  viva, con el listener, y la app que el toque levantó, con la última
+  respuesta, que se borra después de usarla. Si la sesión todavía se está
+  leyendo del disco, el pedido espera en `chatPedido` hasta que haya sesión.
+- **El aviso de Despacho vibra desde la app (H46).** Con los sonidos
+  apagados, el canal de la notificación pedía vibrar y ni el Poco ni el
+  Redmi lo hacían. Ahora vibra el servicio del GPS (`Vibration`, el mismo
+  patrón de dos golpes), que corre en primer plano, y el canal nuevo
+  (`despacho-mensaje`) no vibra, para no vibrar dos veces donde el canal sí
+  funcione. Los canales anteriores (`despacho` y `despacho-aviso`) se borran
+  una vez, para que no queden en los Ajustes de Android.
+- **En la puerta, «GPS APAGADO» y no «SIN SEÑAL» (H47).** En la puerta no
+  llegan brechas, así que la cabecera decía «○ SIN SEÑAL» a los 10 s y
+  parecía que el sistema estaba caído. Ahora dice «○ GPS APAGADO», en gris,
+  o «○ SIN CONEXIÓN» si no se llega al servidor. En ruta no cambia nada.
+- **El ícono de la notificación (H48), para la APK 0.3.5.** Android pinta
+  de blanco el ícono de la app entero porque la app no declara uno de
+  notificación, y por eso sale un cuadrado. El reloj del logo, blanco sobre
+  transparente, espera en `app/parches-proxima-apk/` con los pasos en su
+  README, porque es nativo: si entrara ahora, la guardia frenaría las
+  actualizaciones.
+
+**Archivos.** `app/notificacion.js`, `app/gps/servicio.js`, `app/App.js`,
+`app/parches-proxima-apk/` (el ícono y el README) y
+`pruebas/despacho-escribe.js`.
+
+**Qué mirar.**
+- La vibración desde el servicio depende de que Android no la descarte por
+  venir de atrás. Debería pasar, porque el servicio del GPS está en primer
+  plano, pero solo se ve en el teléfono.
+- Tocar una notificación vieja, de una sesión anterior, abre el chat de la
+  sesión de ahora. No pasa nada malo: es el chat del mismo canal.
+
+**Pruebas.** `despacho-escribe` (con un Android simulado: el canal, los
+canales borrados, el chat de cada notificación y el toque), `sonidos`,
+`nativas`, `app-auditoria`, `hud`, `sintaxis` y la guardia de lo nativo.
+
+---
+
 ## 52. Los avisos con sonido, con la pantalla apagada (9/12)
 
 **Qué.** Pedido de los choferes, por el probador: que la app funcione con la
