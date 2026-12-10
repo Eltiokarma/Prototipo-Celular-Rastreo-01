@@ -30,7 +30,7 @@ import { crearVigia } from '../ausencia.js';
 import { crearVigiaDeEnvio, mezclarCola, filtrarEntregadas } from '../envio.js';
 import { crearPedidor } from '../pedido.js';
 import { notificarBrecha, notificarSinSenal, notificarGrabacionPedida, notificarSinRol, limpiarNotificacion, vigilarSilencio, notificarDespacho } from '../notificacion.js';
-import { AppState } from 'react-native';
+import { AppState, Vibration } from 'react-native';
 import { sonar } from '../sonidos.js';
 import { alertaDesdeRespuesta } from '../hud.js';
 import { crearGrabador } from '../grabador.js';
@@ -137,6 +137,8 @@ let vigia = null;
 // la única manera de enterarse (pruebas en teléfono, 3/12). En 0 —recién
 // arrancado— el servidor sólo dice dónde está el último, sin avisar nada.
 let vistoHasta = 0;
+// La vibración del aviso de Despacho: dos golpes cortos
+export const VIBRA_DESPACHO = [0, 250, 150, 250];
 
 // Los sonidos (`sonidos.js`). El del rojo suena al ENTRAR en rojo: se guarda
 // el último ('apura', 'afloja' o null) y suena cuando cambia a uno de los
@@ -807,13 +809,18 @@ async function subirAhora(nuevas) {
       // servidor y el próximo POST lo vuelve a traer.
       if (cuerpo?.grabar === true) atenderPedidoGrabacion().catch(() => {});
       // Lo que escribió Despacho: con la app delante ya está en el chat; con
-      // la app atrás o la pantalla apagada, una notificación que suena
+      // la app atrás o la pantalla apagada, además, una notificación
       const despacho = cuerpo?.despacho;
       if (despacho && Number.isInteger(despacho.hasta) && despacho.hasta >= vistoHasta) {
         const nuevos = Array.isArray(despacho.nuevos) ? despacho.nuevos : [];
         if (vistoHasta > 0 && nuevos.length) {
-          // El tono suena siempre; la notificación, sólo con la app atrás
+          // El tono suena si el chofer no lo apagó; la vibración, siempre
+          // (con los sonidos apagados es el único aviso). La vibra la app y
+          // no el canal de la notificación: en el Poco y el Redmi el canal
+          // no vibraba (sexta ronda, paso 4.9, 10/12). El servicio del GPS
+          // corre en primer plano, así que Android no la descarta.
           sonar('despacho').catch(() => {});
+          try { Vibration.vibrate(VIBRA_DESPACHO); } catch {}
           if (AppState.currentState !== 'active') notificarDespacho(nuevos).catch(() => {});
         }
         vistoHasta = despacho.hasta;

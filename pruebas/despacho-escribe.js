@@ -140,12 +140,72 @@ const escribir = (ws, m) => ws.send(JSON.stringify({ type: 'chat', timestamp: Da
   const servicio = fs.readFileSync(RAIZ + '/app/gps/servicio.js', 'utf8');
   const notif = fs.readFileSync(RAIZ + '/app/notificacion.js', 'utf8');
   ok('manda vistoHasta en cada POST /gps', /grabando:[^\n]*\n\s*vistoHasta,/.test(servicio));
-  ok('avisa si ya sabía dónde estaba: el tono siempre, la notificación sólo con la app atrás',
-    /vistoHasta > 0 && nuevos\.length\) \{\s*\/\/[^\n]*\n\s*sonar\('despacho'\)[^\n]*\n\s*if \(AppState\.currentState !== 'active'\) notificarDespacho/.test(servicio));
+  const bloqueAviso = (servicio.match(/vistoHasta > 0 && nuevos\.length\) \{([\s\S]*?)\n        \}/) || [])[1] || '';
+  ok('avisa si ya sabía dónde estaba: el tono (si no está apagado) y la notificación sólo con la app atrás',
+    /sonar\('despacho'\)/.test(bloqueAviso) && /if \(AppState\.currentState !== 'active'\) notificarDespacho/.test(bloqueAviso));
+  ok('y vibra siempre, desde la app y no desde el canal (sexta ronda, 4.9)',
+    /try \{ Vibration\.vibrate\(VIBRA_DESPACHO\); \} catch \{\}/.test(bloqueAviso)
+    && /import \{ AppState, Vibration \} from 'react-native'/.test(servicio));
   ok('y al cerrar sesión el cursor vuelve a 0', /export function limpiarSesion\(\) \{\s*vaciarCola\(\);\s*vistoHasta = 0;/.test(servicio));
-  ok('la notificación de Despacho tiene su canal, que salta y vibra (el tono es aparte, ver `sonidos`)',
-    /CANAL_DESPACHO = 'despacho-aviso'/.test(notif) && /CANAL_DESPACHO[\s\S]{0,200}AndroidImportance\.HIGH,\s*sound: null, enableVibrate: true/.test(notif));
   ok('y su propio identificador: no pisa la brecha', /identifier: ID_DESPACHO/.test(notif) && /const ID_DESPACHO = 'despacho-escribio'/.test(notif));
+
+  console.log('\nLA NOTIFICACIÓN, CON UN ANDROID SIMULADO (sexta ronda, 10/12)');
+  {
+    const fuente = notif.replace(/^import .*$/gm, '').replace(/^export (async function|function|const)/gm, '$1');
+    const hud = require(RAIZ + '/app/hud.js');
+    const canales = {}, borrados = [], programadas = [];
+    let escucha = null, ultima = null, limpiada = 0;
+    const Notifications = {
+      AndroidImportance: { LOW: 2, HIGH: 4 },
+      setNotificationHandler() {},
+      setNotificationChannelAsync: async (id, cfg) => { canales[id] = cfg; },
+      deleteNotificationChannelAsync: async (id) => { borrados.push(id); },
+      getPermissionsAsync: async () => ({ granted: true, canAskAgain: true }),
+      requestPermissionsAsync: async () => ({ granted: true, canAskAgain: true }),
+      scheduleNotificationAsync: async (n) => { programadas.push(n); },
+      cancelScheduledNotificationAsync: async () => {}, dismissNotificationAsync: async () => {},
+      addNotificationResponseReceivedListener: (f) => { escucha = f; return { remove() { escucha = null; } }; },
+      getLastNotificationResponseAsync: async () => ultima,
+      clearLastNotificationResponseAsync: async () => { limpiada++; ultima = null; },
+    };
+    const m = new Function('Notifications', 'avisoDesdeRespuesta', 'avisoSinSenal',
+      fuente + '\nreturn { notificarDespacho, alTocarDespacho };')(Notifications, hud.avisoDesdeRespuesta, hud.avisoSinSenal);
+    await m.notificarDespacho([{ a: 'ti', texto: 'pasa por la oficina' }]);
+    const cfg = canales['despacho-mensaje'];
+    ok('canal nuevo, que salta, sin sonido y sin vibrar (vibra la app)',
+      cfg && cfg.importance === 4 && cfg.sound === null && cfg.enableVibrate === false, canales);
+    ok('y los canales de antes se borran', borrados.includes('despacho') && borrados.includes('despacho-aviso'), borrados);
+    ok('la de un privado lleva al chat PERSONAL', programadas[0]?.content?.data?.chat === 'personal', programadas[0]?.content);
+    await m.notificarDespacho([{ a: 'combi', texto: 'a' }]);
+    await m.notificarDespacho([{ a: 'ruta', texto: 'b' }]);
+    ok('la de la combi, a COMBI; la de la ruta, a RUTA',
+      programadas[1]?.content?.data?.chat === 'directo' && programadas[2]?.content?.data?.chat === 'grupo');
+    ok('los canales viejos se borran una sola vez', borrados.length === 2, borrados);
+
+    const tocada = (identifier, chat) => ({ notification: { request: { identifier, content: { data: chat ? { chat } : {} } } } });
+    const abiertos = [];
+    ultima = tocada('despacho-escribio', 'directo');      // el toque levantó la app
+    const soltar = m.alTocarDespacho((c) => abiertos.push(c));
+    await sleep(20);
+    ok('con la app levantada por el toque, abre el chat de la notificación', abiertos.join() === 'directo', abiertos);
+    ok('y borra ese toque, para no reabrirlo en el próximo arranque', limpiada === 1 && ultima === null, limpiada);
+    escucha(tocada('brecha-viva'));
+    ok('tocar la de la brecha no abre el chat', abiertos.length === 1, abiertos);
+    escucha(tocada('despacho-escribio', 'personal'));
+    escucha(tocada('despacho-escribio', 'cualquiera'));
+    ok('con la app abierta también: PERSONAL, y uno desconocido va a RUTA', abiertos.join() === 'directo,personal,grupo', abiertos);
+    soltar();
+    ok('y se puede dejar de escuchar', escucha === null);
+  }
+
+  console.log('\nLA APP ABRE EL CHAT Y LA PUERTA DICE GPS APAGADO');
+  const app = fs.readFileSync(RAIZ + '/app/App.js', 'utf8');
+  ok('App escucha el toque y abre el chat cuando ya hay sesión',
+    /alTocarDespacho\(\(cual\) => setChatPedido/.test(app)
+    && /if \(!chatPedido \|\| !sesion\) return;[\s\S]{0,200}setCanal\(cual\);\s*setPantalla\('chat'\);/.test(app));
+  ok('en la puerta, «GPS APAGADO» y no «SIN SEÑAL» (sexta ronda, observaciones)',
+    /const enLaPuertaSinGps = presencia === 'fuera' && rol !== 'collector';/.test(app)
+    && /enLaPuertaSinGps\s*\?\s*\(conectado \? \{ texto: '○ GPS APAGADO'/.test(app));
 
   wsD.close(); wsAna.close();
   servidor.kill();
