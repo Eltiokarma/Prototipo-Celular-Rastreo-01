@@ -66,12 +66,14 @@ if errorlevel 1 (
 echo.
 echo === 4 de 4: Que se compila? ===
 echo.
-echo   [1] APK de PRUEBA  - para instalar a mano en los telefonos (parches)
-echo   [2] AAB PRODUCCION - para subir a Google Play
-echo   [3] APK de PRUEBA DE ACTUALIZACIONES - para TU telefono: recibe
-echo       primero los arreglos que publica publicar-arreglo.bat
-echo       OJO: el de produccion compila https://app.microstempo.com
-echo       adentro. NO usarlo hasta que ese dominio responda.
+echo   [1] APK de PRUEBA  - para los telefonos de los choferes, instalada a mano.
+echo       Recibe lo que publica publicar-arreglo.bat con [2] TODOS.
+echo   [2] AAB PRODUCCION - para subir a Google Play.
+echo       OJO: compila https://app.microstempo.com adentro.
+echo       NO usar esta opcion hasta que ese dominio responda.
+echo   [3] APK de PRUEBA DE ACTUALIZACIONES - para TUS telefonos de prueba.
+echo       Recibe lo que publica publicar-arreglo.bat con [1] PRUEBA.
+echo       Usa el servidor de siempre: se puede compilar hoy.
 echo.
 set /p opcion="Eleccion [1]: "
 set perfil=apk
