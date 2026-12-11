@@ -138,8 +138,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
      /\+\s*Context appContext = context\.getApplicationContext\(\);/.test(parche) && /\+\s*mContextRef = new WeakReference<>\(appContext != null \? appContext : context\);/.test(parche));
   ok('y anota la pantalla siempre en la tabla principal',
      /-\s*boolean isHeadless = isStartedByHeadlessLoader\(appScopeKey\);/.test(parche) && /\+\s*Map<String, WeakReference<TaskManagerInterface>> taskManagers = sTaskManagers;/.test(parche));
-  ok('patch-package lo aplica al instalar (también en la nube de EAS)',
-     pkg.scripts && pkg.scripts.postinstall === 'patch-package' && !!(pkg.devDependencies && pkg.devDependencies['patch-package']));
+  // --error-on-fail: sin eso, un parche que no entra deja seguir la
+  // instalación y la APK sale sin el arreglo (pasó al compilar la 0.3.5)
+  ok('patch-package lo aplica al instalar (también en la nube de EAS) y frena si un parche no entra',
+     pkg.scripts && pkg.scripts.postinstall === 'patch-package --error-on-fail' && !!(pkg.devDependencies && pkg.devDependencies['patch-package']));
   // Expo 54 trae casi todos sus módulos YA COMPILADOS (`local-maven-repo`
   // dentro de cada paquete) y la APK enlaza eso, no el código de
   // node_modules. Un parche a un módulo así no llega a la APK si el módulo no
