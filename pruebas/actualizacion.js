@@ -175,18 +175,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
      && /\+\s*return info\.importance == ActivityManager\.RunningAppProcessInfo\.IMPORTANCE_FOREGROUND/.test(parcheUbicacion)
      && /\+\s*if \(!AppForegroundedSingleton\.alFrente\(\)\) \{\n\s*Log\.w\(TAG, "Foreground location task cannot be started/.test(parcheUbicacion)
      && /\+\s*if \(!AppForegroundedSingleton\.alFrente\(\) && options\.foregroundService != null && !yaCorre\) \{/.test(parcheUbicacion));
-  // H38: el parche de la próxima APK espera aparte (no se aplica) y tiene que
-  // traer TODO lo del parche de ahora, para no perder H33 ni H35 al cambiarlo
-  const proximo = fs.existsSync(RAIZ + '/app/parches-proxima-apk/expo-location+19.0.8.patch')
-    ? fs.readFileSync(RAIZ + '/app/parches-proxima-apk/expo-location+19.0.8.patch', 'utf8') : '';
-  if (proximo) {
-    const agregadas = (txt) => txt.split('\n').filter(l => l.startsWith('+') && !l.startsWith('+++')).map(l => l.trim());
-    const deProximo = new Set(agregadas(proximo));
-    const faltan = agregadas(parcheUbicacion).filter(l => !deProximo.has(l));
-    ok('el parche de la próxima APK (H38) trae todo lo del de ahora', faltan.length === 0, faltan.slice(0, 3));
-    ok('y lee las opciones restauradas como números (no pierde el intervalo)',
-       /\+\s*timeInterval = \(map\["timeInterval"\] as\? Number\)\?\.toLong\(\)/.test(proximo));
-  }
+  // H38 (APK 0.3.5): al relanzarse, las opciones restauradas se leen como
+  // números y la tarea no pierde el intervalo
+  ok('el parche lee las opciones restauradas como números (H38: no pierde el intervalo)',
+     /\+\s*timeInterval = \(map\["timeInterval"\] as\? Number\)\?\.toLong\(\)/.test(parcheUbicacion));
+  // H48 (APK 0.3.5): el ícono chico de las notificaciones es el reloj, en la
+  // de Despacho (expo-notifications) y en la fija del GPS (el parche)
+  const pluginAviso = (appJson.plugins || []).find(p => Array.isArray(p) && p[0] === 'expo-notifications');
+  ok('expo-notifications declara el reloj como ícono de las notificaciones (H48)',
+     !!pluginAviso && pluginAviso[1].icon === './assets/notificacion-icono.png'
+       && fs.existsSync(RAIZ + '/app/assets/notificacion-icono.png'));
+  ok('y la notificación fija del GPS usa ese mismo reloj, o el de la app si no está',
+     /\+\s*val iconoReloj = resources\.getIdentifier\("notification_icon", "drawable", packageName\)/.test(parcheUbicacion)
+       && /\+\s*\.setSmallIcon\(if \(iconoReloj != 0\) iconoReloj else applicationInfo\.icon\)/.test(parcheUbicacion));
+  ok('no quedan parches esperando la próxima APK sin aplicar',
+     !fs.existsSync(RAIZ + '/app/parches-proxima-apk') || !fs.readdirSync(RAIZ + '/app/parches-proxima-apk').some(n => n.endsWith('.patch')));
   ok('el parche deja un rastro en el logcat («COOP-R14 parche activo») para comprobar con adb que la APK lo trae',
      /\+\s*Log\.i\(TAG, "COOP-R14 parche activo/.test(parche));
   ok('la etiqueta va en la entrada y en cada envío del GPS',
