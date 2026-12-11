@@ -9,7 +9,7 @@
     "android": "expo run:android",
     "build:dev": "npx eas build --profile development --platform android",
     "build:apk": "npx eas build --profile apk --platform android",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package --error-on-fail"
   },
   "dependencies": {
     "expo": "~54.0.36",

@@ -40,6 +40,9 @@ cd app
 
 echo.
 echo === 2 de 4: Dependencias de la app ===
+REM Los modulos con parche se borran antes: si quedo puesto un parche viejo,
+REM el nuevo no entra y patch-package falla. npm los vuelve a bajar limpios.
+for %%f in (patches\*.patch) do for /f "delims=+" %%n in ("%%~nf") do if exist "node_modules\%%n" rmdir /s /q "node_modules\%%n"
 call npm install --no-audit --no-fund
 if errorlevel 1 (
   echo [ERROR] npm install fallo. Revisa el mensaje de arriba.
