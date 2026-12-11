@@ -1604,6 +1604,52 @@ las del chat privado, `puerta-web`, `sos-sin-red`, `correccion-horas`,
 
 ---
 
+## 54. La APK 0.3.5: el GPS al relanzarse y el reloj en las notificaciones (11/12)
+
+**Qué.** Entra en la APK lo nativo que esperaba en
+`app/parches-proxima-apk/`, y se suma un arreglo que apareció al revisarlo.
+
+- **El GPS no pierde el intervalo al relanzarse (H38).** El parche nuevo de
+  expo-location pasa a `app/patches/` y reemplaza al de ahora. Trae todo lo
+  anterior (H33 y H35) y, además, lee como `Number` las opciones que
+  expo-task-manager restaura del JSON. Antes, `as? Long` sobre un Integer
+  daba null y la tarea quedaba a 2 s hasta que la app la corregía. El
+  arreglo de JavaScript (bloque 45) se queda: no estorba y cubre a quien
+  siga con la 0.3.4.
+- **El reloj en la notificación de Despacho (H48).** El ícono pasa a
+  `app/assets/notificacion-icono.png`, y `app.json` suma el plugin
+  `expo-notifications` con ese ícono y el azul del logo (`#2580CF`). Al
+  compilar, el plugin lo copia a `drawable/notification_icon` en cinco
+  tamaños y lo declara en el manifiesto como ícono por defecto.
+- **El reloj también en la notificación fija del GPS (H48).** Lo vi al
+  revisar: la notificación «en turno» la arma expo-location con
+  `applicationInfo.icon`, el ícono de la app entero, así que iba a seguir
+  saliendo el cuadrado blanco. El parche ahora busca
+  `drawable/notification_icon` y, si no está, usa el de la app, como antes.
+- **La versión pasa a 0.3.5** y `app/nativo.json` queda anotado. La
+  `runtimeVersion` sigue la versión, así que los arreglos que se publiquen
+  desde ahora van a la 0.3.5, y la 0.3.4 deja de recibirlos.
+
+**Archivos.** `app/app.json`, `app/nativo.json`,
+`app/patches/expo-location+19.0.8.patch`, `app/assets/notificacion-icono.png`,
+`app/parches-proxima-apk/README.md` (queda sin parches) y
+`pruebas/actualizacion.js`.
+
+**Qué mirar.**
+- El cambio en Kotlin no se compiló acá, porque no hay SDK de Android: lo
+  compila EAS. Es una línea con `resources.getIdentifier`, que Android
+  desaconseja por lento, pero corre una sola vez al armar la notificación.
+- Se comprobó con `expo prebuild` en una copia: salen los cinco
+  `notification_icon.png`, el permiso `VIBRATE` y las cuatro líneas de
+  `meta-data` del ícono y el color.
+- El parche nuevo aplica limpio sobre expo-location 19.0.8 recién bajado.
+
+**Pruebas.** `actualizacion` (el parche lee números, el plugin declara el
+reloj, la notificación fija lo usa y no quedan parches esperando), la
+guardia de lo nativo y la regresión completa.
+
+---
+
 ## 53. Lo que pidió la sexta ronda: el toque, la vibración y la puerta (10/12)
 
 **Qué.** Tres arreglos de JavaScript que salieron de la sexta ronda de

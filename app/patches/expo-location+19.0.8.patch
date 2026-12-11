@@ -55,6 +55,49 @@ index 46e2ec5..aa5e22a 100644
  
        if (!hasForegroundServicePermissions()) {
          throw ForegroundServicePermissionsException()
+diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/records/LocationArguments.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/records/LocationArguments.kt
+index 707840a..d34c053 100644
+--- a/node_modules/expo-location/android/src/main/java/expo/modules/location/records/LocationArguments.kt
++++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/records/LocationArguments.kt
+@@ -24,11 +24,16 @@ internal open class LocationOptions(
+   @Field var mayShowUserSettingsDialog: Boolean = true,
+   @Field var timeInterval: Long? = null
+ ) : Record, Serializable {
++  // COOP-R14: al relanzarse la app, expo-task-manager restaura la tarea con
++  // las opciones guardadas en JSON, y los números vuelven como Integer o
++  // Double: `as? Long` perdía el intervalo y la tarea quedaba con el de la
++  // precisión alta, 2 s, hasta que la app la corregía (H38, dumpsys location
++  // del 2/12). Se leen como Number.
+   constructor(map: Map<String, Any?>) : this(
+-    accuracy = map["accuracy"] as? Int ?: ACCURACY_BALANCED,
+-    distanceInterval = map["distanceInterval"] as? Int?,
++    accuracy = (map["accuracy"] as? Number)?.toInt() ?: ACCURACY_BALANCED,
++    distanceInterval = (map["distanceInterval"] as? Number)?.toInt(),
+     mayShowUserSettingsDialog = map["mayShowUserSettingsDialog"] as? Boolean? ?: true,
+-    timeInterval = map["timeInterval"] as? Long
++    timeInterval = (map["timeInterval"] as? Number)?.toLong()
+   )
+ }
+ 
+diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
+index 80647ab..66f0b0a 100644
+--- a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
++++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
+@@ -88,8 +88,13 @@ class LocationTaskService : Service() {
+       builder.setContentIntent(contentIntent)
+     }
+ 
++    // COOP-R14: el ícono chico de la notificación fija. Android pinta de
++    // blanco todo lo que no es transparente, y con el ícono de la app salía un
++    // cuadrado blanco. Usa el reloj que expo-notifications copia a
++    // drawable/notification_icon; si no está, el de la app, como antes (H48).
++    val iconoReloj = resources.getIdentifier("notification_icon", "drawable", packageName)
+     return builder.setCategory(Notification.CATEGORY_SERVICE)
+-      .setSmallIcon(applicationInfo.icon)
++      .setSmallIcon(if (iconoReloj != 0) iconoReloj else applicationInfo.icon)
+       .build()
+   }
+ 
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 index e659285..2a13db4 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
