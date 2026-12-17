@@ -2861,9 +2861,11 @@ APAGADO» en la puerta, y en Despacho los contadores de privados sin leer, la
 pestaña y la notificación. También lo pendiente de los bloques 34, 35 y 44:
 Salir con dos toques, el relevo confirmado con una sola combi, las líneas de
 «EL GPS» y las claves sin espacios. Portada nueva, en blanco, y una página
-«Qué hay de nuevo en esta edición». **Faltan capturas** de la APK (sonidos en
-Perfil, la notificación de Despacho) y de los contadores de Despacho: las
-nuevas secciones van sin captura.
+«Qué hay de nuevo en esta edición». Las capturas nuevas de Despacho las saca
+`capturas.js` (d03b, d04c a d04f, d12b): la cuenta en dos aparatos, Escribir
+al de la puerta, «← Grupo» y «Mapa en vivo» con la cuenta, la bandeja y las
+versiones del trazador. **Faltan capturas** de la APK (sonidos en Perfil, la
+notificación de Despacho): las secciones del chofer van sin captura.
 
 **Al día el 3/12:** `manual.tex` y `manual.pdf` dicen el nombre nuevo de la
 app en los caminos de Ajustes, que la ubicación y las notificaciones se piden
