@@ -2917,6 +2917,15 @@ pantalla), `sos-sin-red`, `sintaxis` y la regresión completa.
 
 ## Para el manual
 
+**Al día el 21/12:** `manual.tex` y `manual.pdf` cubren el bloque 55: los tres
+modos de aviso, con la tabla de cómo suena y cómo vibra cada uno, y que el SOS
+vibra siempre. **Faltan capturas** de la APK, tres de Perfil, «AVISOS EN
+RUTA», una con cada modo puesto: `c16-avisos-sonido.jpg`,
+`c17-avisos-zumbido.jpg` y `c18-avisos-apagado.jpg`. Su lugar está marcado en
+`manual.tex` con `CAPTURA PENDIENTE`, en un comentario que no sale en el PDF:
+se guardan en `manual/img/`, se quitan los `%` y se recompila. Sigue faltando
+la de la notificación de Despacho.
+
 **Al día el 17/12:** `manual.tex` y `manual.pdf` cubren los bloques 49 a 54:
 los avisos con sonido (la tabla de los cuatro tonos y el interruptor de
 Perfil), el aviso cuando Despacho escribe (los tres títulos, el toque que abre
