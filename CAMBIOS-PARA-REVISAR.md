@@ -1664,7 +1664,12 @@ Es JavaScript: la guardia de lo nativo dice que nada cambió desde la 0.3.5.
 
 **Pruebas.** `sonidos` (con el teléfono simulado: qué suena y qué vibra en
 cada modo, dos avisos juntos, la actualización desde lo de antes y los tres
-canales), `nativas`, `despacho-escribe` y la guardia de lo nativo.
+canales), `nativas` y la guardia de lo nativo, en verde.
+
+**Falta, antes del PR:** la regresión completa (`cd pruebas && node
+regresion.js`) y `npm run sintaxis`, que piden las dependencias de `server/` y
+`pruebas/`. De `despacho-escribe` sólo se corrió la parte de la app. Y falta
+probarlo en el teléfono.
 
 ---
 
