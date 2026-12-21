@@ -303,6 +303,12 @@ const clic = (p, sel, ms = 1200) => p.click(sel, { timeout: 6000 }).then(() => p
     await pedir(`/creador/empresas/${D.EMPRESA}/gerencia`, { metodo: 'POST', token: tokCr, cuerpo: { usuario: D.GERENTE, clave: D.CLAVE_GERENTE } });
     for (const r of ['18A', '18B']) {
       const aPuntos = pts => pts.map(([lat, lng]) => ({ lat, lng }));
+      // La 18A se guarda antes con una ida a medio dibujar: así el trazador
+      // tiene una versión anterior que mostrar (d12b)
+      if (r === '18A') {
+        await pedir(`/creador/empresas/${D.EMPRESA}/rutas/${r}/recorrido`, { metodo: 'PUT', token: tokCr,
+          cuerpo: { tramos: { ida: aPuntos(RUTAS[r].ida.slice(0, Math.ceil(RUTAS[r].ida.length * 0.6))), vuelta: aPuntos(RUTAS[r].vuelta) } } });
+      }
       await pedir(`/creador/empresas/${D.EMPRESA}/rutas/${r}/recorrido`, { metodo: 'PUT', token: tokCr,
         cuerpo: { tramos: { ida: aPuntos(RUTAS[r].ida), vuelta: aPuntos(RUTAS[r].vuelta) } } });
     }
@@ -629,6 +635,76 @@ const clic = (p, sel, ms = 1200) => p.click(sel, { timeout: 6000 }).then(() => p
     await foto(de, 'd06-noche');
     await clic(de, 'button[title="Pasar a modo día"]', 1500);
   });
+  // ── 8b. Lo de diciembre: los privados que no pasan desapercibidos, el
+  // chofer de la puerta y la cuenta en dos aparatos ─────────────────────
+  // El recorte de la columna del chat, a la derecha del panel
+  const columnaChat = async (alto = 430) => {
+    const b = await de.locator('[data-volver-grupo], [data-bandeja]').first().boundingBox();
+    const x = Math.max(0, Math.floor(b.x - 16));
+    return { x, y: 60, width: 1440 - x, height: alto };
+  };
+  const rufinoEscribe = async (texto) => {
+    // El cartel verde del SOS de antes tapa los puntos de arriba: se cierra
+    const cartel = ch.locator('text=DESPACHO VIO TU SOS');
+    if (await cartel.count()) { await cartel.first().click(); await ch.waitForTimeout(600); }
+    await irA('Chat');
+    await clic(ch, '[data-canal="personal"]', 1000);
+    await ch.fill('input[placeholder^="Mensaje"]', texto);
+    await ch.press('input[placeholder^="Mensaje"]', 'Enter');
+    await ch.waitForTimeout(1800);
+  };
+  await paso('despacho: escribir al de la puerta', async () => {
+    await de.evaluate(() => {
+      let e = document.querySelector('[data-puerta]');
+      while (e && e !== document.body) { if (e.scrollHeight > e.clientHeight + 2) e.scrollTop = 0; e = e.parentElement; }
+    });
+    await clic(de, '[data-escribir-puerta]', 1200);
+    const entrada = de.locator('input[placeholder^="Mensaje solo para"], textarea[placeholder^="Mensaje solo para"]').last();
+    await entrada.fill('¿Sales hoy en la M-09? La 18A está corta de unidades.');
+    await entrada.press('Enter');
+    await de.waitForTimeout(1500);
+    await foto(de, 'd04c-escribir-puerta');
+  });
+  await paso('despacho: privado nuevo dentro de otro', async () => {
+    // Despacho sigue en el privado del de la puerta, y Rufino le escribe
+    await rufinoEscribe('Despacho, ¿a qué hora paso por la oficina? Termino a las 14:00.');
+    await de.waitForSelector('[data-volver-grupo][title^="Volver al grupo:"]', { timeout: 8000 });
+    await foto(de, 'd04d-grupo-sin-leer', { clip: await columnaChat() });
+    await clic(de, '[data-volver-grupo]', 1200);
+    await foto(de, 'd04e-bandeja', { clip: await columnaChat() });
+  });
+  await paso('despacho: sin leer, con Gestión abierta', async () => {
+    await clic(de, 'button:has-text("Gestión")', 1500);
+    await rufinoEscribe('Y otra cosa: mañana entro más tarde.');
+    await de.waitForTimeout(1200);
+    await foto(de, 'd04f-mapa-en-vivo', { clip: { x: 0, y: 0, width: 1440, height: 64 } });
+    await clic(de, 'button:has-text("Mapa en vivo")', 1500);
+    await clic(de, '[data-privado="p:ch-rufino"], [data-bandeja] button:has-text("Rufino")', 1200).catch(() => {});
+    await clic(de, '[data-volver-grupo]', 1000).catch(() => {});
+    await irA('Brechas');
+  });
+  await paso('despacho: cuenta abierta en dos aparatos', async () => {
+    // Rufino entra con su cuenta en un segundo aparato y lo usa
+    const otro = await entrar('ch-rufino', D.CLAVE_CHOFER);
+    await pedir('/perfil', { token: otro });
+    await de.waitForSelector('text=/CUENTA ABIERTA EN 2 APARATOS/i', { timeout: 15000 });
+    await de.waitForTimeout(800);
+    // La tarjeta entera: desde el aviso, hacia arriba hasta la que tiene la placa
+    const caja = async () => de.evaluate(() => {
+      const aviso = [...document.querySelectorAll('div,span')].find(e => /CUENTA ABIERTA EN 2 APARATOS/i.test(e.textContent) && e.children.length === 0)
+        || [...document.querySelectorAll('div')].filter(e => /CUENTA ABIERTA EN 2 APARATOS/i.test(e.textContent)).pop();
+      let e = aviso;
+      while (e && !(/Z1A-701/.test(e.textContent) && e.getBoundingClientRect().height > 120)) e = e.parentElement;
+      e.scrollIntoView({ block: 'center' });
+      const r = e.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    });
+    await caja(); await de.waitForTimeout(700);
+    const b = await caja();
+    await foto(de, 'd03b-dos-aparatos', { clip: { x: b.x - 6, y: b.y - 6, width: b.width + 12, height: b.height + 12 } });
+    await pedir('/auth/logout', { metodo: 'POST', token: otro }).catch(() => {});
+  });
+
   await paso('despacho: gestión', async () => {
     await clic(de, 'button:has-text("Gestión")', 1500);
     for (const [boton, nombre] of [
@@ -651,6 +727,13 @@ const clic = (p, sel, ms = 1200) => p.click(sel, { timeout: 6000 }).then(() => p
     await clic(de, 'button:has-text("Rutas")', 1500);
     await clic(de, 'button:has-text("Abrir trazador")', 4000);
     await foto(de, 'd12-trazador');
+  });
+  await paso('despacho: versiones del recorrido', async () => {
+    await clic(de, 'button:has-text("Versiones anteriores")', 2000);
+    // La lista queda debajo del botón: se sube el panel para que entre entera
+    await de.locator('button:has-text("Ocultar versiones")').evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await de.waitForTimeout(600);
+    await foto(de, 'd12b-versiones');
   });
 
   // ── 9. La gerencia: Números ───────────────────────────────────────────
@@ -690,6 +773,7 @@ const clic = (p, sel, ms = 1200) => p.click(sel, { timeout: 6000 }).then(() => p
   process.exit(errores.length ? 1 : 0);
 })().catch(e => {
   console.error('SE CAYÓ:', e.stack || e.message);
+  for (const x of errores) console.error('  · ' + x);
   try { servidor && servidor.kill(); } catch {}
   process.exit(1);
 });

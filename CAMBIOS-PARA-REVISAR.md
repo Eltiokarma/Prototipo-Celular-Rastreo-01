@@ -2853,6 +2853,20 @@ pantalla), `sos-sin-red`, `sintaxis` y la regresión completa.
 
 ## Para el manual
 
+**Al día el 17/12:** `manual.tex` y `manual.pdf` cubren los bloques 49 a 54:
+los avisos con sonido (la tabla de los cuatro tonos y el interruptor de
+Perfil), el aviso cuando Despacho escribe (los tres títulos, el toque que abre
+el chat), la misma cuenta en dos teléfonos («GPS EN OTRO APARATO»), «GPS
+APAGADO» en la puerta, y en Despacho los contadores de privados sin leer, la
+pestaña y la notificación. También lo pendiente de los bloques 34, 35 y 44:
+Salir con dos toques, el relevo confirmado con una sola combi, las líneas de
+«EL GPS» y las claves sin espacios. Portada nueva, en blanco, y una página
+«Qué hay de nuevo en esta edición». Las capturas nuevas de Despacho las saca
+`capturas.js` (d03b, d04c a d04f, d12b): la cuenta en dos aparatos, Escribir
+al de la puerta, «← Grupo» y «Mapa en vivo» con la cuenta, la bandeja y las
+versiones del trazador. **Faltan capturas** de la APK (sonidos en Perfil, la
+notificación de Despacho): las secciones del chofer van sin captura.
+
 **Al día el 3/12:** `manual.tex` y `manual.pdf` dicen el nombre nuevo de la
 app en los caminos de Ajustes, que la ubicación y las notificaciones se piden
 al entrar, el aviso de la batería con «Ir a ajustes», y un recuadro nuevo:
