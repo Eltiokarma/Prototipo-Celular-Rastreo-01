@@ -30,8 +30,8 @@ import { crearVigia } from '../ausencia.js';
 import { crearVigiaDeEnvio, mezclarCola, filtrarEntregadas } from '../envio.js';
 import { crearPedidor } from '../pedido.js';
 import { notificarBrecha, notificarSinSenal, notificarGrabacionPedida, notificarSinRol, limpiarNotificacion, vigilarSilencio, notificarDespacho } from '../notificacion.js';
-import { AppState, Vibration } from 'react-native';
-import { sonar } from '../sonidos.js';
+import { AppState } from 'react-native';
+import { avisar } from '../sonidos.js';
 import { alertaDesdeRespuesta } from '../hud.js';
 import { crearGrabador } from '../grabador.js';
 import { cabeceraDeApp, actualizacionDe } from '../version.js';
@@ -137,10 +137,9 @@ let vigia = null;
 // la única manera de enterarse (pruebas en teléfono, 3/12). En 0 —recién
 // arrancado— el servidor sólo dice dónde está el último, sin avisar nada.
 let vistoHasta = 0;
-// La vibración del aviso de Despacho: dos golpes cortos
-export const VIBRA_DESPACHO = [0, 250, 150, 250];
 
-// Los sonidos (`sonidos.js`). El del rojo suena al ENTRAR en rojo: se guarda
+// Los avisos (`sonidos.js`): suenan, vibran o callan según lo que el chofer
+// eligió en Perfil. El del rojo suena al ENTRAR en rojo: se guarda
 // el último ('apura', 'afloja' o null) y suena cuando cambia a uno de los
 // dos, todas las veces que pase. El de la señal, una vez por corte: cuando
 // lleva SIN_SENAL_SONIDO_MS sin que salga un envío, y de nuevo recién
@@ -799,9 +798,9 @@ async function subirAhora(nuevas) {
         // pedido de grabación de abajo) son de ESTA corrida
         if (!mia()) return;
         if (sigue === 'ruta') notificarBrecha(cuerpo.brecha).catch(() => {});
-        // El rojo, con sonido: al entrar, cada vez
+        // El rojo, con sonido o zumbido: al entrar, cada vez
         const alerta = sigue === 'ruta' ? alertaDesdeRespuesta(cuerpo.brecha) : null;
-        if (alerta && alerta !== ultimaAlerta) sonar(alerta).catch(() => {});
+        if (alerta && alerta !== ultimaAlerta) avisar(alerta).catch(() => {});
         ultimaAlerta = alerta;
       }
       // Despacho pidió una grabación (4.5). Mejor esfuerzo, como todo lo que
@@ -814,13 +813,11 @@ async function subirAhora(nuevas) {
       if (despacho && Number.isInteger(despacho.hasta) && despacho.hasta >= vistoHasta) {
         const nuevos = Array.isArray(despacho.nuevos) ? despacho.nuevos : [];
         if (vistoHasta > 0 && nuevos.length) {
-          // El tono suena si el chofer no lo apagó; la vibración, siempre
-          // (con los sonidos apagados es el único aviso). La vibra la app y
-          // no el canal de la notificación: en el Poco y el Redmi el canal
-          // no vibraba (sexta ronda, paso 4.9, 10/12). El servicio del GPS
-          // corre en primer plano, así que Android no la descarta.
-          sonar('despacho').catch(() => {});
-          try { Vibration.vibrate(VIBRA_DESPACHO); } catch {}
+          // Tono y vibración, sólo vibración o nada, según el modo. Vibra la
+          // app y no el canal de la notificación: en el Poco y el Redmi el
+          // canal no vibraba (sexta ronda, paso 4.9, 10/12). El servicio del
+          // GPS corre en primer plano, así que Android no la descarta.
+          avisar('despacho').catch(() => {});
           if (AppState.currentState !== 'active') notificarDespacho(nuevos).catch(() => {});
         }
         vistoHasta = despacho.hasta;
@@ -896,11 +893,11 @@ async function subirAhora(nuevas) {
       const sigue = await SecureStore.getItemAsync(LLAVE_PRESENCIA).catch(() => null);
       if (!mia()) return;
       if (sigue === 'ruta') notificarSinSenal(diagnostico.ultimoEnvio).catch(() => {});
-      // Y suena, una vez por corte (ver SIN_SENAL_SONIDO_MS)
+      // Y avisa, una vez por corte (ver SIN_SENAL_SONIDO_MS)
       if (sigue === 'ruta' && !sinSenalSonado && diagnostico.ultimoEnvio &&
           Date.now() - diagnostico.ultimoEnvio >= SIN_SENAL_SONIDO_MS) {
         sinSenalSonado = true;
-        sonar('sinsenal').catch(() => {});
+        avisar('sinsenal').catch(() => {});
       }
     } catch {}
   } finally {

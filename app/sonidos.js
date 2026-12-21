@@ -11,8 +11,16 @@
 // suena CADA vez que se entra, aunque sea varias veces por minuto (lo pidió
 // el probador, 9/12): no hay tope.
 //
-// Vienen PRENDIDOS; el chofer los apaga en Perfil. La elección se guarda en
-// el teléfono y la lee la tarea de fondo, que corre en el mismo JavaScript.
+// El chofer elige en Perfil cómo le avisan (21/12):
+//
+//   sonido    el tono de cada uno; el de Despacho, además, vibra. De fábrica
+//   zumbido   ningún tono: cada aviso vibra con su patrón
+//   apagado   ni tono ni vibración: queda lo que se ve en la pantalla y en
+//             las notificaciones
+//
+// La vibración del SOS no pasa por acá: vibra SIEMPRE, por seguridad.
+// El modo se guarda en el teléfono y lo lee la tarea de fondo, que corre en
+// el mismo JavaScript.
 //
 // Se tocan con expo-audio, que ya está en la APK por las notas de voz: no
 // hace falta compilar. El módulo nativo no pausa lo que empieza a sonar con
@@ -23,10 +31,15 @@
 //
 // Mejor esfuerzo, como las notificaciones: si algo falla, el GPS ni se entera.
 
+import { Vibration } from 'react-native';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import * as SecureStore from 'expo-secure-store';
 
+export const LLAVE_MODO = 'avisos_modo';
+// La de antes: '1' prendidos, '0' apagados
 export const LLAVE_SONIDOS = 'sonidos';
+
+export const MODOS_AVISO = ['sonido', 'zumbido', 'apagado'];
 
 const FUENTES = {
   apura: require('./assets/sonidos/apura.wav'),
@@ -36,25 +49,79 @@ const FUENTES = {
 };
 export const SONIDOS = Object.keys(FUENTES);
 
-let activos = null;   // null: todavía no se leyó del disco
-export async function sonidosActivos() {
-  if (activos === null) {
-    const v = await SecureStore.getItemAsync(LLAVE_SONIDOS).catch(() => null);
-    activos = v !== '0';
-  }
-  return activos;
+// Los zumbidos: espera, vibra, espera, vibra… en milisegundos. Se distinguen
+// contando y por el largo, sin mirar: tres cortos, uno largo, dos, tres
+// largos. Apura y sin señal copian a su tono (tres pitidos cortos, tres
+// zumbidos graves). El de Despacho es el que ya conocen (H46).
+export const ZUMBIDOS = {
+  apura: [0, 150, 120, 150, 120, 150],
+  afloja: [0, 900],
+  despacho: [0, 250, 150, 250],
+  sinsenal: [0, 600, 300, 600, 300, 600],
+};
+
+// Con lo guardado en el teléfono. El que los tenía APAGADOS llega a zumbido:
+// es lo que se pidió para «sin sonido», y con apagado perdería la vibración
+// de Despacho, que hoy le llega.
+export function modoGuardado(modo, sonidosDeAntes) {
+  if (MODOS_AVISO.includes(modo)) return modo;
+  return sonidosDeAntes === '0' ? 'zumbido' : 'sonido';
 }
-export async function fijarSonidos(si) {
-  activos = !!si;
-  await SecureStore.setItemAsync(LLAVE_SONIDOS, si ? '1' : '0').catch(() => {});
+
+let elegido = null;   // null: todavía no se leyó del disco
+export async function modoAvisos() {
+  if (elegido === null) {
+    const [modo, antes] = await Promise.all([LLAVE_MODO, LLAVE_SONIDOS]
+      .map(k => SecureStore.getItemAsync(k).catch(() => null)));
+    // Mientras se leía el disco lo pudo elegir en Perfil: manda eso
+    if (elegido === null) elegido = modoGuardado(modo, antes);
+  }
+  return elegido;
+}
+export async function fijarModoAvisos(modo) {
+  if (!MODOS_AVISO.includes(modo)) return;
+  elegido = modo;
+  await SecureStore.setItemAsync(LLAVE_MODO, modo).catch(() => {});
+  // También la de antes: si se vuelve atrás una actualización
+  // (publicar-arreglo.bat, opción 4), el que eligió sin sonido sigue así
+  await SecureStore.setItemAsync(LLAVE_SONIDOS, modo === 'sonido' ? '1' : '0').catch(() => {});
+}
+
+// Lo que le falta a un patrón que empezó hace `ms`
+export function restoDelZumbido(patron, ms) {
+  const resto = [...patron];
+  let i = 0;
+  while (i < resto.length && ms >= resto[i]) { ms -= resto[i]; resto[i] = 0; i++; }
+  if (i === resto.length) return [];
+  resto[i] -= ms;
+  return resto;
+}
+
+// Android corta la vibración en curso cuando llega otra. Una misma respuesta
+// del servidor puede traer el rojo Y un mensaje de Despacho: sin esto, el
+// segundo zumbido se comía al primero. Se arma un solo patrón con lo que
+// falta, una pausa y el nuevo; sin timers, que con la pantalla apagada no
+// corren.
+const PAUSA_ENTRE_ZUMBIDOS_MS = 700;
+let enCurso = { patron: [], desde: 0 };
+function zumbar(patron, { reemplaza = false } = {}) {
+  const ahora = Date.now();
+  const resto = reemplaza ? [] : restoDelZumbido(enCurso.patron, ahora - enCurso.desde);
+  const todo = resto.length
+    ? [...resto, PAUSA_ENTRE_ZUMBIDOS_MS + patron[0], ...patron.slice(1)] : patron;
+  enCurso = { patron: todo, desde: ahora };
+  try { Vibration.vibrate(todo); } catch {}
+}
+
+// Las otras vibraciones de la app (la puerta, el tráfico, deslizar, la nota
+// de voz): como siempre, salvo en apagado. El SOS no usa esto.
+export async function vibrarSiSePuede(patron) {
+  if (await modoAvisos() === 'apagado') return;
+  try { Vibration.vibrate(patron); } catch {}
 }
 
 const reproductores = {};
-// `probar`: el botón de Perfil, que suena aunque estén apagados (es para
-// saber cómo suena cada uno antes de decidir)
-export async function sonar(cual, { probar = false } = {}) {
-  if (!FUENTES[cual]) return;
-  if (!probar && !(await sonidosActivos())) return;
+async function tocar(cual) {
   try {
     // En cada sonido y no una vez: la nota de voz cambia el modo al grabar
     await setAudioModeAsync({
@@ -66,4 +133,14 @@ export async function sonar(cual, { probar = false } = {}) {
     await r.seekTo(0);
     r.play();
   } catch {}
+}
+
+// Un aviso, como lo eligió el chofer. `probar`: los botones de Perfil, donde
+// el último que se toca corta al anterior en vez de hacer fila.
+export async function avisar(cual, { probar = false } = {}) {
+  if (!FUENTES[cual]) return;
+  const modo = await modoAvisos();
+  if (modo === 'apagado') return;
+  if (modo === 'zumbido' || cual === 'despacho') zumbar(ZUMBIDOS[cual], { reemplaza: probar });
+  if (modo === 'sonido') await tocar(cual);
 }
