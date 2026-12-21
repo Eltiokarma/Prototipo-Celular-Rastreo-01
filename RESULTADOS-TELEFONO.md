@@ -501,6 +501,38 @@ se quedaba en 2 s hasta que el chofer desbloqueaba la pantalla.
 
 ---
 
+## 21/12: la APK 0.3.5 (H38 y H48)
+
+Con cable, en el mismo teléfono de `ubicacion8.txt`: el archivo nuevo trae
+también los pedidos del 10/12. Despacho muestra la versión 0.3.5.
+
+| Qué se probó | Resultado | Lo que se vio |
+|---|---|---|
+| El reloj en la notificación fija del GPS (H48) | OK | Sale el reloj, no el cuadrado blanco. |
+| El reloj en la notificación de Despacho (H48) | OK | A las 18:03, con el teléfono bloqueado, sale el reloj del logo. |
+| Quitar las notificaciones en ruta y abrir la app de nuevo | OK | Vuelve directo en ruta, sin pasar por la puerta. |
+| El GPS a 10 s después del relanzamiento, con el parche nativo (H38) | OK | `ubicacion9.txt`: ver abajo. |
+
+**`ubicacion9.txt` (H38).** Lo que la app le pidió a Android:
+
+| Hora | Qué pasó |
+|---|---|
+| 18:29:28,4 | Se corta el pedido del GPS: Android cierra la app al quitarle las notificaciones. |
+| 18:29:33,1 | La app vuelve y el primer pedido **ya es cada 10 s**. |
+| 18:29:35,3 | Cada 3 s, con la pantalla prendida (con un paso de 2 s por los 10 s a las 18:29:36,5). |
+| 18:30:22,7 | Cada 10 s: la pantalla se apagó. |
+| 18:34:59,9 | La pantalla se apaga por última vez antes de tomar el archivo. |
+| 18:35:58 a 18:38:38 | 17 lecturas entregadas, una cada 10 s, sin saltos. |
+
+En todo el 21/12 no hay ningún pedido de 2 s. El 10/12, con la APK anterior,
+sí lo hubo justo después del relanzamiento, hasta que lo corrigió el
+JavaScript. Al tomar el archivo, el GPS estaba en `mFixInterval=10000`.
+
+El archivo no se guarda en el repositorio, porque trae la ubicación exacta
+del teléfono.
+
+---
+
 ## Hallazgos (pendientes de analizar)
 
 | # | Qué | Tipo | Dónde se vio |
@@ -536,7 +568,7 @@ se quedaba en 2 s hasta que el chofer desbloqueaba la pantalla.
 | H35 | En el Redmi, Despacho lo mostró SIN SEÑAL un rato a las 08:41. El logcat: después de que Android relanzó la app (al quitar las notificaciones), el GPS andaba **sin la notificación fija** (bloque 36); el probador tocó Inicio a las 08:40:42 y Android cortó las posiciones 60 s, hasta que volvió a la app a las 08:41:40. Al volver, la app arrancó la notificación fija y el GPS siguió en segundo plano sin cortes hasta las 08:50. Es lo que el aviso «Toca el botón de inicio de Android y vuelve a abrir la app» resuelve. Coincidió con la desinstalación del Poco, pero no tiene que ver. **Causa y arreglo en la APK 0.3.4** (bloque 42): la tarea restaurada al relanzar corría sin la notificación fija porque expo-location creía que la app estaba atrás; ahora le pregunta a Android, y la app pide la notificación aunque la tarea ya corra. **Comprobado con adb el 2/12 en la APK 0.3.4:** a las 08:11:06 Android mata la app al quitarle las notificaciones y a las 08:11:16, con la app relanzada adelante, arranca el servicio con la notificación fija («Background started FGS: Allowed … LocationTaskService … uidState: TOP»), sin esperar a que la app pase por atrás. Con Inicio, Despacho lo siguió viendo en vivo. | Falla, **arreglada y comprobada** | APK 0.3.3, 27/11 |
 | H36 | Al desinstalar la app del Poco con el chofer en ruta, Despacho siguió mostrando su combi SIN SEÑAL hasta que la app nueva entró. Es a propósito: el servidor no distingue un teléfono desinstalado de una combi en una zona sin señal, y esa combi no se le puede perder a Despacho. Se retira al salir de ruta, cerrar sesión o entrar de nuevo. | Observación (así está diseñado) | APK 0.3.3, 27/11 |
 | H37 | Si alguien de Despacho borra el recorrido entero y lo **guarda**, no hay forma de recuperarlo desde el panel: guardar reemplaza los puntos y no queda copia del anterior. Sólo vuelve con un respaldo de la base entera, que también deshace todo lo demás desde esa hora. Antes de guardar, «Deshacer» sí lo recupera (comprobado el 2/12), y guardar un recorrido vacío pide confirmar. **Hecho el 2/12** (bloque 46): el servidor guarda las 20 últimas versiones de cada recorrido y el editor de Despacho tiene «Versiones anteriores», que carga una sin guardarla. **Comprobado en Despacho el 3/12**: guardar, ver las dos versiones y cargar la de antes. | Falta, **arreglada y comprobada** | Pregunta del probador, 2/12 |
-| H38 | Después de que Android relanza la app (al quitar las notificaciones), el GPS lee **una vez cada 2 s** con la pantalla apagada, no cada 10 s: 4959 lecturas entre las 08:11 y las 10:56 del 2/12. No se pierde nada (cero fallidas) y la batería bajó poco (3 % en 2 h 29 min), pero gasta más de lo que debería. **Causa (dumpsys location, 2/12):** expo-location restaura la tarea con 2 s (pierde el intervalo guardado), y la app la corregía recién después de pedir los permisos; con el diálogo de las notificaciones abierto y la app atrás, ese pedido no volvía. Arreglado en JavaScript (bloque 45): falta publicarlo y probarlo. El arreglo nativo, para la próxima APK. **Lo de JavaScript, comprobado el 10/12** con `ubicacion8.txt`: vuelve a 10 s dos segundos después del relanzamiento. El parche nativo entra en la APK 0.3.5 (bloque 54, 11/12): falta comprobarlo con `dumpsys location`. | Falla, **arreglada en JS y comprobada**; lo nativo, en la 0.3.5 | Turno largo, 2/12 |
+| H38 | Después de que Android relanza la app (al quitar las notificaciones), el GPS lee **una vez cada 2 s** con la pantalla apagada, no cada 10 s: 4959 lecturas entre las 08:11 y las 10:56 del 2/12. No se pierde nada (cero fallidas) y la batería bajó poco (3 % en 2 h 29 min), pero gasta más de lo que debería. **Causa (dumpsys location, 2/12):** expo-location restaura la tarea con 2 s (pierde el intervalo guardado), y la app la corregía recién después de pedir los permisos; con el diálogo de las notificaciones abierto y la app atrás, ese pedido no volvía. Arreglado en JavaScript (bloque 45): falta publicarlo y probarlo. El arreglo nativo, para la próxima APK. **Lo de JavaScript, comprobado el 10/12** con `ubicacion8.txt`: vuelve a 10 s dos segundos después del relanzamiento. El parche nativo entra en la APK 0.3.5 (bloque 54, 11/12). **Comprobado el 21/12** con `ubicacion9.txt`: después del relanzamiento, el primer pedido ya es cada 10 s, sin pasar por 2 s. | Falla, **arreglada y comprobada** | Turno largo, 2/12 |
 | H39 | El **limpiador de Xiaomi** (la escoba de recientes) cierra la app en ruta («OneKeyClean», 15:38:29 del 2/12) y el GPS se apaga con ella. Al abrirla de nuevo se recupera sola: a las 15:38:36, 7 s después, ya llegaban posiciones; la tarea se corrigió a 3 s y, con la pantalla apagada, a 10 s. Si el chofer no la abre, el GPS queda apagado: es de Android y no se evita desde la app. **Para el manual:** no usar el limpiador mientras se está en ruta. | Observación (comprobada) | Prueba del probador, 2/12 |
 | H40 | En la tarde del 2/12, durante un despliegue del servidor (un merge), los dos teléfonos en ruta con la pantalla apagada desaparecieron de Despacho y recién volvieron al desbloquearlos. Un servidor de prueba reiniciado en medio siguió recibiendo las posiciones de un chofer sin socket, así que no es del servidor. Se repitió a propósito con el merge de las 18:50 del 2/12 (#94), con los dos teléfonos en ruta y la pantalla apagada: **no hubo corte**. Queda como un caso aislado; si vuelve a pasar, `adb logcat` antes de desbloquear. | Observación, no se repite | Pruebas del 2/12 |
 | H41 | La **web del chofer** (`Prototipo.html`) no tiene chat en la puerta: el chat vive en el carrusel de la ruta. Un chofer que entra por la web y no sale a ruta no lee lo que Despacho le escribe hasta salir. La APK sí lo tiene (el chat está siempre en el carrusel). | Observación, para decidir | Visto al arreglar H5, 3/12 |
@@ -546,7 +578,7 @@ se quedaba en 2 s hasta que el chofer desbloqueaba la pantalla.
 | H45 | Tocar la notificación de Despacho **abre la app, pero no el chat**; si la app ya estaba abierta, no pasa nada. **Arreglado el 10/12** (bloque 53): abre el chat donde escribió Despacho (PERSONAL, COMBI o RUTA), también si el toque levanta la app. Es JavaScript. **Comprobado el 11/12**. | Falla, **arreglada y comprobada** | Sexta ronda, paso 4.3 |
 | H46 | Con los sonidos apagados, el aviso de Despacho **no vibra** en ninguno de los dos teléfonos: solo se prende la pantalla. El canal de la notificación pedía vibrar y Android no lo hizo. **Arreglado el 10/12** (bloque 53): vibra la app, desde el servicio del GPS, y el canal ya no vibra. Es JavaScript. **Comprobado el 11/12**: vibra dos veces con los sonidos apagados. | Falla, **arreglada y comprobada** | Sexta ronda, paso 4.9 |
 | H47 | En la puerta, la cabecera dice **«○ SIN SEÑAL»** a los 10 s, porque ahí no llegan brechas: parece que el sistema está caído. **Arreglado el 10/12** (bloque 53): en la puerta dice «○ GPS APAGADO», en gris, y «○ SIN CONEXIÓN» si no hay servidor. Es JavaScript. **Comprobado el 11/12**. | Pedido, **hecho y comprobado** | Sexta ronda, observaciones |
-| H48 | El ícono chico de las notificaciones es **un cuadrado blanco en un círculo**: la app no declara ícono de notificación y Android pinta de blanco el ícono entero. Tiene que salir el logo. **Preparado el 10/12**, y el 11/12 entra en la APK 0.3.5 (bloque 54): el reloj del logo, blanco, en la notificación de Despacho y también en la fija del GPS, que tenía el mismo cuadrado. Falta verlo con la APK instalada. | Pedido, **hecho en la APK 0.3.5** | Sexta ronda, observaciones |
+| H48 | El ícono chico de las notificaciones es **un cuadrado blanco en un círculo**: la app no declara ícono de notificación y Android pinta de blanco el ícono entero. Tiene que salir el logo. **Preparado el 10/12**, y el 11/12 entra en la APK 0.3.5 (bloque 54): el reloj del logo, blanco, en la notificación de Despacho y también en la fija del GPS, que tenía el mismo cuadrado. **Comprobado el 21/12** en las dos, con la APK instalada. | Pedido, **hecho y comprobado** | Sexta ronda, observaciones |
 | H28 | El mismo chofer con **dos sesiones abiertas** (H15) también hace que cerrar sesión no baje su combi: el servidor no la toca mientras quede otra sesión, por si el otro teléfono es el que maneja. En la ronda 3 eso hizo fallar el 3.3 y el 3.4. | Observación | Ronda 3, pasos 3.3 y 3.4 |
 | H19 | Cuando la sesión se cierra desde otro teléfono, el aviso del ingreso no es «Tu sesión ya no vale: entra de nuevo». Sale **«Sesión inválida o expirada»** con la app cerrada y **«Sesión cerrada»** con la app en ruta. Son los textos que manda el servidor; el de la app solo sale por otro camino. Funciona, pero el chofer lee tres textos distintos para lo mismo. | Observación | Ronda 2, pasos 5.8 y 5.12 |
 | H20 | En el paso 3.3 de la segunda ronda, lo mismo falló una vez y anduvo la siguiente: el arreglo de H11 y H12, sea cual sea, tiene que cubrir un caso que **no pasa siempre**. | Observación | Ronda 2, paso 3.3 |
@@ -648,12 +680,14 @@ Bloque 36 de CAMBIOS-PARA-REVISAR.md. Es JavaScript de la app: llega con
 - **H38:** después de un relanzamiento el GPS leía cada 2 s con la pantalla
   apagada. Causa vista con `dumpsys location`; arreglado en JavaScript
   (bloque 45) y comprobado el 10/12 con `ubicacion8.txt`. El parche
-  nativo entra en la APK 0.3.5 (bloque 54): falta comprobarlo.
+  nativo entró en la APK 0.3.5 (bloque 54) y se comprobó el 21/12 con
+  `ubicacion9.txt`. Cerrado.
 - **H45, H46 y H47** (el toque de la notificación, la vibración y el
   letrero de la puerta): arreglados en JavaScript el 10/12 (bloque 53)
   y comprobados el 11/12. Cerrados.
-- **H48** (el ícono de las notificaciones): entra en la APK 0.3.5
-  (bloque 54), en la de Despacho y en la fija del GPS. Falta verlo.
+- **H48** (el ícono de las notificaciones): entró en la APK 0.3.5
+  (bloque 54), en la de Despacho y en la fija del GPS. Comprobado el
+  21/12. Cerrado.
 - **H29:** con VER, el campo ahora sigue siendo de contraseña y lo escrito se
   muestra en una línea aparte (en la rama, sin publicar).
 - **H32** (el aviso de «otro dispositivo»): no se repite (2/12), cerrado.
