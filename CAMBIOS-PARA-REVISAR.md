@@ -1604,6 +1604,31 @@ las del chat privado, `puerta-web`, `sos-sin-red`, `correccion-horas`,
 
 ---
 
+## 57. La batería lleva a la ficha de la app, y la ayuda no tapa sus botones (22/12)
+
+**Qué.** Los dos errores que salieron al probar la 0.3.6 en el teléfono.
+
+- **«Ir a ajustes» de la batería abre la ficha de Micros Tempo**
+  (Información de la app ▸ Batería ▸ Sin restricciones). Abría la lista de
+  todas las apps y había que buscarla. Si se vuelve y Android dice que sigue
+  limitada, la hoja ofrece además la lista.
+- **La burbuja de ayuda queda siempre entre las barras de Android.** Con algo
+  alto como el reloj no entraba debajo, y «Siguiente» y «Salir» quedaban bajo
+  los botones del sistema. Ahora se mide y, si no entra, se monta un poco
+  sobre lo señalado. Con letra grande se corre el texto, no los botones.
+
+Es JavaScript: llega con «publicar arreglo» a la 0.3.6.
+
+**Archivos.** `app/App.js`, `app/ayuda.js`, `app/hojas.js`,
+`pruebas/faltas.js` y `pruebas/nativas.js`.
+
+**Pruebas.** `faltas` recorre tamaños de pantalla, barras y largos de texto;
+además, la ayuda completa en un navegador a 360 × 640, 360 × 760 y 393 × 851
+con una barra de botones de 48. **Falta:** el teléfono, y ver cómo se llama
+«Batería» en la ficha de cada marca.
+
+---
+
 ## 56. La app del chofer, rediseñada: el reloj marcador, la ayuda y Perfil (22/12)
 
 **Qué.** El boceto aprobado (`auditoria-ui/boceto-chofer.html`), en la app.

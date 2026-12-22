@@ -7,7 +7,7 @@
 // ella. Con un Modal las coordenadas dependen de cómo cuente cada Android la
 // barra de estado.
 import React from 'react';
-import { View, Text, Pressable, Animated, Easing, StyleSheet, BackHandler } from 'react-native';
+import { View, Text, Pressable, ScrollView, Animated, Easing, StyleSheet, BackHandler } from 'react-native';
 
 // Dónde está cada cosa: `marca('sos')` va en el `ref` de lo que se señala
 // (una View, con collapsable={false})
@@ -20,10 +20,24 @@ export function usarMarcas() {
   return { marca, nodos };
 }
 
+// Dónde va la burbuja, sin meterse nunca debajo de las barras de Android: con
+// un elemento alto (el reloj) no entra ni arriba ni abajo, y «Siguiente»
+// quedaba tapado por los botones del sistema. Ahí se monta sobre lo señalado:
+// importa más poder tocarla. Sin `mide` (el primer dibujo) se estima.
+export function dondeVa({ y, h, alto, mide, arriba, abajo }) {
+  const AIRE = 16, tope = arriba + 8, fondo = alto - abajo - 12;
+  const maximo = Math.max(120, fondo - tope), mio = Math.min(mide || 0, maximo);
+  const vaAbajo = alto - (y + h) >= y;
+  const ideal = vaAbajo ? y + h + AIRE : y - AIRE - mio;
+  const top = Math.max(tope, Math.min(ideal, fondo - mio));
+  return { top, maximo, vaAbajo, montada: Math.abs(top - ideal) > 1 };
+}
+
 // `pasos`: [id, título, texto]. `raiz`: el ref de la pantalla. `scroll`: el
 // ref de su ScrollView y `contenido`, el de lo que va adentro (si tiene),
 // para traer a la vista lo que se señala.
-export function Ayuda({ C, pasos, nodos, raiz, scroll, contenido, quieto, onCerrar }) {
+export function Ayuda({ C, pasos, nodos, raiz, scroll, contenido, quieto, margenes = {}, onCerrar }) {
+  const [mide, setMide] = React.useState(0);
   const [n, setN] = React.useState(0);
   const [caja, setCaja] = React.useState(null);   // { x, y, w, h, alto, ancho }
   const nace = React.useRef(new Animated.Value(quieto ? 1 : 0)).current;
@@ -62,8 +76,7 @@ export function Ayuda({ C, pasos, nodos, raiz, scroll, contenido, quieto, onCerr
   // Lo que se señala, con aire y sin salirse
   const x = Math.max(4, caja.x - 6), y = Math.max(4, caja.y - 6);
   const w = Math.min(caja.ancho - x - 4, caja.w + 12), h = Math.min(caja.alto - y - 4, caja.h + 12);
-  // La burbuja va del lado donde hay más lugar
-  const abajo = caja.alto - (y + h) >= y;
+  const { top, maximo, vaAbajo: abajo, montada } = dondeVa({ y, h, alto: caja.alto, mide, arriba: margenes.top || 0, abajo: margenes.bottom || 0 });
   const punta = Math.max(18, Math.min(caja.ancho - 66, x + w / 2 - 16 - 9));
   const oscuro = (estilo) => <View style={[{ position: 'absolute', backgroundColor: C.velo + 'C4' }, estilo]} />;
   return (
@@ -74,18 +87,21 @@ export function Ayuda({ C, pasos, nodos, raiz, scroll, contenido, quieto, onCerr
       {oscuro({ left: 0, width: x, top: y, height: h })}
       {oscuro({ left: x + w, right: 0, top: y, height: h })}
       <View style={{ position: 'absolute', left: x, top: y, width: w, height: h, borderRadius: 8, borderWidth: 3, borderColor: C.burbujaAyuda }} />
-      <Animated.View accessibilityLiveRegion="polite" style={[{
-        position: 'absolute', left: 16, right: 16, backgroundColor: C.burbujaAyuda, borderRadius: 20, padding: 16,
-        opacity: nace, transform: [
+      <Animated.View accessibilityLiveRegion="polite" onLayout={e => setMide(e.nativeEvent.layout.height)} style={{
+        position: 'absolute', left: 16, right: 16, top, maxHeight: maximo, backgroundColor: C.burbujaAyuda, borderRadius: 20, padding: 16,
+        opacity: mide ? nace : 0, transform: [
           { translateX: nace.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) },
           { translateY: nace.interpolate({ inputRange: [0, 1], outputRange: [abajo ? -60 : -120, 0] }) },
           { scale: nace.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) },
         ],
-      }, abajo ? { top: y + h + 16 } : { bottom: caja.alto - y + 16 }]}>
-        <View style={[{ position: 'absolute', left: punta, width: 18, height: 18, borderRadius: 3, backgroundColor: C.burbujaAyuda, transform: [{ rotate: '45deg' }] },
-          abajo ? { top: -7 } : { bottom: -7 }]} />
+      }}>
+        {!montada && <View style={[{ position: 'absolute', left: punta, width: 18, height: 18, borderRadius: 3, backgroundColor: C.burbujaAyuda, transform: [{ rotate: '45deg' }] },
+          abajo ? { top: -7 } : { bottom: -7 }]} />}
         <Text style={{ color: C.tintaAyuda, fontSize: 18, fontWeight: '700' }}>{paso[1]}</Text>
-        <Text style={{ color: C.tintaAyuda, fontSize: 16, lineHeight: 22, marginTop: 4, marginBottom: 12 }}>{paso[2]}</Text>
+        {/* Con la letra grande de Android se corre el texto; los botones, no */}
+        <ScrollView style={{ flexGrow: 0, flexShrink: 1, marginTop: 4, marginBottom: 12 }}>
+          <Text style={{ color: C.tintaAyuda, fontSize: 16, lineHeight: 22 }}>{paso[2]}</Text>
+        </ScrollView>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={{ flex: 1, color: C.tintaAyuda, fontSize: 14 }}>{n + 1} de {vivos.length}</Text>
           {n + 1 < vivos.length && (

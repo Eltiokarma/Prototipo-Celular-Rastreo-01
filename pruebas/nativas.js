@@ -246,7 +246,8 @@ console.log('\nLOS PERMISOS, AL ENTRAR (pruebas en teléfono, 27/11)');
   ok('al cobrador no se le pide la ubicación (no la manda)', /const chofer = sesion\.role !== 'collector';/.test(efecto));
   ok('con la batería optimizada, un aviso que lleva al ajuste',
      /Battery\.isBatteryOptimizationEnabledAsync\(\)/.test(efecto) && /setHojaTelefono\('bateria'\)/.test(efecto)
-     && /onIr=\{\(\) => \{ setHojaTelefono\(null\); abrirOptimizacionDeBateria\(\); \}\}/.test(app));
+     && /onIr=\{\(\) => \{ setHojaTelefono\(null\); setBateriaIntentada\(true\); abrirBateriaDeLaApp\(\); \}\}/.test(app)
+     && /function abrirBateriaDeLaApp\(\) \{\s*Linking\.openSettings\(\)/.test(app));
   // Google Play: qué se usa, cuándo y para qué, ANTES de que Android pregunte
   ok('la divulgación va antes de pedir la ubicación, y decir que no corta el pedido',
      /if \(divulgar && !\(await divulgar\(\)\)\) return \{ ok: false[^\n]*\n  const frente = await Location\.requestForegroundPermissionsAsync/.test(servicio)
