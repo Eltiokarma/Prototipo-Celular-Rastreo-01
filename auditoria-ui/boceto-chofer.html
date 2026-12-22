@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Boceto de la app del chofer</title>
+<meta name="claude:search" content="Boceto interactivo de la app del chofer de Micros Tempo. Se desliza para marcar tarjeta en un reloj de pared y salir a ruta, se abre el perfil, la ayuda con burbujas y los avisos de GPS y batería. Prototipo de celular claro con verde muy oscuro y salvia, y modo noche.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--mesa:#D9DCD2;--mesaT:#17211D;--fondo:#F4F5F0;--panel:#fff;--salvia:#E1E9D9;--tinta:#17211D;--tenue:#526058;--linea:#DADFD5;--borde:#74827A;--fuerte:#1D2A24;--sobre:#fff;--verde:#0B6B33;--ambar:#6B4A00;--ambarF:#FFF1CF;--rojo:#C2001D;--rojoF:#FFE4E6;--sobreRojo:#fff;--papel:#FFFDF4;--rojoL:#C2001D}
+:root.noche{color-scheme:dark;--fondo:#05080C;--panel:#0E141B;--salvia:#1B1B16;--tinta:#D8CFC2;--tenue:#A39483;--linea:#25303A;--borde:#7A6C5B;--fuerte:#D89B3C;--sobre:#05080C;--verde:#5FA373;--ambar:#D2A03F;--ambarF:#241C0C;--rojo:#D9737C;--rojoF:#2C1216;--sobreRojo:#05080C;--papel:#CFC4AE;--rojoL:#B34A54}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--mesa);color:var(--mesaT);font:16px/1.45 system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;min-height:44px}
+:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+h1,h2,h3,p{margin:0}svg{display:block}[hidden]{display:none!important}
+.lienzo{display:grid;justify-content:center;grid-template-columns:minmax(0,400px)}
+.app{position:relative;height:max(660px,calc(100svh - 76px));max-height:860px;background:var(--fondo);color:var(--tinta);overflow:hidden;display:flex;flex-direction:column}
+.cab{display:flex;align-items:center;gap:8px;padding:14px 20px 6px}.cab .sp{flex:1}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--fuerte);color:var(--sobre);display:grid;place-items:center}
+.red{width:44px;height:44px;border-radius:50%;background:var(--panel);border:1px solid var(--linea);display:grid;place-items:center;font-weight:700}
+.red.k{background:var(--fuerte);color:var(--sobre);border:0}
+.cuerpo{flex:1;overflow-y:auto;padding:6px 20px 12px;display:flex;flex-direction:column;gap:12px}
+.hola{font-size:18px;color:var(--tenue)}.nombre{font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+.tarj{background:var(--panel);border:1px solid var(--linea);border-radius:18px;padding:14px 16px}
+.marcar{background:var(--salvia);border-radius:22px;display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:center;padding:14px 16px 0 12px;overflow:hidden;min-height:206px}
+.marcar svg{width:132px;height:192px}.marcar h2{font-size:22px;line-height:1.15}.marcar p{color:var(--tenue);font-size:14px;margin-top:6px}
+.marcar .hora{font-size:16px;color:var(--tinta);font-weight:700}
+#tarjeta{transition:none}.mueve #tarjeta{transition:transform .32s cubic-bezier(.4,0,.2,1)}
+#sello{opacity:0}.sellado #sello{opacity:1}
+.golpe #caja{animation:golpe .2s linear}@keyframes golpe{40%{transform:translateY(3px)}}
+.rot{font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline}.rot span{font-weight:400;color:var(--tenue);font-size:14px}
+.combis{display:flex;gap:10px;overflow-x:auto;flex:none;padding:2px;margin:-2px}
+.combi{flex:1 0 140px;text-align:left;background:var(--panel);border:1px solid var(--borde);border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:8px}
+.combi b{display:block;font-size:18px}.combi small{color:var(--tenue);font-size:14px}.combi i{margin-left:auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--borde);flex:none;display:grid;place-items:center}
+.combi[aria-checked=true]{outline:2px solid var(--fuerte);border-color:var(--fuerte)}.combi[aria-checked=true] i{background:var(--fuerte);border-color:var(--fuerte);color:var(--sobre)}.combi[aria-checked=false] i svg{display:none}
+.falta{flex:none;border-radius:18px;padding:12px 14px;display:flex;gap:12px;align-items:center;width:100%;text-align:left}
+.falta.r{background:var(--rojoF);color:var(--rojo)}.falta.a{background:var(--ambarF);color:var(--ambar)}
+.falta svg{flex:none}.falta b{display:block;line-height:1.2}.falta span{font-size:14px;line-height:1.3;display:block;margin-top:2px}.falta em{margin-left:auto;font-style:normal;font-weight:700;border:1.5px solid;border-radius:12px;padding:9px 12px;white-space:nowrap;flex:none}
+.listo{display:flex;align-items:center;gap:8px;color:var(--verde);font-size:14px;font-weight:600}
+.pie{padding:8px 20px 0;display:grid;gap:10px}
+.desl{position:relative;height:62px;border-radius:20px;border:1px solid var(--borde);background:var(--panel);display:flex;align-items:center;padding-left:92px;font-weight:600;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.desl button{position:absolute;left:5px;top:5px;width:78px;height:50px;border-radius:15px;background:var(--verde);color:var(--sobre);font-weight:800;font-size:18px;touch-action:none}
+.desl.sos{height:56px}.desl.sos button{height:44px;background:var(--rojoL);color:#fff}
+.desl{font-size:15px;white-space:nowrap}.desl svg{flex:none;margin-left:auto;margin-right:12px;color:var(--tenue)}.vuelve button{transition:transform .2s cubic-bezier(0,0,.2,1)}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);padding:6px 20px 10px;margin-top:8px;border-top:1px solid var(--linea)}
+.nav button{display:grid;justify-items:center;gap:2px;font-size:14px;color:var(--tenue);font-weight:600;padding:4px;position:relative}.nav .on{color:var(--tinta)}.nav .on:after{content:"";position:absolute;bottom:-3px;width:34px;height:3px;border-radius:3px;background:var(--fuerte)}
+.nav b{position:absolute;top:0;left:calc(50% + 8px);min-width:19px;height:19px;border-radius:10px;background:var(--fuerte);color:var(--sobre);font-size:13px;line-height:19px;padding:0 5px}
+/* ruta */
+.brecha{flex:1;border-radius:22px;padding:18px;display:flex;flex-direction:column;justify-content:center;background:var(--panel);border:1px solid var(--linea)}
+.brecha .q{font-size:20px;font-weight:800}.num{font-size:112px;line-height:1;font-weight:800;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.brecha .ins{font-size:21px;font-weight:600;line-height:1.25}
+.otra{display:flex;justify-content:space-between;align-items:center}.otra b{font-size:38px;line-height:1;font-variant-numeric:tabular-nums;color:var(--verde)}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bot{border:1px solid var(--borde);border-radius:16px;background:var(--panel);font-weight:700;min-height:50px;width:100%;padding:0 12px}.bot.f{background:var(--fuerte);color:var(--sobre);border:0}.bot.on{background:var(--ambarF);color:var(--ambar);border:2px solid}
+.bot.seg{background:var(--rojoL);color:#fff;border:0}
+.chip{font-size:14px;font-weight:700;color:var(--verde);background:var(--panel);border:1px solid var(--linea);border-radius:20px;padding:6px 12px}.chip.m{color:var(--rojo)}
+/* perfil */
+.sem{background:var(--fuerte);color:var(--sobre);border-radius:22px;padding:16px 18px}.sem .g{font-size:40px;font-weight:700;line-height:1.1;letter-spacing:-.02em}.sem .t{display:flex;gap:4px}.sem .t button{padding:0 12px;border-radius:12px;font-size:14px}.sem .t [aria-pressed=true]{background:var(--sobre);color:var(--fuerte);font-weight:700}
+.sem .tres{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.sem .tres b{display:block;font-size:22px;line-height:1.2}.sem .tres{font-size:14px}
+.barra{height:6px;border-radius:6px;background:color-mix(in srgb,var(--sobre) 28%,transparent);margin-top:8px}.barra i{display:block;height:100%;border-radius:6px;background:var(--sobre)}
+.dias{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.dias button{border-radius:14px;padding:8px 0;font-size:14px;color:var(--tenue);line-height:1.35}.dias b{display:block;font-size:17px;color:var(--tinta)}.dias i{display:block;height:4px;width:4px;border-radius:4px;background:var(--verde);margin:3px auto 0}.dias .no i{background:none}.dias [aria-pressed=true],.dias [aria-pressed=true] b{background:var(--fuerte);color:var(--sobre)}.dias [aria-pressed=true] i{background:var(--sobre)}.dias .no[aria-pressed=true] i{background:none}
+.turno{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:66px}.turno small,.fila small{display:block;color:var(--tenue);font-size:14px}.turno>b{font-size:20px;white-space:nowrap}
+.lista{background:var(--panel);border:1px solid var(--linea);border-radius:18px;flex:none}.fila{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px;min-height:60px}.fila+.fila{border-top:1px solid var(--linea)}.fila .ic{width:38px;height:38px;border-radius:12px;background:var(--salvia);display:grid;place-items:center;flex:none}.fila .v{margin-left:auto;color:var(--tenue);font-size:14px;text-align:right}.fila .ch{color:var(--tenue);flex:none}.fila b{font-weight:600;line-height:1.25;display:block}
+/* capas */
+.velo{position:absolute;inset:0;background:#0A110EB3;z-index:5;animation:ap .2s linear}@keyframes ap{from{opacity:0}}
+.hoja{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--fondo);border-radius:26px 26px 0 0;padding:20px 20px 22px;max-height:88%;overflow:auto;display:grid;gap:14px;animation:sube .32s cubic-bezier(0,0,.2,1)}@keyframes sube{from{transform:translateY(64px);opacity:0}}
+.hoja h2{font-size:24px;line-height:1.15}.hoja p{color:var(--tenue)}.hoja .cz{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.modos{display:grid;gap:8px}.modos button{display:flex;gap:12px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--borde);border-radius:16px;padding:10px 14px}.modos small{display:block;color:var(--tenue);font-size:14px}.modos [aria-checked=true]{outline:2px solid var(--fuerte)}.modos i{margin-left:auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--borde);flex:none}.modos [aria-checked=true] i{border:7px solid var(--fuerte)}
+.campo{width:100%;min-height:52px;border:1px solid var(--borde);border-radius:14px;background:var(--panel);padding:0 14px}
+.dato{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--linea)}.dato b{text-align:right}
+.foco{position:absolute;z-index:7;border-radius:20px;box-shadow:0 0 0 2000px #0A110EB8;border:3px solid #fff;pointer-events:none}
+.glob{position:absolute;z-index:8;left:16px;right:16px;background:#fff;color:#17211D;border-radius:20px;padding:16px}.glob:before{content:"";position:absolute;left:var(--cola);width:18px;height:18px;background:#fff;transform:rotate(45deg);border-radius:3px;top:-7px}.glob.arriba:before{top:auto;bottom:-7px}
+.glob.nace{animation:nace .32s cubic-bezier(0,0,.2,1)}@keyframes nace{from{opacity:0;transform:scale(.3)}}.glob h3{font-size:18px}.glob p{margin:4px 0 12px;color:#45524B}.glob div{display:flex;align-items:center;gap:8px}.glob div span{margin-right:auto;color:#526058;font-size:14px}.glob button{padding:0 14px;font-weight:700;border-radius:12px}.glob .s{background:#1D2A24;color:#fff}
+.flota{position:absolute;z-index:4;top:10px;left:12px;right:12px;background:var(--panel);border:1px solid var(--linea);box-shadow:0 12px 32px #0003;border-radius:18px;padding:12px 14px;display:flex;gap:12px;text-align:left;animation:baja .2s cubic-bezier(0,0,.2,1);align-items:center}@keyframes baja{from{transform:translateY(-40px);opacity:0}}.flota small{display:block;color:var(--tenue);font-size:14px}.flota .ic{width:38px;height:38px;border-radius:12px;background:var(--salvia);display:grid;place-items:center;flex:none}
+.panel{padding:18px 20px 40px}.panel h1{font-size:22px}.panel p{font-size:15px;margin:4px 0 14px;max-width:46ch}.panel .b{display:flex;flex-wrap:wrap;gap:8px}.panel button{border:1.5px solid var(--mesaT);border-radius:14px;padding:0 14px;font-weight:600}.panel [aria-pressed=true]{background:var(--mesaT);color:#fff}
+@media(min-width:820px){.lienzo{grid-template-columns:400px 340px;gap:48px;padding:28px;align-items:center;min-height:100vh}.app{height:min(820px,calc(100vh - 56px));border-radius:36px}.panel{padding:0}.panel h1{font-size:32px;line-height:1.1}}
+@media(max-height:810px){.sal{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.sal .nombre{font-size:22px}.marcar{min-height:0;height:162px;flex:none}.marcar{grid-template-columns:104px 1fr}.marcar svg{width:104px;height:148px}.conF .sal{display:none}.cuerpo{gap:10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<main class="lienzo"><div class="app" id="app"><div id="vista" style="display:contents"></div><div id="capa"></div><div id="aviso" role="status"></div></div>
+<aside class="panel"><h1>Prueba las situaciones</h1><p>Es un boceto: nada se envía y los datos son de ejemplo. En la app real estos botones no existen.</p><div class="b" id="sit"></div></aside></main>
+<script>
+{
+const $=(q,r=document)=>r.querySelector(q),I={
+flecha:'M5 12h14M13 6l6 6-6 6',atras:'M19 12H5M11 6l-6 6 6 6',ch:'M9 6l6 6-6 6',ok:'M5 13l4 4 10-10',x:'M6 6l12 12M18 6L6 18',
+mapa:'M9 4L3 7v13l6-3 6 3 6-3V4l-6 3zM9 4v13M15 7v13',ruta:'M6 20a2 2 0 100-4 2 2 0 000 4zM18 8a2 2 0 100-4 2 2 0 000 4zM8 18h7a3 3 0 000-6H9a3 3 0 010-6h7',chat:'M4 5h16v11H10l-5 4v-4H4z',
+gps:'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4z',bat:'M3 8h15v8H3zM21 11v2M7 11v2',campana:'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4',gente:'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 010 6M18 14c2 1 3 3 3 6',
+nombre:'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',llave:'M6 11h12v9H6zM9 11V8a3 3 0 016 0v3',sol:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 3v2M12 19v2M3 12h2M19 12h2',punto:'M12 20a8 8 0 100-16 8 8 0 000 16zM12 14a2 2 0 100-4 2 2 0 000 4z',ojo:'M3 12c3-5 6-7 9-7s6 2 9 7c-3 5-6 7-9 7s-6-2-9-7zM12 15a3 3 0 100-6 3 3 0 000 6z',tec:'M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 100-4 2 2 0 000 4zM8 19a2 2 0 100-4 2 2 0 000 4z'};
+const ic=(n,t=24)=>`<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+const E={v:'puerta',combi:'M12345',gps:true,bat:true,modo:'Zumbido',dias:7,dia:6,noche:false,mal:true,traf:false,seg:false,alias:'Karma',salio:'',visto:false};
+const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const hora=()=>new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit',hour12:false});
+const D=[['mié',16,'05:20–14:30','9 h 10',5],['jue',17,'05:10–13:50','8 h 40',4],['vie',18,'05:05–15:10','10 h 05',6],['sáb',19],['dom',20,'06:30–13:00','6 h 30',3],['lun',21,'05:15–14:30','9 h 15',5],['mar',22,'05:50–09:10','3 h 20',2]];
+const falta=()=>!E.gps?`<button class="falta r" data-a="gps" id="falta">${ic('gps')}<span style="margin:0"><b>El GPS está apagado</b><span>Sin él, tu combi no sale en el mapa.</span></span><em>Prender</em></button>`:!E.bat?`<button class="falta a" data-a="bat" id="falta">${ic('bat')}<span style="margin:0"><b>Batería limitada</b><span>El GPS se corta al apagar la pantalla.</span></span><em>Arreglar</em></button>`:'';
+const nav=()=>`<nav class="nav">${[['mapa','Mapa'],['ruta','Ruta'],['chat','Chat']].map(([i,t])=>`<button data-a="nav-${i}" class="${i=='ruta'?'on':''}">${ic(i)}${t}${i=='chat'?'<b>7</b>':''}</button>`).join('')}</nav>`;
+const desl=(id,b,t,c='')=>`<div class="desl ${c}" id="${id}"><button aria-label="${t}. Desliza, o pulsa Enter">${b}</button>${t}${ic('flecha')}</div>`;
+function reloj(){const d=new Date(),h=(d.getHours()%12)*30+d.getMinutes()/2,m=d.getMinutes()*6;let r='';for(let i=0;i<12;i++)r+=`<path d="M66 ${i%3?25:24}v${i%3?3:6}" transform="rotate(${i*30} 66 58)" stroke="#17211D" stroke-width="${i%3?1.5:3}"/>`;
+return `<svg viewBox="0 0 132 192" role="img" aria-label="Reloj marcador de tarjeta, ${hora()}"><g id="tarjeta"><rect x="36" y="112" width="60" height="96" rx="4" fill="var(--papel)" stroke="#74827A"/><path d="M44 166h44M44 176h44M44 186h44" stroke="#B9BFAF" stroke-width="1.5"/><g id="sello" transform="rotate(-5 66 146)" fill="#C2001D" font-family="monospace" font-weight="700" text-anchor="middle"><rect x="40" y="129" width="52" height="30" rx="3" fill="none" stroke="#C2001D" stroke-width="2"/><text x="66" y="141" font-size="9">SALIDA</text><text x="66" y="154" font-size="13" id="selloH">${hora()}</text></g></g>
+<g id="caja"><path d="M22 0h88v10H22z" fill="#0F1714"/><rect x="8" y="6" width="116" height="116" rx="16" fill="#26372F"/><rect x="8" y="98" width="116" height="24" rx="10" fill="#17211D"/><rect x="30" y="112" width="72" height="5" rx="2.5" fill="#000"/><circle cx="66" cy="58" r="41" fill="#C9A24A"/><circle cx="66" cy="58" r="37" fill="#FFFDF4"/>${r}<path d="M66 60V39" transform="rotate(${h} 66 58)" stroke="#17211D" stroke-width="4.5" stroke-linecap="round"/><path d="M66 62V31" transform="rotate(${m} 66 58)" stroke="#17211D" stroke-width="3" stroke-linecap="round"/><circle cx="66" cy="58" r="4" fill="#C2001D"/><circle cx="112" cy="110" r="3" fill="${E.gps?'#6FD08F':'#FF6B78'}"/></g></svg>`}
+const V={
+puerta:()=>`<header class="cab"><span class="logo">${ic('ruta')}</span><span class="sp"></span><button class="red" data-a="tour" id="ayuda" aria-label="Ayuda de esta pantalla">?</button><button class="red k" data-a="perfil" id="avatar" aria-label="Perfil">K</button></header>
+<div class="cuerpo ${falta()?'conF':''}"><div class="sal"><p class="hola">${new Date().getHours()<12?'Buenos días,':new Date().getHours()<19?'Buenas tardes,':'Buenas noches,'}</p><h1 class="nombre"></h1></div>${falta()||`<p class="listo">${ic('ok',20)}GPS y batería listos</p>`}
+<section class="marcar" id="marcar">${reloj()}<div><h2>Marca tu salida</h2><p>Terminal Sur ↔ Huancané</p><p class="hora">${E.combi} · ${hora()}</p></div></section>
+<div class="rot">¿En qué combi sales?</div><div class="combis" role="radiogroup" id="combis">${['M12345','M11111'].map(c=>`<button class="combi" role="radio" aria-checked="${c==E.combi}" data-a="c-${c}"><span><b>${c}</b><small>Libre</small></span><i>${ic('ok',14)}</i></button>`).join('')}</div></div>
+<div class="pie">${desl('ir','IR','Desliza para salir')}${desl('sos','SOS','Desliza si hay emergencia','sos')}</div>${nav()}`,
+ruta:()=>`<header class="cab"><span class="chip ${E.gps?'':'m'}">${E.gps?'● En vivo':'○ Sin GPS'}</span><span style="font-size:14px;color:var(--tenue)">Salida ${E.salio||hora()}</span><span class="sp"></span><button class="red" data-a="tour" id="ayuda" aria-label="Ayuda de esta pantalla">?</button><button class="red k" data-a="perfil" aria-label="Perfil">K</button></header>
+<div class="cuerpo">${falta()}<section class="brecha" id="brecha" style="color:${E.gps?E.mal?'var(--rojo)':'var(--verde)':'var(--tenue)'}">${E.gps?`<p class="q">${E.mal?'Afloja':'Vas bien'}</p><p class="num">${E.mal?'1:05':'2:05'}</p><p class="ins" style="color:var(--tinta)">${E.mal?'Estás muy cerca de M11111, que va adelante.':'M11111 va adelante. Sigue así.'}</p>`:`<p class="q">Sin brecha</p><p class="ins" style="color:var(--tinta);margin-top:6px">Prende el GPS para volver a medir la distancia con las otras combis.</p>`}</section>
+${E.gps?'<div class="tarj otra" id="otra"><span>Atrás viene <b style="all:unset;font-weight:700">M10420</b></span><b>2:10</b></div>':''}<div id="turno" style="display:grid;gap:10px"><button class="bot ${E.traf?'on':''}" data-a="traf">${E.traf?'En tráfico · toca para quitar':'Estoy en tráfico'}</button><div class="dos"><button class="bot" data-a="aus">Ausente</button><button class="bot ${E.seg?'seg':''}" data-a="fin">${E.seg?'¿Seguro? Toca otra vez':'Terminar turno'}</button></div></div></div>
+<div class="pie">${desl('sos','SOS','Desliza si hay emergencia','sos')}</div>${nav()}`,
+perfil:()=>{const s=E.dias==7,d=D[E.dia];const f=(a,i,t,sub,v='')=>`<button class="fila" data-a="${a}" id="f-${a}"><span class="ic">${ic(i,20)}</span><span><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span><span class="v">${v}</span><span class="ch">${ic('ch',18)}</span></button>`;
+return `<header class="cab"><button class="red" data-a="volver" aria-label="Volver">${ic('atras',20)}</button><span class="sp"></span><button class="red" data-a="tour" id="ayuda" aria-label="Ayuda de esta pantalla">?</button></header>
+<div class="cuerpo" style="gap:16px"><div><h1 class="nombre"></h1><p style="color:var(--tenue)">${E.combi} · Terminal Sur ↔ Huancané</p></div>${falta()}
+<section class="sem" id="sem" style="flex:none"><div class="t" style="justify-content:space-between;align-items:center"><span>Trabajaste</span><span class="t"><button data-a="d7" aria-pressed="${s}">7 días</button><button data-a="d30" aria-pressed="${!s}">30 días</button></span></div><div class="g">${s?'51 horas':'186 horas'}</div><div class="tres"><span><b>${s?25:98} vueltas</b>contigo al volante</span><span><b>${s?18:70} de ${s?25:98}</b>a buena distancia</span></div><div class="barra"><i style="width:${s?72:71}%"></i></div></section>
+<div class="rot">Tus turnos <span>Diciembre</span></div><div class="dias" id="dias" style="flex:none">${D.map((x,i)=>`<button data-a="dia-${i}" aria-pressed="${i==E.dia}" class="${x[2]?'':'no'}">${x[0]}<b>${x[1]}</b><i></i></button>`).join('')}</div>
+<div class="tarj turno" style="flex:none">${d[2]?`<span><b>${d[2]}</b><small>${d[4]} vueltas · ${E.combi}</small></span><b>${d[3]}</b>`:'<span><b>Sin turno</b><small>Ese día no saliste a ruta</small></span>'}</div>
+<div class="lista">${f('desp','ojo','Lo que Despacho ve de ti','5 cortes de señal esta semana')}</div>
+<div class="rot">Ajustes</div><div class="lista" id="ajustes">${f('avisos','campana','Avisos en ruta','',E.modo)}${f('fono','gps','GPS y batería','',E.gps&&E.bat?'Listos':'Falta algo')}${f('pant','sol','Pantalla','',E.noche?'Noche':'Día')}${f('alias','nombre','Cómo te llaman','',' ')}${f('cob','gente','Cobradores','','Ninguno')}${f('clave','llave','Contraseña y sesiones','')}</div>
+<div class="lista">${f('grab','punto','Grabar un recorrido','Cuando Despacho te lo pida')}${f('tec','tec','Soporte técnico','Versión y estado del GPS')}</div><button class="bot" data-a="cerrar" style="flex:none">Cerrar sesión</button></div>`}};
+function pintar(top){const y=$('.cuerpo')?.scrollTop||0;$('#vista').innerHTML=V[E.v]();const n=$('.nombre');if(n)n.textContent=E.alias;const a=$('#f-alias .v');if(a)a.textContent=E.alias;if(!top)$('.cuerpo').scrollTop=y;document.documentElement.classList.toggle('noche',E.noche);
+for(const [id,f] of [['ir',salir],['sos',sos]])if($('#'+id))arrastra($('#'+id),f,id=='ir');sits()}
+function arrastra(c,fin,ir){const b=$('button',c);let x0=null,x=0,max=0;const t=$('#tarjeta'),pon=v=>{x=v;b.style.transform=`translateX(${v}px)`;if(ir)t.style.transform=`translateY(${-46*v/max}px)`};
+const mide=()=>max=c.clientWidth-b.offsetWidth-10;
+b.onpointerdown=e=>{if(c.dataset.ya)return;mide();x0=e.clientX;b.setPointerCapture(e.pointerId);c.classList.remove('vuelve');$('#marcar')?.classList.remove('mueve')};
+b.onpointermove=e=>{if(x0!=null)pon(Math.max(0,Math.min(max,e.clientX-x0)))};
+const suelta=()=>{if(x0==null)return;x0=null;c.classList.add('vuelve');if(x>=max*.85){pon(max);fin(c,()=>pon(0))}else{$('#marcar')?.classList.add('mueve');pon(0)}};b.onpointerup=b.onpointercancel=suelta;
+b.onclick=e=>{if(e.detail===0&&!c.dataset.ya){mide();pon(max);fin(c,()=>pon(0))}}}
+let relojT;
+function salir(c,vuelve){const m=$('#marcar');if(!E.gps){m.classList.add('mueve');vuelve();return hojaGps()}
+c.dataset.ya=1;E.salio=hora();$('#selloH').textContent=E.salio;const listo=()=>{E.v='ruta';E.seg=false;pintar(1);if(!E.bat)flota('bat','La batería puede cortar tu GPS','Toca para arreglarlo cuando pares','bat')};
+navigator.vibrate?.([30,60,60]);m.classList.add('sellado');if(quieto){$('#tarjeta').style.transform='';relojT=setTimeout(listo,900);return}
+m.classList.add('golpe');setTimeout(()=>{m.classList.add('mueve');$('#tarjeta').style.transform='translateY(0)'},200);relojT=setTimeout(listo,1200)}
+function sos(c,vuelve){navigator.vibrate?.(400);vuelve();hoja(`<h2>Alerta enviada. ¿Qué pasó?</h2><p>Despacho ya la tiene. Si puedes, dile qué pasó. (En el boceto no se envió nada.)</p><div class="modos">${['Accidente','Falla mecánica','Policía','Salud'].map(t=>`<button data-a="x"><b>${t}</b></button>`).join('')}</div><button class="bot" data-a="x">Cerrar, queda como SOS</button>`,1)}
+function hoja(h,fija){$('#capa').innerHTML=`<div class="velo" ${fija?'':'data-a="x"'}></div><section class="hoja" role="dialog" aria-modal="true" tabindex="-1">${h}</section>`;$('.hoja').focus({preventScroll:true})}
+const cz=t=>`<div class="cz"><h2>${t}</h2><button class="red" data-a="x" aria-label="Cerrar">${ic('x',20)}</button></div>`;
+const op=(a,on,t,s)=>`<button role="radio" aria-checked="${on}" data-a="${a}"><span><b>${t}</b><small>${s}</small></span><i></i></button>`;
+const dato=(a,b)=>`<div class="dato"><span>${a}</span><b>${b}</b></div>`;
+const hojaGps=()=>hoja(cz('Prende el GPS para salir')+`<p>Sin GPS tu combi no aparece en el mapa y no se puede medir tu brecha.</p><button class="bot f" data-a="gpson">Prender el GPS</button>`);
+const H={gps:hojaGps,bat:()=>hoja(cz('Quita el límite de batería')+`<p>Android apaga el GPS al bloquear la pantalla. Se arregla una sola vez:</p><div>${dato('1. Busca','Micros Tempo')}${dato('2. Elige','Sin restricciones')}${dato('3. Vuelve','a esta app')}</div><button class="bot f" data-a="baton">Ir a ajustes</button>`),
+avisos:()=>hoja(cz('Avisos en ruta')+`<p>Te avisa si debes apurar o aflojar, si Despacho escribe o si te quedas sin señal.</p><div class="modos" role="radiogroup">${[['Sonido','Un tono distinto para cada aviso'],['Zumbido','Solo vibra, distinto para cada aviso'],['Apagado','Solo se ve en pantalla. El SOS vibra siempre']].map(([t,s])=>op('m-'+t,E.modo==t,t,s)).join('')}</div>${E.modo=='Apagado'?'':`<div class="rot">Prueba cada uno</div><div class="dos">${[['Apura','0,150,120,150,120,150'],['Afloja','0,900'],['Despacho','0,250,150,250'],['Sin señal','0,600,300,600,300,600']].map(([t,p])=>`<button class="bot" data-z="${p}">${t}</button>`).join('')}</div>`}`),
+fono:()=>hoja(cz('GPS y batería')+`<div>${dato('GPS del teléfono',E.gps?'Prendido':'Apagado')}${dato('Ubicación','Todo el tiempo')}${dato('Batería',E.bat?'Sin restricciones':'Limitada')}${dato('Notificaciones','Permitidas')}</div>${E.gps?'':'<button class="bot f" data-a="gpson">Prender el GPS</button>'}${E.bat?'':'<button class="bot" data-a="baton">Quitar el límite de batería</button>'}`),
+pant:()=>hoja(cz('Pantalla')+`<div class="modos" role="radiogroup">${op('p-dia',!E.noche,'Día','Clara, para leer con sol')}${op('p-noche',E.noche,'Noche','Oscura y cálida, no encandila')}</div><p>La app también puede cambiar sola según la hora.</p>`),
+alias:()=>{hoja(cz('Cómo te llaman')+`<label>Alias en la ruta<input class="campo" id="al" maxlength="30" autocomplete="off"></label><button class="bot f" data-a="alok">Guardar</button>`);$('#al').value=E.alias},
+cob:()=>hoja(cz('Cobradores')+'<p>Tu combi no tiene cobradores. Para agregar uno, pídeselo a Despacho.</p><button class="bot f" data-a="x">Escribir a Despacho</button>'),
+clave:()=>hoja(cz('Contraseña y sesiones')+'<button class="bot" data-a="x">Cambiar contraseña</button><button class="bot" data-a="x">Cerrar sesión en todos los teléfonos</button>'),
+grab:()=>hoja(cz('Grabar un recorrido')+'<p>Maneja la vuelta entera y la app guarda por dónde pasaste. Al terminar, lo envías a Despacho.</p><button class="bot f" data-a="x">Empezar a grabar</button>'),
+tec:()=>hoja(cz('Soporte técnico')+`<p>Si algo falla, dale estos datos a quien te ayude.</p><div>${dato('Versión','0.3.5 (9)')}${dato('Servicio de GPS',E.v=='ruta'?'Corriendo':'En pausa')}${dato('Lecturas','412')}${dato('Enviadas','409')}${dato('Fallidas','3')}</div><button class="bot f" data-a="x">Copiar los datos</button>`),
+desp:()=>hoja(cz('Lo que Despacho ve de ti')+`<p>Últimos ${E.dias} días. Son los mismos números que tiene Despacho.</p><div>${dato('Cortes de señal','5, el más largo de 1 min 28 s')}${dato('Avisos de tráfico','2')}${dato('Pausas (ausente)','1, de 25 min')}</div><p>Sin salidas de ruta, sin SOS y sin problemas de GPS.</p>`),
+primera:()=>hoja(`<h2>Tu ubicación, durante el turno</h2><div>${[['Qué se usa','La ubicación de este teléfono.'],['Cuándo','Desde que sales a ruta hasta que terminas, también con la pantalla apagada o la app en segundo plano.'],['Para qué','Mostrar tu combi en el mapa de tu cooperativa y medir la brecha con las otras.']].map(([a,b])=>`<div class="dato" style="display:block"><b>${a}</b><br>${b}</div>`).join('')}</div><p>Android te va a pedir permiso. Elige «Permitir todo el tiempo».</p><button class="bot f" data-a="primok">Continuar</button><button class="bot" data-a="x">Ahora no</button>`,1)};
+let ft;function flota(i,t,s,a){clearTimeout(ft);$('#aviso').innerHTML=`<button class="flota" data-a="${a}"><span class="ic">${ic(i,20)}</span><span><b>${t}</b><small>${s}</small></span></button>`;ft=setTimeout(()=>$('#aviso').innerHTML='',6000)}
+/* burbujas de ayuda */
+const T={puerta:[['#marcar','Tu reloj marcador','Guarda la hora en que sales. Aquí empieza tu turno.'],['#combis','Elige tu combi','Toca la que vas a manejar hoy. Si otro la tiene, te avisa antes.'],['#ir','Desliza para salir','Lleva IR hasta la derecha: marca tu tarjeta y prende el GPS.'],['#sos','Si necesitas ayuda','Desliza SOS y Despacho recibe la alerta. Funciona también antes de salir.'],['#avatar','Tu perfil','Aquí ves tus horas y vueltas, y cambias los avisos.']],
+ruta:[['#brecha','Tu brecha','Es el tiempo que te separa de la otra combi. Rojo: apura o afloja. Verde: vas bien.'],['#otra','La otra combi','Cuánto tiempo te separa de la que viene atrás.'],['#turno','Tráfico, pausa y final','Avisa si estás trabado, si paras un rato o si terminaste.'],['#sos','Si necesitas ayuda','Desliza SOS y Despacho recibe la alerta con tu ubicación.']],
+perfil:[['#sem','Cómo te fue','Tus horas, tus vueltas y cuántas hiciste a buena distancia.'],['#dias','Tus turnos','Toca un día para ver a qué hora entraste y saliste.'],['#f-desp','Sin sorpresas','Los mismos datos que Despacho tiene de ti.'],['#ajustes','Tus ajustes','Avisos, pantalla, alias y contraseña. Toca una fila para abrirla.']]};
+let paso=0;
+function tour(n,nace){const l=T[E.v].filter(x=>$(x[0]));if(n>=l.length){$('#capa').innerHTML='';$('#ayuda')?.focus();return}paso=n;const [q,t,p]=l[n],o=$(q);o.scrollIntoView({block:'nearest'});const A=$('#app').getBoundingClientRect(),r=o.getBoundingClientRect(),y=r.top-A.top,x=r.left-A.left,baja=y+r.height/2<A.height/2,c=x+Math.min(r.width/2,180);
+$('#capa').innerHTML=`<div class="velo" style="background:none"></div><div class="foco" style="left:${x-5}px;top:${y-5}px;width:${r.width+10}px;height:${r.height+10}px"></div><section class="glob ${baja?'':'arriba'} ${nace?'nace':''}" role="dialog" aria-label="Ayuda" style="--cola:${Math.max(18,Math.min(A.width-70,c-25))}px;${baja?`top:${y+r.height+20}px`:`bottom:${A.height-y+20}px`}"><h3>${t}</h3><p>${p}</p><div><span>${n+1} de ${l.length}</span><button data-a="x">Salir</button><button class="s" data-a="sig">${n+1<l.length?'Siguiente':'Entendido'}</button></div></section>`;
+const g=$('.glob'),b=$('#ayuda').getBoundingClientRect(),k=g.getBoundingClientRect();g.style.transformOrigin=`${b.left+22-A.left-16}px ${b.top+22-A.top-g.offsetTop}px`;$('.s',g).focus({preventScroll:true})}
+const S=[['gps','GPS apagado',()=>!E.gps,()=>E.gps=!E.gps],['bat','Batería limitada',()=>!E.bat,()=>E.bat=!E.bat],['noche','Noche',()=>E.noche,()=>E.noche=!E.noche],['mal','Brecha en rojo',()=>E.mal,()=>E.mal=!E.mal],['prim','Primera vez',0,()=>{E.v='puerta';E.gps=E.bat=true;pintar(1);H.primera()}],['msg','Escribe Despacho',0,()=>flota('chat','Despacho','Karma, avisa cuando llegues al paradero.','nav-chat')]];
+function sits(){$('#sit').innerHTML=S.map(([i,t,on])=>`<button data-s="${i}" ${on?`aria-pressed="${on()}"`:''}>${t}</button>`).join('')}
+let segT;
+document.addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(z)return navigator.vibrate?.(z.dataset.z.split(',').map(Number));
+const s=e.target.closest('[data-s]');if(s){clearTimeout(relojT);$('#capa').innerHTML='';const f=S.find(x=>x[0]==s.dataset.s);if(f[2]){f[3]();pintar()}else f[3]();if(innerWidth<820)scrollTo({top:0,behavior:quieto?'auto':'smooth'});return}
+const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,x=()=>$('#capa').innerHTML='';
+if(b.classList.contains('flota'))$('#aviso').innerHTML='';
+if(a=='x')x();else if(a=='sig')tour(paso+1);else if(a=='tour')tour(0,1);else if(a=='primok'){x();tour(0,1)}
+else if(a=='gpson'){E.gps=true;x();pintar()}else if(a=='baton'){E.bat=true;x();pintar()}
+else if(a=='perfil'){E.de=E.v;E.v='perfil';pintar(1)}else if(a=='volver'){E.v=E.de||'puerta';pintar(1)}
+else if(a.startsWith('c-')){E.combi=a.slice(2);pintar()}else if(a.startsWith('dia-')){E.dia=+a.slice(4);pintar()}
+else if(a=='d7'||a=='d30'){E.dias=+a.slice(1);pintar()}else if(a.startsWith('m-')){E.modo=a.slice(2);pintar();H.avisos()}
+else if(a.startsWith('p-')){E.noche=a=='p-noche';pintar();H.pant()}else if(a=='alok'){E.alias=$('#al').value.trim()||'Karma';x();pintar()}
+else if(a=='traf'){E.traf=!E.traf;pintar()}else if(a=='fin'){clearTimeout(segT);if(E.seg){E.seg=false;E.v='puerta';pintar(1)}else{E.seg=true;pintar();segT=setTimeout(()=>{E.seg=false;if(E.v=='ruta')pintar()},4000)}}
+else if(a=='aus')hoja(cz('Estás en pausa')+'<p>Despacho te ve como ausente y las otras combis no te miden.</p><button class="bot f" data-a="x">Volver a ruta</button>',1);
+else if(a=='nav-mapa'||a=='nav-chat')flota(a.slice(4),a=='nav-mapa'?'Mapa':'Chat','Esta pantalla no entra en este boceto.','');
+else if(a=='cerrar')hoja(cz('¿Cerrar tu sesión?')+'<p>Para volver a entrar vas a necesitar tu contraseña.</p><button class="bot seg" data-a="x">Cerrar sesión</button>');
+else H[a]?.()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')$('#capa').innerHTML=''});
+pintar(1);
+}
+</script></body></html>
