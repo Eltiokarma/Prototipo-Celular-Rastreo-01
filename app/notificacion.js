@@ -386,6 +386,46 @@ export function apagarVigiaDeSilencio() {
   });
 }
 
+// ─── FALTA ALGO OBLIGATORIO, EN RUTA (22/12) ──────────────────────
+// El GPS apagado, el permiso quitado o la batería con límite. La pantalla lo
+// dice con una tarjeta; esto es para cuando no la está mirando. Se queda en
+// la bandeja hasta que se arregla o se sale de ruta. No suena: si hay que
+// vibrar, lo decide la pantalla según el modo de avisos.
+//
+// Límite: la publica la app mientras está viva. Si Android la suspendió, el
+// que avisa es el vigía del silencio, a los 10 minutos.
+const CANAL_FALTA = 'falta-algo';
+const ID_FALTA = 'falta-algo';
+let faltaPuesta = null;
+let pedidoFalta = 0;
+export async function notificarFalta(aviso) {
+  if (!aviso) return quitarFalta();
+  const mio = ++pedidoFalta;
+  await preparar();
+  if (!permitido || mio !== pedidoFalta || faltaPuesta === aviso.titulo) return;
+  try {
+    await Notifications.setNotificationChannelAsync(CANAL_FALTA, {
+      name: 'GPS o batería por arreglar',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: null, enableVibrate: false,
+    }).catch(() => {});
+    if (mio !== pedidoFalta) return;
+    faltaPuesta = aviso.titulo;
+    await Notifications.scheduleNotificationAsync({
+      identifier: ID_FALTA,
+      content: { title: aviso.titulo, body: aviso.detalle, sound: false },
+      trigger: { channelId: CANAL_FALTA },
+    });
+    // Se arregló mientras se publicaba
+    if (mio !== pedidoFalta && !faltaPuesta) await Notifications.dismissNotificationAsync(ID_FALTA);
+  } catch {}
+}
+export async function quitarFalta() {
+  pedidoFalta++;
+  faltaPuesta = null;
+  try { await Notifications.dismissNotificationAsync(ID_FALTA); } catch {}
+}
+
 // Tocar la notificación de Despacho abre el chat donde escribió. Antes solo
 // abría la app, y si la app ya estaba abierta no pasaba nada (sexta ronda,
 // paso 4.3, 10/12). Cubre los dos casos: la app viva (el listener) y la app

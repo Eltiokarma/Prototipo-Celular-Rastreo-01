@@ -81,15 +81,15 @@ ok('al cerrar sesión no queda nada de la anterior', /vistoHasta = 0;\s*ultimaAl
 console.log('\nPERFIL');
 const app = fs.readFileSync(RAIZ + '/app/App.js', 'utf8');
 ok('tiene los tres modos, y elegir uno lo guarda',
-  /\[\['sonido', 'SONIDO'\], \['zumbido', 'ZUMBIDO'\], \['apagado', 'APAGADO'\]\]/.test(app) &&
+  /\[\['sonido', 'Sonido'\], \['zumbido', 'Zumbido'\], \['apagado', 'Apagado'\]\]/.test(app) &&
   /onPress=\{\(\) => \{ setModoAviso\(id\); fijarModoAvisos\(id\); \}\}/.test(app));
 ok('no queda nada del interruptor viejo', !/SONIDOS PRENDIDOS|SONIDOS APAGADOS|fijarSonidos|sonidosActivos/.test(app));
 ok('los botones de prueba avisan como el modo elegido', /avisar\(id, \{ probar: true \}\)/.test(app));
 ok('en apagado no hay botones de prueba: no harían nada', /\{modoAviso !== 'apagado' && \(<>/.test(app));
 ok('el texto de los botones va centrado también en dos líneas',
-  /\n  botonAnchoTexto: \{[^}]*textAlign: 'center'/.test(app) && /\n  cobradorBotonTexto: \{[^}]*textAlign: 'center'/.test(app));
-ok('no se le muestra al cobrador (no manda el GPS)', /const bloqueAvisos = sesion\.role === 'collector' \? null/.test(app));
-ok('está también sin conexión (va con el grabador)', /const bloqueGrabador = \(<>\s*\{bloqueAvisos\}/.test(app));
+  /\n  botonAnchoTexto: \{[^}]*textAlign: 'center'/.test(app) && /fontWeight: '700', textAlign: 'center' \}\}>\{texto\}/.test(fs.readFileSync(RAIZ + '/app/hojas.js', 'utf8')));
+ok('no se le muestra al cobrador (no manda el GPS)', /esChofer && <Fila key="avisos"/.test(app) && /const esChofer = sesion\.role !== 'collector';/.test(app));
+ok('está también sin conexión (no espera los datos del servidor)', app.indexOf('    avisos: () =>') > 0 && app.indexOf('    avisos: () =>') < app.indexOf('...(datos ? {') && /\{filasDelTelefono\}/.test(app));
 
 console.log('\nLA NOTIFICACIÓN DE DESPACHO NO SUENA DOS VECES');
 const notif = fs.readFileSync(RAIZ + '/app/notificacion.js', 'utf8');
@@ -101,8 +101,10 @@ console.log('\nLAS OTRAS VIBRACIONES DE LA APP');
   const sinComentarios = app.replace(/^\s*\/\/.*$/gm, '');
   const directas = [...sinComentarios.matchAll(/Vibration\.vibrate\(([^;]*)\);/g)].map(m => m[1]);
   ok('las dos del SOS vibran siempre, sin mirar el modo', directas.join(' | ') === '400 | [0, 200, 100, 200]', directas);
-  const conModo = [...sinComentarios.matchAll(/vibrarSiSePuede\(([^;]*)\);/g)].map(m => m[1]);
-  ok('puerta, tráfico, deslizar y nota de voz callan en apagado', conModo.length === 4, conModo);
+  const reloj = fs.readFileSync(RAIZ + '/app/reloj.js', 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  ok('el reloj marcador no vibra por su cuenta', !/Vibration/.test(reloj));
+  const conModo = [...(sinComentarios + reloj).matchAll(/vibrarSiSePuede\(([^;]*)\);/g)].map(m => m[1]);
+  ok('puerta, tráfico, reloj (al apretar y al marcar), nota de voz y GPS que falta callan en apagado', conModo.length === 6, conModo);
 }
 
 // sonidos.js de verdad, con el teléfono simulado: qué suena y qué vibra
