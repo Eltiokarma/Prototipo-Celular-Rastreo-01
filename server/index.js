@@ -104,6 +104,7 @@ app.use((req, res, next) => {
 // medido y el verificador de invariante están en `indice-unidades.js`.
 const { crearIndiceUnidades } = require('./indice-unidades');
 const { crearDetectorDeParada } = require('./parada');
+const { crearRitmo, mediana, CELDA_M } = require('./ritmo');
 const { crearDetectorDeFarsa } = require('./farsa');
 const {
   units,
@@ -2068,6 +2069,39 @@ addColumnIfMissing('paradas', 'medida', 'INTEGER NOT NULL DEFAULT 0');
 // Los plazos van por variable de entorno porque el número bueno sale de la
 // calle (ver parada.js), y porque la suite los acorta para no esperar 3 min.
 const PARADA_MS = Number(process.env.PARADA_MS || 3 * 60_000);
+// El ritmo de la ruta por celda y por hora (ver ritmo.js). `largoM` va en la
+// clave porque la celda 12 de un trazado editado ya no es la misma calle: al
+// cambiar el recorrido se empieza a juntar de nuevo.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS ritmo (
+    routeId TEXT NOT NULL,
+    variantId INTEGER NOT NULL,
+    largoM INTEGER NOT NULL,
+    celda INTEGER NOT NULL,
+    dia TEXT NOT NULL,                 -- 'lab' | 'sab' | 'dom'
+    hora INTEGER NOT NULL,
+    semana INTEGER NOT NULL,           -- el lunes de esa semana
+    pasadas INTEGER NOT NULL,
+    segundos INTEGER NOT NULL,
+    detenidas INTEGER NOT NULL,        -- pasadas con una detención de 15 s a 3 min
+    segDetenida INTEGER NOT NULL,
+    PRIMARY KEY (routeId, variantId, largoM, dia, hora, celda, semana)
+  ) WITHOUT ROWID
+`);
+const ritmo = crearRitmo();
+const sumarRitmoStmt = db.prepare(`
+  INSERT INTO ritmo VALUES (@routeId, @variantId, @largoM, @celda, @dia, @hora, @semana, @pasadas, @segundos, @detenidas, @segDetenida)
+  ON CONFLICT DO UPDATE SET pasadas = pasadas + excluded.pasadas, segundos = segundos + excluded.segundos,
+    detenidas = detenidas + excluded.detenidas, segDetenida = segDetenida + excluded.segDetenida
+`);
+function guardarRitmo() {
+  const filas = ritmo.sacar();
+  if (!filas.length) return;
+  try { db.transaction(() => filas.forEach(f => sumarRitmoStmt.run(f)))(); }
+  catch (e) { console.error('No se pudo guardar el ritmo de la ruta:', e.message); }
+}
+setInterval(guardarRitmo, Number(process.env.RITMO_CADA_MS || 60_000)).unref();
+
 const detectorParadas = crearDetectorDeParada({
   paradaMs: PARADA_MS,
   avanceM: Number(process.env.PARADA_AVANCE_M || 150),
@@ -3401,6 +3435,7 @@ function podarHistorico() {
     'DELETE FROM paradas WHERE startedAt < ?').run(Date.now() - DESVIOS_DIAS * 86400_000).changes;
   // Señal y presencia: misma retención que los desvíos
   const corteSenal = Date.now() - DESVIOS_DIAS * 86400_000;
+  db.prepare('DELETE FROM ritmo WHERE semana < ?').run(corteSenal);
   const senalVieja = db.prepare('DELETE FROM huecos WHERE startedAt < ?').run(corteSenal).changes
     + db.prepare('DELETE FROM presencia_log WHERE cuando < ?').run(corteSenal).changes
     + db.prepare('DELETE FROM anomalias WHERE cuando < ?').run(corteSenal).changes;
@@ -4511,6 +4546,64 @@ app.get('/admin/anomalias', requireDispatch, (req, res) => {
     ORDER BY cuando DESC LIMIT 500
   `).all({ empresa: req.empresa, scope: req.scope || null, desde: desdeEnDias(dias) });
   res.json({ dias, anomalias });
+});
+
+// ─── EL RITMO DE LA RUTA (19/12) ─────────────────────────────
+// Cuánto toma una vuelta según la hora a la que se sale, y en qué pedazos del
+// recorrido se pierde el tiempo. De las últimas cuatro semanas, con el
+// trazado que se está midiendo ahora. Lo que tiene menos de MIN_PASADAS no
+// viaja: ni sirve como promedio, ni tiene por qué verse de quién fue.
+const MIN_PASADAS = Number(process.env.RITMO_MIN_PASADAS || 5);
+const RITMO_DIAS = 28;
+const DOW_DE = { lab: '1,2,3,4,5', sab: '6', dom: '0' };
+function puntoEnMetros(geo, m) {
+  const tramo = m > geo.ida.largoM && geo.vuelta ? geo.vuelta : geo.ida;
+  const resto = tramo === geo.vuelta ? m - geo.ida.largoM : m;
+  let i = 1;
+  while (i < tramo.acumulado.length - 1 && tramo.acumulado[i] < resto) i++;
+  const a = tramo.puntos[i - 1], b = tramo.puntos[i], d = tramo.acumulado[i] - tramo.acumulado[i - 1];
+  const f = d > 0 ? Math.max(0, Math.min(1, (resto - tramo.acumulado[i - 1]) / d)) : 0;
+  return { lat: +(a.lat + (b.lat - a.lat) * f).toFixed(5), lng: +(a.lng + (b.lng - a.lng) * f).toFixed(5) };
+}
+app.get('/admin/ritmo', requireDispatch, (req, res) => {
+  const routeId = String(req.query.ruta || req.scope || '');
+  if (!rutaDeEmpresa(routeId, req.empresa) || (req.scope && req.scope !== routeId)) {
+    return res.status(404).json({ error: 'Esa ruta no existe' });
+  }
+  const dia = Object.hasOwn(DOW_DE, req.query.dia) ? String(req.query.dia) : 'lab';
+  const geo = geometriaDe(routeId), desde = desdeEnDias(RITMO_DIAS);
+  const porHora = new Map();
+  for (const l of db.prepare(`
+    SELECT CAST(strftime('%H', startedAt / 1000, 'unixepoch', 'localtime') AS INTEGER) hora, durationSec
+    FROM laps WHERE routeId = @routeId AND finishedAt >= @desde AND parcial = 0
+      AND ${geo ? 'variantId = @variante' : 'variantId IS NULL'}
+      AND CAST(strftime('%w', startedAt / 1000, 'unixepoch', 'localtime') AS INTEGER) IN (${DOW_DE[dia]})
+  `).all(geo ? { routeId, desde, variante: geo.variantId } : { routeId, desde })) {
+    if (!porHora.has(l.hora)) porHora.set(l.hora, []);
+    porHora.get(l.hora).push(l.durationSec);
+  }
+  // La mediana y no el promedio: una vuelta con la combi malograda una hora
+  // no dice nada de cuánto toma la ruta a las 11
+  const vueltas = [...porHora].map(([hora, ds]) => ({ hora, vueltas: ds.length, segundos: Math.round(mediana(ds)) }))
+    .sort((a, b) => a.hora - b.hora);
+  let tramos = [];
+  if (geo) {
+    const largoM = Math.round(geo.largoTotalM);
+    tramos = db.prepare(`
+      SELECT celda, hora, SUM(pasadas) pasadas, SUM(segundos) segundos, SUM(detenidas) detenidas, SUM(segDetenida) segDetenida
+      FROM ritmo WHERE routeId = @routeId AND variantId = @variante AND largoM = @largoM AND dia = @dia AND semana >= @desde
+      GROUP BY celda, hora HAVING SUM(pasadas) >= @min ORDER BY celda, hora
+    `).all({ routeId, variante: geo.variantId, largoM, dia, desde: desde - 6 * 86400_000, min: MIN_PASADAS })
+      .map(t => ({ celda: t.celda, hora: t.hora, pasadas: t.pasadas, segundos: Math.round(t.segundos / t.pasadas),
+        detenidas: t.detenidas, segDetenida: t.detenidas ? Math.round(t.segDetenida / t.detenidas) : 0 }));
+  }
+  const lugares = {};
+  for (const c of new Set(tramos.map(t => t.celda))) {
+    const m = (c + 0.5) * CELDA_M;
+    lugares[c] = { ...puntoEnMetros(geo, m), leg: m > geo.ida.largoM ? 'vuelta' : 'ida' };
+  }
+  res.json({ ruta: routeId, dia, dias: RITMO_DIAS, minPasadas: MIN_PASADAS, celdaM: CELDA_M,
+    largoM: geo ? Math.round(geo.largoTotalM) : 0, idaM: geo ? Math.round(geo.ida.largoM) : 0, vueltas, tramos, lugares });
 });
 
 app.get('/admin/paradas', requireDispatch, (req, res) => {
@@ -11338,6 +11431,17 @@ function anotarPosicion(vehicleId, personId, prof, pos, cuando = Date.now()) {
       console.log(`GPS sospechoso: ${vehicleId} volvió a parecer de verdad`);
     }
   }
+  // Cuánto tarda la ruta en este pedazo, a esta hora: sumas sin combi ni
+  // persona (ritmo.js). El terminal, el desvío, lo impreciso y lo sospechoso
+  // no se miden.
+  {
+    const geo = proy ? geometriaDe(routeId) : null;
+    ritmo.posicion(vehicleId, !geo ? { cortar: true } : {
+      routeId, variantId: geo.variantId, largoM: Math.round(geo.largoTotalM), cuando, recorridoM: proy.recorridoM,
+      cortar: !activa || imprecisa || simulado || !!sospecha || !!(desvio && desvio.fuera) || proy.desvioM > DESVIO_DEFECTO_M
+        || proy.progresoTramo < EXTREMO_TRAMO || proy.progresoTramo > 1 - EXTREMO_TRAMO,
+    });
+  }
   // El hueco de señal se cierra con la primera posición FRESCA; las
   // posiciones DEL corte que llegan después (la cola de la app) se cuentan:
   // dicen que fue la red y no el teléfono apagado.
@@ -11976,6 +12080,7 @@ if (process.env.MEMORIA !== '0') {
   // MEMORIA_CADA_MS.
   for (const sig of ['SIGTERM', 'SIGINT']) {
     process.once(sig, () => {
+      guardarRitmo();
       guardarMemoria(sig);
       try { db.close(); } catch {}
       process.exit(0);

@@ -2369,6 +2369,172 @@ function Pie({ children }) {
   );
 }
 
+// ─── EL RITMO DE LA RUTA (19/12) ─────────────────────────────
+// Cuánto toma la vuelta según la hora, y en qué pedazos se va el tiempo. Es
+// de la RUTA: el servidor no guarda ni manda de qué combi salió.
+const MARCHAS = [[8, 'menos de 8'], [12, '8 a 12'], [18, '12 a 18'], [25, '18 a 25'], [Infinity, 'más de 25']];
+const TINTE_MARCHA = [1, 0.72, 0.46, 0.24, 0.09];   // más lento, más fuerte
+const marchaDe = (kmh) => MARCHAS.findIndex(([tope]) => kmh < tope);
+function RitmoDeRuta({ api, rutas }) {
+  const [ruta, setRuta] = React.useState(null);
+  const [dia, setDia] = React.useState('lab');
+  const [r, setR] = React.useState(null);
+  const [error, setError] = React.useState(null);
+  const cual = ruta || (rutas[0] && rutas[0].routeId);
+  React.useEffect(() => {
+    if (!cual) return;
+    let vivo = true;
+    setR(null); setError(null);
+    api(`/admin/ritmo?ruta=${encodeURIComponent(cual)}&dia=${dia}`)
+      .then(d => { if (vivo) setR(d); }).catch(e => { if (vivo) setError(e.message); });
+    return () => { vivo = false; };
+  }, [cual, dia]);
+  const mono = 'JetBrains Mono, monospace';
+  const hh = (h) => `${String(h).padStart(2, '0')}:00`;
+  const min = (s) => `${Math.round(s / 60)} min`;
+  const corto = (s) => s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1).replace('.', ',')} min`;
+  const km = (m) => (m / 1000).toFixed(1).replace('.', ',');
+  const controles = (
+    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 18 }}>
+      {rutas.length > 1 && (
+        <select aria-label="Ruta" value={cual || ''} onChange={e => setRuta(e.target.value)} style={{ ...campo(36), minWidth: 160 }}>
+          {rutas.map(x => <option key={x.routeId} value={x.routeId}>{x.routeId} · {x.name}</option>)}
+        </select>
+      )}
+      {[['lab', 'Lunes a viernes'], ['sab', 'Sábado'], ['dom', 'Domingo']].map(([d, t]) => (
+        <button key={d} aria-pressed={dia === d} onClick={() => setDia(d)}
+          style={{ ...btnSecundario(36), background: dia === d ? HUD.bright : 'transparent', color: dia === d ? '#fff' : HUD.dim }}>{t}</button>
+      ))}
+    </div>
+  );
+  if (!cual) return <Vacio>No hay ninguna ruta cargada.</Vacio>;
+  if (error) return <div>{controles}<Vacio>{error}</Vacio></div>;
+  if (!r) return <div>{controles}<Vacio>Cargando…</Vacio></div>;
+
+  const firmes = r.vueltas.filter(v => v.vueltas >= r.minPasadas);
+  const peor = firmes.reduce((a, v) => !a || v.segundos > a.segundos ? v : a, null);
+  const mejor = firmes.reduce((a, v) => !a || v.segundos < a.segundos ? v : a, null);
+  const tope = r.vueltas.reduce((a, v) => Math.max(a, v.segundos), 0);
+
+  // La banda: con una ruta larga las celdas se juntan de a dos o de a tres,
+  // para que entre toda en la pantalla
+  const celdas = Math.ceil(r.largoM / r.celdaM), junta = Math.max(1, Math.ceil(celdas / 60)), columnas = Math.ceil(celdas / junta);
+  const horas = Array.from(new Set(r.tramos.map(t => t.hora))).sort((a, b) => a - b);
+  const banda = new Map();
+  for (const t of r.tramos) {
+    const k = `${t.hora}|${Math.floor(t.celda / junta)}`, b = banda.get(k) || { seg: 0, n: 0 };
+    b.seg += t.segundos; b.n++; banda.set(k, b);
+  }
+  // Dónde se pierde: lo que tarda de más en su peor hora contra su mejor hora
+  const porCelda = new Map();
+  for (const t of r.tramos) { if (!porCelda.has(t.celda)) porCelda.set(t.celda, []); porCelda.get(t.celda).push(t); }
+  const pierde = [...porCelda].filter(([, ts]) => ts.length > 1).map(([celda, ts]) => {
+    const p = ts.reduce((a, t) => t.segundos > a.segundos ? t : a), m = ts.reduce((a, t) => t.segundos < a.segundos ? t : a);
+    return { celda, p, m, demas: p.segundos - m.segundos, ...(r.lugares[celda] || {}) };
+  }).filter(x => x.demas >= 10).sort((a, b) => b.demas - a.demas).slice(0, 12);
+  const lugar = (x) => `${x.leg === 'vuelta' ? 'Vuelta' : 'Ida'} · km ${km(x.celda * r.celdaM - (x.leg === 'vuelta' ? r.idaM : 0))}`;
+  const COLS = '130px 80px 1fr 1fr 1.5fr 110px';
+
+  return (
+    <div data-ritmo>
+      {controles}
+      <div style={{ ...rotulo(10, HUD.dim2), margin: '0 0 8px 14px' }}>Cuánto toma la vuelta, según la hora en que se sale</div>
+      {r.vueltas.length === 0 ? (
+        <Vacio>Todavía no hay vueltas enteras de estos días en las últimas cuatro semanas.</Vacio>
+      ) : (
+        <div style={{ border: `1px solid ${HUD.divider}`, borderRadius: 12, padding: '14px 16px', background: HUD.surface }}>
+          {peor && mejor && peor.hora !== mejor.hora && (
+            <div style={{ fontSize: 16, lineHeight: 1.5, marginBottom: 12, color: HUD.fg }}>
+              Saliendo a las <strong>{hh(peor.hora)}</strong> la vuelta toma <strong>{min(peor.segundos)}</strong>;
+              a las <strong>{hh(mejor.hora)}</strong>, <strong>{min(mejor.segundos)}</strong>.
+            </div>
+          )}
+          {r.vueltas.map(v => {
+            const pocas = v.vueltas < r.minPasadas;
+            return (
+              <div key={v.hora} data-vuelta-hora={v.hora} title={pocas ? 'Muy pocas vueltas a esta hora: todavía no dice nada' : undefined}
+                style={{ display: 'grid', gridTemplateColumns: '52px 1fr 170px', gap: 10, alignItems: 'center', marginBottom: 6 }}>
+                <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color: HUD.dim2 }}>{hh(v.hora)}</div>
+                <div style={{ height: 12, background: HUD.hueco, borderRadius: 4, overflow: 'hidden' }}>
+                  <div style={{ width: `${tope ? (v.segundos / tope) * 100 : 0}%`, height: '100%', borderRadius: 4,
+                    background: pocas ? HUD.apagado : HUD.bright }} />
+                </div>
+                <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, textAlign: 'right', color: pocas ? HUD.dim3 : HUD.fg }}>
+                  {min(v.segundos)} · {v.vueltas} vuelta{v.vueltas === 1 ? '' : 's'}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div style={{ ...rotulo(10, HUD.dim2), margin: '24px 0 8px 14px' }}>Cómo avanza la ruta, de punta a punta</div>
+      {horas.length === 0 ? (
+        <Vacio>
+          {r.largoM ? `Todavía juntando datos: un pedazo de la ruta aparece cuando tuvo ${r.minPasadas} pasadas a la misma hora.`
+            : 'Esta ruta no tiene el recorrido cargado: sin él no hay pedazos que medir.'}
+        </Vacio>
+      ) : (<>
+        <div style={{ border: `1px solid ${HUD.divider}`, borderRadius: 12, padding: '14px 16px', background: HUD.surface, overflowX: 'auto' }}>
+          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 12, fontSize: 13, color: HUD.dim }}>
+            <span>km/h:</span>
+            {MARCHAS.map(([, t], i) => (
+              <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 14, height: 14, borderRadius: 3, background: HUD.bright, opacity: TINTE_MARCHA[i] }} />{t}
+              </span>
+            ))}
+          </div>
+          <div style={{ minWidth: columnas * 9 + 52 }}>
+            {horas.map(h => (
+              <div key={h} style={{ display: 'grid', gridTemplateColumns: `52px repeat(${columnas}, minmax(0, 1fr))`, gap: 1, marginBottom: 2 }}>
+                <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color: HUD.dim2, lineHeight: '20px' }}>{hh(h)}</div>
+                {Array.from({ length: columnas }, (_, i) => {
+                  const b = banda.get(`${h}|${i}`);
+                  if (!b) return <div key={i} style={{ height: 20 }} title={`${hh(h)}: sin datos suficientes`} />;
+                  const kmh = b.seg ? (b.n * r.celdaM) / b.seg * 3.6 : 99;
+                  const m0 = i * junta * r.celdaM, vta = m0 >= r.idaM && r.largoM > r.idaM;
+                  return <div key={i} data-celda-ritmo title={`${hh(h)} · ${vta ? 'Vuelta' : 'Ida'} km ${km(m0 - (vta ? r.idaM : 0))} · ${Math.round(kmh)} km/h de promedio`}
+                    style={{ height: 20, borderRadius: 2, background: HUD.bright, opacity: TINTE_MARCHA[marchaDe(kmh)] }} />;
+                })}
+              </div>
+            ))}
+            <div style={{ display: 'flex', marginLeft: 52, fontSize: 13, color: HUD.dim2, marginTop: 4 }}>
+              <span style={{ width: `${(r.idaM / r.largoM) * 100}%` }}>Ida →</span>
+              {r.largoM > r.idaM && <span>Vuelta →</span>}
+            </div>
+          </div>
+        </div>
+
+        {pierde.length > 0 && (<div style={{ marginTop: 24 }}>
+          <div style={{ ...rotulo(10, HUD.dim2), margin: '0 0 8px 14px' }}>Donde más se pierde tiempo</div>
+          <Tabla cols={COLS} ancho={760} cabeceras={['Lugar', 'Peor hora', `Los ${r.celdaM} m toman`, 'En su mejor hora', 'Se detienen un momento', '']}>
+            {pierde.map(x => (
+              <FilaTabla key={x.celda} cols={COLS}>
+                <div data-pierde style={{ fontWeight: 700, fontSize: 14 }}>{lugar(x)}</div>
+                <div style={{ fontFamily: mono, fontSize: 13 }}>{hh(x.p.hora)}</div>
+                <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 800 }}>{corto(x.p.segundos)}</div>
+                <div style={{ fontFamily: mono, fontSize: 13 }}>{corto(x.m.segundos)} <span style={{ color: HUD.dim2 }}>({hh(x.m.hora)})</span></div>
+                <div style={{ fontSize: 13 }}>
+                  {x.p.detenidas ? `${Math.round(x.p.detenidas / x.p.pasadas * 100)} % de las pasadas, unos ${x.p.segDetenida} s` : 'Casi nunca'}
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  {x.lat != null && <a href={`https://maps.google.com/?q=${x.lat},${x.lng}`} target="_blank" rel="noreferrer"
+                    style={{ color: HUD.bright, fontSize: 13, fontWeight: 700 }}>Ver en mapa</a>}
+                </div>
+              </FilaTabla>
+            ))}
+          </Tabla>
+        </div>)}
+      </>)}
+      <Pie>
+        De las últimas cuatro semanas, sin contar los terminales ni las salidas de ruta. <strong>Se detienen un momento</strong> son
+        paradas de 15 segundos a 3 minutos: un semáforo, un paradero o una cola; cuál de los tres lo sabe quien conoce la esquina.
+        Las de más de 3 minutos están en «Dónde se traba». Aquí no se guarda qué combi ni qué chofer fue.
+      </Pie>
+    </div>
+  );
+}
+
 // El consentimiento firmado de cada chofer y cobrador (Ley 29733,
 // PENDIENTES 0.10). El papel lo guarda la cooperativa; acá se anota que
 // existe, de qué fecha y de qué versión del formulario. Si el formulario
@@ -3094,6 +3260,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
       ['routes', 'Rutas', routeList.length || null],
       ['metrics', 'Vueltas', vueltas ? vueltas.resumen.cerradas : null],
       ['trabas', 'Dónde se traba', trabas ? trabas.paradas.filter(p => p.medida).length || null : null],
+      ['ritmo', 'Ritmo de la ruta', null],
       ['informes', 'Informes', null],
     ]],
     ['La cooperativa', [
@@ -3112,6 +3279,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
     shifts: ['Turnos', 'Entradas y salidas de la jornada, por unidad.'],
     metrics: ['Vueltas', 'Cada vuelta cerrada con su duración y la brecha promedio que mantuvo.'],
     trabas: ['Dónde se traba', 'En qué punto del recorrido y a qué hora se detienen las combis, y en qué tramo se corta siempre la señal. Es de la RUTA, no de un chofer.'],
+    ritmo: ['Ritmo de la ruta', 'Cuánto toma la vuelta según la hora, y en qué pedazos del recorrido se va el tiempo.'],
     informes: ['Informes', 'Descargas para la cooperativa: vueltas, brechas y turnos en un rango de fechas.'],
     empresa: ['Empresa', 'Datos de la cooperativa que se muestran en el panel y en la app del chofer.'],
     audit: ['Actividad', 'Todo lo que se hizo en el panel de esta cooperativa. Solo la de ustedes.'],
@@ -3127,7 +3295,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
 
   const ICONO_TAB = {
     users: 'personas', vehicles: 'vehiculo', shifts: 'reloj', routes: 'ruta', metrics: 'vueltas',
-    trabas: 'traba', informes: 'informe', empresa: 'empresa', gerencia: 'numeros', audit: 'actividad',
+    trabas: 'traba', ritmo: 'reloj', informes: 'informe', empresa: 'empresa', gerencia: 'numeros', audit: 'actividad',
   };
   const rielItem = (key, etiqueta, cuenta) => (
     <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? 'page' : undefined} style={{
@@ -4391,6 +4559,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                 propósito: dos combis nunca frenan en el mismo metro, y un
                 mapa de puntos sueltos no muestra el patrón que sí muestra
                 «entre el 40 % y el 45 % de la ida». */}
+            {tab === 'ritmo' && <RitmoDeRuta api={api} rutas={routeList} />}
             {tab === 'trabas' && (<div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 14 }}>
                 <div style={{ flex: 1 }} />
