@@ -25,6 +25,8 @@ const TRAZOS = {
   sol: 'M12 16a4 4 0 100-8 4 4 0 000 8zM12 3v2M12 19v2M3 12h2M19 12h2',
   grabar: 'M12 20a8 8 0 100-16 8 8 0 000 16zM12 14a2 2 0 100-4 2 2 0 000 4z',
   ojo: 'M3 12c3-5 6-7 9-7s6 2 9 7c-3 5-6 7-9 7s-6-2-9-7zM12 15a3 3 0 100-6 3 3 0 000 6z',
+  // El auricular con el «!»: la lista de teléfonos de emergencia
+  emergencia: 'M5 5h3l2 5-2.4 1.6a11 11 0 005 5L14.2 14l5 2v3a2 2 0 01-2 2A14.2 14.2 0 013 7a2 2 0 012-2zM18 3v5M18 11.5v.01',
   soporte: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 100-4 2 2 0 000 4zM8 19a2 2 0 100-4 2 2 0 000 4z',
 };
 

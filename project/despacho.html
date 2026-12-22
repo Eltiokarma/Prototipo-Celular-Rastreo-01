@@ -2921,6 +2921,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
       setEmpForm({
         name: d.empresa.name || '', ruc: d.empresa.ruc || '',
         contacto: d.empresa.contacto || '', telefonoCentral: d.empresa.telefonoCentral || '',
+        telefonoSerenazgo: d.empresa.telefonoSerenazgo || '',
       });
     })
     .catch(e => setError(e.message));
@@ -4879,6 +4880,19 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                         alguien (un celular de guardia). Los choferes lo reciben al volver a entrar a la app.
                       </span></div>
                     </div>
+                    {/* El 105, el 106 y el 116 son nacionales y la app los trae
+                        puestos. El serenazgo es de cada municipalidad. */}
+                    <div>
+                      <div style={{ ...rotulo(9), marginBottom: 6 }}>Teléfono del serenazgo (opcional)</div>
+                      <input value={empForm.telefonoSerenazgo || ''} placeholder="El de la municipalidad de su distrito" inputMode="tel"
+                        data-telefono-serenazgo
+                        onChange={e => setEmpForm({ ...empForm, telefonoSerenazgo: e.target.value })}
+                        style={{ ...campo(44), width: '100%' }} />
+                      <div style={{ marginTop: 8, fontSize: 14, lineHeight: 1.55, color: HUD.dim2 }}>
+                        Sale en la lista de emergencias de la app, junto a la policía (105), el SAMU (106) y los
+                        bomberos (116). Llámenlo una vez antes de guardarlo: un número viejo ahí es peor que ninguno.
+                      </div>
+                    </div>
                     <div style={{ display: 'flex', gap: 10 }}>
                       <button disabled={busy} onClick={() => run(async () => {
                         await api('/admin/company', { method: 'POST', body: JSON.stringify(empForm) });
@@ -4887,6 +4901,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                       <button onClick={() => setEmpForm({
                         name: empresa.empresa.name || '', ruc: empresa.empresa.ruc || '',
                         contacto: empresa.empresa.contacto || '', telefonoCentral: empresa.empresa.telefonoCentral || '',
+                        telefonoSerenazgo: empresa.empresa.telefonoSerenazgo || '',
                       })} style={btnSecundario(42)}>Descartar</button>
                     </div>
                   </div>
@@ -4898,6 +4913,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                     {empresa.empresa.ruc && <div>RUC · {empresa.empresa.ruc}</div>}
                     {empresa.empresa.contacto && <div>Contacto · {empresa.empresa.contacto}</div>}
                     <div>Central para emergencias · {empresa.empresa.telefonoCentral || 'sin cargar'}</div>
+                    <div>Serenazgo · {empresa.empresa.telefonoSerenazgo || 'sin cargar'}</div>
                     <div style={{ marginTop: 8 }}>Estos datos, y el logo, los corrige la cuenta de gerencia.</div>
                   </div>
                 )}

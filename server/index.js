@@ -965,14 +965,18 @@ addColumnIfMissing('companies', 'logo', 'TEXT');
 // con el login y queda guardado en el teléfono: tiene que servir justo sin
 // datos. Lo carga la gerencia en Gestión → Empresa.
 addColumnIfMissing('companies', 'telefonoCentral', 'TEXT');
+// Y el del serenazgo de su distrito, para la lista de emergencias de la app
+// (19/12). El 105, el 106 y el 116 son nacionales y van fijos; el serenazgo
+// es de cada municipalidad, así que lo carga quien conoce el suyo.
+addColumnIfMissing('companies', 'telefonoSerenazgo', 'TEXT');
 // Lo que se acepta: dígitos, con un + adelante si es internacional, entre 3
 // y 15 (los cortos son anexos o números de emergencia propios). Espacios,
 // guiones y paréntesis se sacan. '' es borrarlo; undefined, no tocarlo.
-function telefonoValido(crudo) {
+function telefonoValido(crudo, cual = 'El teléfono de la central') {
   if (crudo === undefined) return { sinCambio: true };
   const t = String(crudo ?? '').replace(/[\s().-]/g, '');
   if (!t) return { telefono: null };
-  if (!/^\+?\d{3,15}$/.test(t)) return { error: 'El teléfono de la central tiene que ser un número (dígitos, con + adelante si es internacional)' };
+  if (!/^\+?\d{3,15}$/.test(t)) return { error: `${cual} tiene que ser un número (dígitos, con + adelante si es internacional)` };
   return { telefono: t };
 }
 
@@ -4157,6 +4161,7 @@ async function login(req, res) {
     // A dónde llamar si el SOS no sale por internet (PENDIENTES 0.5): queda
     // guardado con la sesión, que es lo que hay cuando no hay datos
     central: (empresa && empresa.telefonoCentral) || null,
+    serenazgo: (empresa && empresa.telefonoSerenazgo) || null,
     supervisor: (user.role === 'dispatch' || user.role === 'manager') && !user.routeId,
     // La clave de las tiles del mapa. Vive en la variable de entorno
     // GEOAPIFY_API_KEY y llega a la app nativa por acá: la app no puede leer
@@ -5733,7 +5738,8 @@ app.get('/marca', (req, res) => {
   const empresa = companyOf(user.companyId);
   // Con el teléfono de la central: si la gerencia lo cambió, la app lo
   // actualiza sin volver a entrar
-  res.json({ marca: { ...marca.marcaDe(empresa), central: (empresa && empresa.telefonoCentral) || null } });
+  res.json({ marca: { ...marca.marcaDe(empresa), central: (empresa && empresa.telefonoCentral) || null,
+    serenazgo: (empresa && empresa.telefonoSerenazgo) || null } });
 });
 
 // Cambiarlo es cosa del GERENTE, no del chofer ni del administrador del
@@ -5781,6 +5787,7 @@ app.get('/admin/company', requireDispatch, (req, res) => {
     empresa: {
       companyId: c.companyId, name: c.name, ruc: c.ruc, contacto: c.contacto,
       telefonoCentral: c.telefonoCentral || null,
+      telefonoSerenazgo: c.telefonoSerenazgo || null,
       activa: !!c.activa, createdAt: c.createdAt,
     },
     // El tamaño de la cooperativa, que es lo que se mira al facturar
@@ -5815,11 +5822,15 @@ app.post('/admin/company', requireGerente, (req, res) => {
   const tel = telefonoValido(req.body?.telefonoCentral);
   if (tel.error) return res.status(400).json({ error: tel.error });
   const telefonoCentral = tel.sinCambio ? (c.telefonoCentral || null) : tel.telefono;
-  db.prepare('UPDATE companies SET name = ?, ruc = ?, contacto = ?, telefonoCentral = ? WHERE companyId = ?')
-    .run(name, ruc, contacto, telefonoCentral, req.empresa);
+  const ser = telefonoValido(req.body?.telefonoSerenazgo, 'El teléfono del serenazgo');
+  if (ser.error) return res.status(400).json({ error: ser.error });
+  const telefonoSerenazgo = ser.sinCambio ? (c.telefonoSerenazgo || null) : ser.telefono;
+  db.prepare('UPDATE companies SET name = ?, ruc = ?, contacto = ?, telefonoCentral = ?, telefonoSerenazgo = ? WHERE companyId = ?')
+    .run(name, ruc, contacto, telefonoCentral, telefonoSerenazgo, req.empresa);
   audit(req.dispatchUser.unitId, 'editar_empresa', req.empresa,
-    name + (telefonoCentral !== (c.telefonoCentral || null) ? ` · central: ${telefonoCentral || 'sin teléfono'}` : ''), null, req.empresa);
-  res.json({ ok: true, empresa: { companyId: c.companyId, name, ruc, contacto, telefonoCentral } });
+    name + (telefonoCentral !== (c.telefonoCentral || null) ? ` · central: ${telefonoCentral || 'sin teléfono'}` : '')
+         + (telefonoSerenazgo !== (c.telefonoSerenazgo || null) ? ` · serenazgo: ${telefonoSerenazgo || 'sin teléfono'}` : ''), null, req.empresa);
+  res.json({ ok: true, empresa: { companyId: c.companyId, name, ruc, contacto, telefonoCentral, telefonoSerenazgo } });
 });
 
 // ─── RUTAS (alta y listado) ──────────────────────────────────

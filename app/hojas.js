@@ -48,14 +48,14 @@ export function Parrafo({ C, children }) {
 }
 
 // Un botón redondo de 44: con un ícono o una letra, siempre con etiqueta
-export function Redondo({ C, icono, letra, lleno, etiqueta, onPress }) {
+export function Redondo({ C, icono, letra, lleno, tinta, etiqueta, onPress }) {
   return (
     <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={etiqueta}
       style={({ pressed }) => [{
         width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: lleno ? C.brillante : C.panel, borderWidth: lleno ? 0 : 1, borderColor: C.linea,
+        backgroundColor: lleno ? C.brillante : C.panel, borderWidth: lleno ? 0 : tinta ? 1.5 : 1, borderColor: tinta || C.linea,
       }, pressed && { opacity: 0.55 }]}>
-      {icono ? <Icono nombre={icono} tam={20} color={lleno ? C.sobreBrillante : C.blanco} />
+      {icono ? <Icono nombre={icono} tam={tinta ? 26 : 20} color={tinta || (lleno ? C.sobreBrillante : C.blanco)} />
         : <Text maxFontSizeMultiplier={1.2} style={{ color: lleno ? C.sobreBrillante : C.blanco, fontSize: 17, fontWeight: '700' }}>{letra}</Text>}
     </Pressable>
   );

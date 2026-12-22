@@ -465,10 +465,12 @@ function Aplicacion() {
       // gerencia lo cambió, queda en la sesión guardada, que es lo que hay
       // cuando el SOS no sale por falta de internet
       if (m.central !== undefined) guardarCentral(m.central);
-      if (m.central !== undefined && m.central !== (s.central ?? null)) {
+      const cambio = {};
+      for (const k of ['central', 'serenazgo']) if (m[k] !== undefined && m[k] !== (s[k] ?? null)) cambio[k] = m[k];
+      if (Object.keys(cambio).length) {
         setSesion(prev => {
           if (!prev) return prev;
-          const nueva = { ...prev, central: m.central };
+          const nueva = { ...prev, ...cambio };
           guardarClave(gps.LLAVE_SESION, JSON.stringify(nueva)).catch(() => {});
           return nueva;
         });
@@ -1381,6 +1383,7 @@ function Aplicacion() {
         }}
         sosSinRed={sosSinRed}
         central={sesion?.central || null}
+        serenazgo={sesion?.serenazgo || null}
         onSosSinRedCerrar={() => setSosSinRed(null)}
         tipificarSos={tipificarSos}
         onTipoSos={async (tipo) => {
@@ -1778,7 +1781,7 @@ const ARMA_SALIR_MS = 600;
 const DESHACER_AUSENTE_MS = 5000;
 
 function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto, sosVisto, onSosVistoCerrar,
-                sosSinRed, central, onSosSinRedCerrar, miNombre, avisoApp, diag, pantalla, noLeidos, marca,
+                sosSinRed, central, serenazgo, onSosSinRedCerrar, miNombre, avisoApp, diag, pantalla, noLeidos, marca,
                 presencia: presenciaDeVerdad, confirmada, onPresencia, onIr, onSos,
                 tipificarSos, onTipoSos, onPerfil, yo, onTrafico, rol,
                 faltaPuerta, onNoManejo, combis, miCombi, onElegirCombi, avisoCombi,
@@ -1821,6 +1824,7 @@ function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto,
   // ── La ayuda («?») ──────────────────────────────────────────────────
   const [ayuda, setAyuda] = React.useState(null);   // 'puerta' | 'ruta' | null
   const { marca: senalar, nodos } = usarMarcas();
+  const [emergencias, setEmergencias] = React.useState(false);
   // Si cambia la pantalla por debajo, lo que señalaba ya no está
   React.useEffect(() => { setAyuda(null); }, [presencia, pantalla, faltaPuerta != null, !!sosSinRed, !!sosVisto, !!tipificarSos]);
   const primeraVez = ayudaSola && presencia === 'fuera' && rol !== 'collector' && pantalla === 'ruta' && faltaPuerta == null;
@@ -1906,13 +1910,19 @@ function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto,
       <Marca marca={marca} tam={40} />
       {chip ? <Text style={[s.chip, { color: chip.color }]}>{chip.texto}</Text> : null}
       <View style={{ flex: 1 }} />
+      <View ref={senalar('emergencias')} collapsable={false}>
+        <Redondo C={C} icono="emergencia" tinta={C.rojoTexto} etiqueta="Teléfonos de emergencia"
+          onPress={() => { setAyuda(null); setEmergencias(true); }} />
+      </View>
       <Redondo C={C} letra="?" etiqueta="Ayuda de esta pantalla" onPress={() => setAyuda(presencia === 'fuera' && rol !== 'collector' ? 'puerta' : 'ruta')} />
       <View ref={senalar('perfil')} collapsable={false}>
         <Redondo C={C} letra={(nombre[0] || '·').toUpperCase()} lleno etiqueta="Perfil" onPress={onPerfil} />
       </View>
     </View>
   );
-  const capaDeAyuda = (pasos) => ayuda && (
+  const capaDeAyuda = (pasos) => emergencias ? (
+    <HojaEmergencias C={C} quieto={quieto} central={central} serenazgo={serenazgo} onCerrar={() => setEmergencias(false)} />
+  ) : ayuda && (
     <Ayuda C={C} pasos={pasos} nodos={nodos} raiz={raiz} scroll={rollo} contenido={contenido} quieto={quieto} margenes={insets} onCerrar={() => setAyuda(null)} />
   );
   // Lo del SOS va siempre abajo, en el mismo lugar en las tres caras
@@ -3163,6 +3173,41 @@ function SosVisto({ visto, onCerrar }) {
 // Queda hasta que el chofer lo cierra o un reintento sale; la central la carga
 // la gerencia, los números de emergencia del Perú están siempre.
 const EMERGENCIAS = [['105', 'Policía'], ['106', 'SAMU'], ['116', 'Bomberos']];
+// La lista de emergencias (19/12): el botón de al lado del «?». Antes estos
+// números sólo aparecían cuando un SOS fallaba, y en un accidente la gente no
+// los sabía. Es una llamada común: sale sin internet y no avisa a Despacho.
+function telefonosDeEmergencia({ central, serenazgo }) {
+  return [
+    ['106', 'SAMU', 'Ambulancia'], ['116', 'Bomberos', 'Accidentes y rescate'], ['105', 'Policía', null],
+    serenazgo && [serenazgo, 'Serenazgo', null], central && [central, 'Tu central', null],
+  ].filter(Boolean);
+}
+function HojaEmergencias({ C, quieto, central, serenazgo, onCerrar }) {
+  React.useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { onCerrar(); return true; });
+    return () => sub.remove();
+  }, [onCerrar]);
+  return (
+    <Hoja C={C} quieto={quieto} titulo="Emergencias" onCerrar={onCerrar}>
+      <Parrafo C={C}>Toca un número y llama. No necesita internet.</Parrafo>
+      {telefonosDeEmergencia({ central, serenazgo }).map(([n, quien, detalle]) => (
+        <Pressable key={quien} onPress={() => Linking.openURL(`tel:${n}`).catch(() => {})}
+          accessibilityRole="button" accessibilityLabel={`Llamar a ${quien}, ${n}`}
+          style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, borderRadius: 16,
+            paddingHorizontal: 16, paddingVertical: 8, backgroundColor: C.panel, borderWidth: 1, borderColor: C.borde }, pressed && { opacity: 0.55 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: C.blanco, fontSize: 18, fontWeight: '700' }}>{quien}</Text>
+            {!!detalle && <Text style={{ color: C.tenue, fontSize: 14 }}>{detalle}</Text>}
+          </View>
+          <Text style={{ flexShrink: 1, color: C.rojoTexto, fontSize: n.length > 4 ? 18 : 28, fontWeight: '700', textAlign: 'right' }}>{n}</Text>
+        </Pressable>
+      ))}
+      <Parrafo C={C}>
+        Llamar no le avisa a Despacho: para eso, desliza el SOS.{central ? '' : ' Tu cooperativa todavía no cargó el teléfono de la central.'}
+      </Parrafo>
+    </Hoja>
+  );
+}
 function textoSmsSos({ combi, nombre, pos }) {
   const donde = pos
     ? ` Estoy en ${pos.lat.toFixed(5)},${pos.lng.toFixed(5)} https://maps.google.com/?q=${pos.lat.toFixed(5)},${pos.lng.toFixed(5)}`
