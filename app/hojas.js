@@ -202,16 +202,17 @@ export function HojaGps({ C, quieto, abajo, onPrender, onCerrar }) {
   );
 }
 
-export function HojaBateria({ C, quieto, abajo, onIr, onCerrar }) {
+export function HojaBateria({ C, quieto, abajo, yaFue, onIr, onLista, onCerrar }) {
   return (
     <Hoja C={C} titulo="Quita el límite de batería" onCerrar={onCerrar} quieto={quieto} abajo={abajo}>
       <Parrafo C={C}>Android apaga el GPS al bloquear la pantalla. Se arregla una sola vez:</Parrafo>
       <View>
-        <Dato C={C} nombre="1. Busca" valor="Micros Tempo" />
+        <Dato C={C} nombre="1. Toca" valor="Batería" />
         <Dato C={C} nombre="2. Elige" valor="Sin restricciones" />
         <Dato C={C} nombre="3. Vuelve" valor="a esta app" />
       </View>
       <Boton C={C} tono="principal" texto="Ir a ajustes" onPress={onIr} />
+      {yaFue && <Boton C={C} texto="Sigue limitada: buscarla en la lista" onPress={onLista} />}
       <Boton C={C} texto="Después" onPress={onCerrar} />
     </Hoja>
   );

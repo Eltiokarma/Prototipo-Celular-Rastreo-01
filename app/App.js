@@ -662,6 +662,8 @@ function Aplicacion() {
 
   // La hoja abierta: 'gps', 'bateria', 'ubicacion' (releerla) o null
   const [hojaTelefono, setHojaTelefono] = React.useState(null);
+  // Ya fue a la ficha de la app y la batería sigue limitada: se ofrece la lista
+  const [bateriaIntentada, setBateriaIntentada] = React.useState(false);
   // La divulgación de Google va ANTES de cada pedido del permiso de
   // ubicación, venga de donde venga: el servicio la llama (gps/servicio.js)
   // y espera la respuesta.
@@ -1333,7 +1335,9 @@ function Aplicacion() {
     <HojasDelTelefono cual={divulgacion ? 'pedir' : hojaTelefono} onCerrar={cerrarHojaDelTelefono}
       onSi={() => divulgacion && divulgacion.responder(true)}
       onPrender={prenderGps}
-      onIr={() => { setHojaTelefono(null); abrirOptimizacionDeBateria(); }} />
+      yaFue={bateriaIntentada}
+      onIr={() => { setHojaTelefono(null); setBateriaIntentada(true); abrirBateriaDeLaApp(); }}
+      onLista={() => { setHojaTelefono(null); abrirListaDeBateria(); }} />
   );
 
   // Las dos pantallas viven a la vez dentro del carrusel. Antes se devolvía
@@ -1630,7 +1634,7 @@ function DiagnosticoGps({ diag }) {
         "enviando hace 300s" no es un bug de la app. Tocar lleva a la
         pantalla del sistema donde se apaga. */}
     {diag.bateriaOptimizada === true && (
-      <Pressable onPress={abrirOptimizacionDeBateria}>
+      <Pressable onPress={abrirBateriaDeLaApp}>
         <Text style={[s.diagnostico, { color: C.rojoTexto }]}>
           BATERÍA: optimización ACTIVA — Android corta la red con la pantalla apagada. Toca acá y pon esta app en «Sin restricciones»
         </Text>
@@ -1661,7 +1665,7 @@ function DiagnosticoGps({ diag }) {
   </>);
 }
 
-function HojasDelTelefono({ cual, onCerrar, onSi, onPrender, onIr }) {
+function HojasDelTelefono({ cual, onCerrar, onSi, onPrender, onIr, onLista, yaFue }) {
   const { C } = usarTema();
   const quieto = usarMenosMovimiento();
   const abajo = margenBarra(useSafeAreaInsets()).paddingBottom;
@@ -1671,18 +1675,20 @@ function HojasDelTelefono({ cual, onCerrar, onSi, onPrender, onIr }) {
   }, [onCerrar]);
   const comun = { C, quieto, abajo };
   if (cual === 'gps') return <HojaGps {...comun} onPrender={onPrender} onCerrar={onCerrar} />;
-  if (cual === 'bateria') return <HojaBateria {...comun} onIr={onIr} onCerrar={onCerrar} />;
+  if (cual === 'bateria') return <HojaBateria {...comun} onIr={onIr} onLista={onLista} yaFue={yaFue} onCerrar={onCerrar} />;
   return <HojaUbicacion {...comun} pedir={cual === 'pedir'} onSi={onSi} onNo={onCerrar} />;
 }
 
-// La pantalla del sistema con la lista de apps y su optimización de batería.
-// No se pide el permiso REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (Google Play lo
-// restringe): se lleva al chofer a la lista y él elige esta app. Si el
-// fabricante no tiene esa pantalla, la de la app misma, donde Batería está a
-// un toque.
-function abrirOptimizacionDeBateria() {
-  Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS')
-    .catch(() => Linking.openSettings().catch(() => {}));
+// La batería se arregla en la ficha de ESTA app (Información de la app ▸
+// Batería ▸ Sin restricciones). Antes iba a la lista de todas las apps y había
+// que buscarla. No se pide REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, que sería un
+// solo toque: Google Play lo restringe.
+function abrirBateriaDeLaApp() {
+  Linking.openSettings().catch(abrirListaDeBateria);
+}
+// El otro camino, por si en ese teléfono la ficha no alcanza: la lista
+function abrirListaDeBateria() {
+  Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS').catch(() => {});
 }
 
 // La sesión que dejó de valer: la cerraron desde otro teléfono, cambió la
@@ -1850,7 +1856,8 @@ function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto,
   const color = colorEstado(C)[p.estado];
   // La pantalla termina en la barra de navegación de la app: el aire de abajo
   // lo pone ella, no ésta. Sumar los dos deja la línea divisoria flotando.
-  const margen = margenes(useSafeAreaInsets(), { conBarra: true });
+  const insets = useSafeAreaInsets();
+  const margen = margenes(insets, { conBarra: true });
   // "Salir de ruta" pide un segundo toque: apretarlo sin querer a mitad de
   // vuelta te saca del mapa de todos. Un confirm de dos toques alcanza.
   const [confirmarSalida, setConfirmarSalida] = React.useState(false);
@@ -1906,7 +1913,7 @@ function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto,
     </View>
   );
   const capaDeAyuda = (pasos) => ayuda && (
-    <Ayuda C={C} pasos={pasos} nodos={nodos} raiz={raiz} scroll={rollo} contenido={contenido} quieto={quieto} onCerrar={() => setAyuda(null)} />
+    <Ayuda C={C} pasos={pasos} nodos={nodos} raiz={raiz} scroll={rollo} contenido={contenido} quieto={quieto} margenes={insets} onCerrar={() => setAyuda(null)} />
   );
   // Lo del SOS va siempre abajo, en el mismo lugar en las tres caras
   const pieSos = (<>
@@ -2879,7 +2886,7 @@ function Perfil({ sesion, diag, telefono, falta, onArreglar, onVerUbicacion, enc
           </Hoja>
         )}
         {ayuda && (
-          <Ayuda C={C} pasos={PASOS.perfil} nodos={nodos} raiz={raiz} scroll={rollo} contenido={contenido} quieto={quieto} onCerrar={() => setAyuda(false)} />
+          <Ayuda C={C} pasos={PASOS.perfil} nodos={nodos} raiz={raiz} scroll={rollo} contenido={contenido} quieto={quieto} margenes={insets} onCerrar={() => setAyuda(false)} />
         )}
         {encima}
       </View>
