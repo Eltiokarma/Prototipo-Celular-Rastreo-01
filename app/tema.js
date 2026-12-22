@@ -82,6 +82,8 @@ const DIA = {
   relojPapel: '#FFFFFF', relojPapelTexto: '#0B2239', relojSello: '#C2001D',
   // Lo que falta prender (GPS, permiso, batería), y el fondo de un ícono
   faltaRojo: '#FFE1E7', faltaAmbar: '#FFF1CF', suave: '#DCEBFB',
+  // Lo que se oscurece detrás de una hoja y de la ayuda, y su burbuja
+  velo: '#061425', burbujaAyuda: '#FFFFFF', tintaAyuda: '#0B2239',
 };
 
 // El MAPA sigue oscuro de día (ver app/mapa.js: con un mapa claro de calles
@@ -112,6 +114,7 @@ const NOCHE = {
   relojCanto: '#6E6152', relojLetra: '#182B40', relojAvance: '#D89B3C',
   relojPapel: '#B9AF9F', relojPapelTexto: '#05080C', relojSello: '#7E0B1D',
   faltaRojo: '#2C1216', faltaAmbar: '#241C0C', suave: '#1C2731',
+  velo: '#000000', burbujaAyuda: '#D8CFC2', tintaAyuda: '#05080C',
 };
 
 const PALETAS = { dia: DIA, noche: NOCHE };

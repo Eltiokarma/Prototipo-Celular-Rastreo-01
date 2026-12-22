@@ -201,6 +201,7 @@ const PARES_APK = [
   ['reloj: sello / tarjeta',        t => t.relojSello,     t => t.relojPapel, AA],
   ['falta algo (rojo)',             t => t.rojoTexto,      t => t.faltaRojo, AA],
   ['falta algo (ámbar)',            t => t.ambarTexto,     t => t.faltaAmbar, AA],
+  ['ayuda: texto / burbuja',        t => t.tintaAyuda,     t => t.burbujaAyuda, AA],
   ['texto / suave',                 t => t.blanco,         t => t.suave, AA],
 ];
 
