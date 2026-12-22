@@ -2369,6 +2369,291 @@ function Pie({ children }) {
   );
 }
 
+// ─── EL RITMO DE LA RUTA (19/12) ─────────────────────────────
+// Cuánto toma la vuelta según la hora, y en qué pedazos se va el tiempo. Es
+// de la RUTA: el servidor no guarda ni manda de qué combi salió.
+const MARCHAS = [[8, 'menos de 8'], [12, '8 a 12'], [18, '12 a 18'], [25, '18 a 25'], [Infinity, 'más de 25']];
+const TINTE_MARCHA = [1, 0.72, 0.46, 0.24, 0.09];   // más lento, más fuerte
+const marchaDe = (kmh) => MARCHAS.findIndex(([tope]) => kmh < tope);
+function RitmoDeRuta({ api, rutas }) {
+  const [ruta, setRuta] = React.useState(null);
+  const [dia, setDia] = React.useState('lab');
+  const [r, setR] = React.useState(null);
+  const [error, setError] = React.useState(null);
+  const cual = ruta || (rutas[0] && rutas[0].routeId);
+  React.useEffect(() => {
+    if (!cual) return;
+    let vivo = true;
+    setR(null); setError(null);
+    api(`/admin/ritmo?ruta=${encodeURIComponent(cual)}&dia=${dia}`)
+      .then(d => { if (vivo) setR(d); }).catch(e => { if (vivo) setError(e.message); });
+    return () => { vivo = false; };
+  }, [cual, dia]);
+  const mono = 'JetBrains Mono, monospace';
+  const hh = (h) => `${String(h).padStart(2, '0')}:00`;
+  const min = (s) => `${Math.round(s / 60)} min`;
+  const corto = (s) => s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1).replace('.', ',')} min`;
+  const km = (m) => (m / 1000).toFixed(1).replace('.', ',');
+  const controles = (
+    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 18 }}>
+      {rutas.length > 1 && (
+        <select aria-label="Ruta" value={cual || ''} onChange={e => setRuta(e.target.value)} style={{ ...campo(36), minWidth: 160 }}>
+          {rutas.map(x => <option key={x.routeId} value={x.routeId}>{x.routeId} · {x.name}</option>)}
+        </select>
+      )}
+      {[['lab', 'Lunes a viernes'], ['sab', 'Sábado'], ['dom', 'Domingo']].map(([d, t]) => (
+        <button key={d} aria-pressed={dia === d} onClick={() => setDia(d)}
+          style={{ ...btnSecundario(36), background: dia === d ? HUD.bright : 'transparent', color: dia === d ? '#fff' : HUD.dim }}>{t}</button>
+      ))}
+    </div>
+  );
+  if (!cual) return <Vacio>No hay ninguna ruta cargada.</Vacio>;
+  if (error) return <div>{controles}<Vacio>{error}</Vacio></div>;
+  if (!r) return <div>{controles}<Vacio>Cargando…</Vacio></div>;
+
+  const firmes = r.vueltas.filter(v => v.vueltas >= r.minPasadas);
+  const peor = firmes.reduce((a, v) => !a || v.segundos > a.segundos ? v : a, null);
+  const mejor = firmes.reduce((a, v) => !a || v.segundos < a.segundos ? v : a, null);
+  const tope = r.vueltas.reduce((a, v) => Math.max(a, v.segundos), 0);
+
+  // La banda: con una ruta larga las celdas se juntan de a dos o de a tres,
+  // para que entre toda en la pantalla
+  const celdas = Math.ceil(r.largoM / r.celdaM), junta = Math.max(1, Math.ceil(celdas / 60)), columnas = Math.ceil(celdas / junta);
+  const horas = Array.from(new Set(r.tramos.map(t => t.hora))).sort((a, b) => a - b);
+  const banda = new Map();
+  for (const t of r.tramos) {
+    const k = `${t.hora}|${Math.floor(t.celda / junta)}`, b = banda.get(k) || { seg: 0, n: 0 };
+    b.seg += t.segundos; b.n++; banda.set(k, b);
+  }
+  // Dónde se pierde: lo que tarda de más en su peor hora contra su mejor hora
+  const porCelda = new Map();
+  for (const t of r.tramos) { if (!porCelda.has(t.celda)) porCelda.set(t.celda, []); porCelda.get(t.celda).push(t); }
+  const pierde = [...porCelda].filter(([, ts]) => ts.length > 1).map(([celda, ts]) => {
+    const p = ts.reduce((a, t) => t.segundos > a.segundos ? t : a), m = ts.reduce((a, t) => t.segundos < a.segundos ? t : a);
+    return { celda, p, m, demas: p.segundos - m.segundos, ...(r.lugares[celda] || {}) };
+  }).filter(x => x.demas >= 10).sort((a, b) => b.demas - a.demas).slice(0, 12);
+  const lugar = (x) => `${x.leg === 'vuelta' ? 'Vuelta' : 'Ida'} · km ${km(x.celda * r.celdaM - (x.leg === 'vuelta' ? r.idaM : 0))}`;
+  const COLS = '130px 80px 1fr 1fr 1.5fr 110px';
+
+  return (
+    <div data-ritmo>
+      {controles}
+      <div style={{ ...rotulo(10, HUD.dim2), margin: '0 0 8px 14px' }}>Cuánto toma la vuelta, según la hora en que se sale</div>
+      {r.vueltas.length === 0 ? (
+        <Vacio>Todavía no hay vueltas enteras de estos días en las últimas cuatro semanas.</Vacio>
+      ) : (
+        <div style={{ border: `1px solid ${HUD.divider}`, borderRadius: 12, padding: '14px 16px', background: HUD.surface }}>
+          {peor && mejor && peor.hora !== mejor.hora && (
+            <div style={{ fontSize: 16, lineHeight: 1.5, marginBottom: 12, color: HUD.fg }}>
+              Saliendo a las <strong>{hh(peor.hora)}</strong> la vuelta toma <strong>{min(peor.segundos)}</strong>;
+              a las <strong>{hh(mejor.hora)}</strong>, <strong>{min(mejor.segundos)}</strong>.
+            </div>
+          )}
+          {r.vueltas.map(v => {
+            const pocas = v.vueltas < r.minPasadas;
+            return (
+              <div key={v.hora} data-vuelta-hora={v.hora} title={pocas ? 'Muy pocas vueltas a esta hora: todavía no dice nada' : undefined}
+                style={{ display: 'grid', gridTemplateColumns: '52px 1fr 170px', gap: 10, alignItems: 'center', marginBottom: 6 }}>
+                <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color: HUD.dim2 }}>{hh(v.hora)}</div>
+                <div style={{ height: 12, background: HUD.hueco, borderRadius: 4, overflow: 'hidden' }}>
+                  <div style={{ width: `${tope ? (v.segundos / tope) * 100 : 0}%`, height: '100%', borderRadius: 4,
+                    background: pocas ? HUD.apagado : HUD.bright }} />
+                </div>
+                <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, textAlign: 'right', color: pocas ? HUD.dim3 : HUD.fg }}>
+                  {min(v.segundos)} · {v.vueltas} vuelta{v.vueltas === 1 ? '' : 's'}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div style={{ ...rotulo(10, HUD.dim2), margin: '24px 0 8px 14px' }}>Cómo avanza la ruta, de punta a punta</div>
+      {horas.length === 0 ? (
+        <Vacio>
+          {r.largoM ? `Todavía juntando datos: un pedazo de la ruta aparece cuando tuvo ${r.minPasadas} pasadas a la misma hora.`
+            : 'Esta ruta no tiene el recorrido cargado: sin él no hay pedazos que medir.'}
+        </Vacio>
+      ) : (<>
+        <div style={{ border: `1px solid ${HUD.divider}`, borderRadius: 12, padding: '14px 16px', background: HUD.surface, overflowX: 'auto' }}>
+          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 12, fontSize: 13, color: HUD.dim }}>
+            <span>km/h:</span>
+            {MARCHAS.map(([, t], i) => (
+              <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 14, height: 14, borderRadius: 3, background: HUD.bright, opacity: TINTE_MARCHA[i] }} />{t}
+              </span>
+            ))}
+          </div>
+          <div style={{ minWidth: columnas * 9 + 52 }}>
+            {horas.map(h => (
+              <div key={h} style={{ display: 'grid', gridTemplateColumns: `52px repeat(${columnas}, minmax(0, 1fr))`, gap: 1, marginBottom: 2 }}>
+                <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color: HUD.dim2, lineHeight: '20px' }}>{hh(h)}</div>
+                {Array.from({ length: columnas }, (_, i) => {
+                  const b = banda.get(`${h}|${i}`);
+                  if (!b) return <div key={i} style={{ height: 20 }} title={`${hh(h)}: sin datos suficientes`} />;
+                  const kmh = b.seg ? (b.n * r.celdaM) / b.seg * 3.6 : 99;
+                  const m0 = i * junta * r.celdaM, vta = m0 >= r.idaM && r.largoM > r.idaM;
+                  return <div key={i} data-celda-ritmo title={`${hh(h)} · ${vta ? 'Vuelta' : 'Ida'} km ${km(m0 - (vta ? r.idaM : 0))} · ${Math.round(kmh)} km/h de promedio`}
+                    style={{ height: 20, borderRadius: 2, background: HUD.bright, opacity: TINTE_MARCHA[marchaDe(kmh)] }} />;
+                })}
+              </div>
+            ))}
+            <div style={{ display: 'flex', marginLeft: 52, fontSize: 13, color: HUD.dim2, marginTop: 4 }}>
+              <span style={{ width: `${(r.idaM / r.largoM) * 100}%` }}>Ida →</span>
+              {r.largoM > r.idaM && <span>Vuelta →</span>}
+            </div>
+          </div>
+        </div>
+
+        {pierde.length > 0 && (<div style={{ marginTop: 24 }}>
+          <div style={{ ...rotulo(10, HUD.dim2), margin: '0 0 8px 14px' }}>Donde más se pierde tiempo</div>
+          <Tabla cols={COLS} ancho={760} cabeceras={['Lugar', 'Peor hora', `Los ${r.celdaM} m toman`, 'En su mejor hora', 'Se detienen un momento', '']}>
+            {pierde.map(x => (
+              <FilaTabla key={x.celda} cols={COLS}>
+                <div data-pierde style={{ fontWeight: 700, fontSize: 14 }}>{lugar(x)}</div>
+                <div style={{ fontFamily: mono, fontSize: 13 }}>{hh(x.p.hora)}</div>
+                <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 800 }}>{corto(x.p.segundos)}</div>
+                <div style={{ fontFamily: mono, fontSize: 13 }}>{corto(x.m.segundos)} <span style={{ color: HUD.dim2 }}>({hh(x.m.hora)})</span></div>
+                <div style={{ fontSize: 13 }}>
+                  {x.p.detenidas ? `${Math.round(x.p.detenidas / x.p.pasadas * 100)} % de las pasadas, unos ${x.p.segDetenida} s` : 'Casi nunca'}
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  {x.lat != null && <a href={`https://maps.google.com/?q=${x.lat},${x.lng}`} target="_blank" rel="noreferrer"
+                    style={{ color: HUD.bright, fontSize: 13, fontWeight: 700 }}>Ver en mapa</a>}
+                </div>
+              </FilaTabla>
+            ))}
+          </Tabla>
+        </div>)}
+      </>)}
+      <Pie>
+        De las últimas cuatro semanas, sin contar los terminales ni las salidas de ruta. <strong>Se detienen un momento</strong> son
+        paradas de 15 segundos a 3 minutos: un semáforo, un paradero o una cola; cuál de los tres lo sabe quien conoce la esquina.
+        Las de más de 3 minutos están en «Dónde se traba». Aquí no se guarda qué combi ni qué chofer fue.
+      </Pie>
+    </div>
+  );
+}
+
+// ─── LA CAJA NEGRA (22/12) ───────────────────────────────────
+// Sólo la gerencia de toda la cooperativa. Acá no se listan los excesos de
+// cada chofer a propósito: son suyos, los ve en su Perfil.
+function CajaNegra({ api, token, run, busy, setError }) {
+  const [d, setD] = React.useState(null);
+  const [limite, setLimite] = React.useState('');
+  const [prender, setPrender] = React.useState(false);
+  const [nueva, setNueva] = React.useState(null);   // { vehicleId, cuando, motivo }
+  const cargar = () => api('/admin/caja').then(x => { setD(x); setLimite(String(x.limiteKmh)); }).catch(e => setError(e.message));
+  React.useEffect(() => { cargar(); }, []);
+  if (!d) return null;
+  const cuando = (t) => new Date(t).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+  const guardar = (cuerpo, msg) => run(async () => { await api('/admin/caja', { method: 'POST', body: JSON.stringify(cuerpo) }); setPrender(false); await cargar(); }, msg);
+  const bajar = async (c) => {
+    try {
+      const r = await fetch(`${HTTP_URL}/admin/cajas/${c.id}.csv`, { headers: { Authorization: 'Bearer ' + token } });
+      if (!r.ok) throw new Error('No se pudo descargar');
+      const url = URL.createObjectURL(await r.blob()), a = document.createElement('a');
+      a.href = url; a.download = `caja-negra-${c.id}-${c.vehicleId}.csv`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) { setError(e.message); }
+  };
+  const parrafo = { fontSize: 14, lineHeight: 1.6, color: HUD.fg2, margin: 0 };
+  const COLS = '90px 160px 1fr 170px 300px';
+  return (
+    <section data-caja-negra style={{ marginTop: 34, maxWidth: 980 }}>
+      <h2 style={{ fontFamily: black, fontSize: 20, margin: '0 0 6px', color: HUD.fg }}>Velocidad y caja negra</h2>
+      <div style={{ display: 'grid', gap: 12, maxWidth: 680 }}>
+        <p style={parrafo}>
+          Guarda por dónde y a qué velocidad va cada combi. Se borra solo a las {d.horas} horas. Si hay un SOS, los {d.antesMin} minutos
+          de antes y los {d.despuesMin} de después quedan congelados: el sistema no deja cambiarlos ni borrarlos antes de su plazo.
+        </p>
+        <p style={parrafo}>
+          Cada chofer ve su velocidad en su Perfil. Aquí no se muestra: la cooperativa solo ve y baja lo congelado, y cada descarga
+          queda en Actividad.
+        </p>
+        <div role="status" style={{ display: 'flex', gap: 10, padding: '11px 13px', borderRadius: 12, fontSize: 14, lineHeight: 1.55,
+          background: d.activa && d.firmaron === d.choferes ? HUD.verdeFondo : HUD.ambarFondo,
+          color: d.activa && d.firmaron === d.choferes ? HUD.verdeTinta : HUD.ambarTinta }}>
+          <span>
+            <b>{d.activa ? 'Prendida.' : 'Apagada.'}</b>{' '}
+            {d.firmaron} de {d.choferes} chofer{d.choferes === 1 ? '' : 'es'} {d.firmaron === 1 ? 'aceptó' : 'aceptaron'} la caja negra en su consentimiento.
+            {d.firmaron < d.choferes && ' De los demás no se guarda nada. Se anota en Personas → Consentimiento.'}
+          </span>
+        </div>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>
+          <label style={{ display: 'grid', gap: 6 }}>
+            <span style={rotulo(9)}>Límite (km/h)</span>
+            <input data-limite-kmh value={limite} inputMode="numeric" onChange={e => setLimite(e.target.value.replace(/\D/g, '').slice(0, 3))}
+              style={{ ...campo(42), width: 110 }} />
+          </label>
+          <button disabled={busy || !limite || Number(limite) === d.limiteKmh} style={btnSecundario(42)}
+            onClick={() => guardar({ limiteKmh: Number(limite) }, 'Límite guardado')}>Guardar límite</button>
+          {d.activa
+            ? <button data-caja-apagar disabled={busy} style={btnSecundario(42)} onClick={() => guardar({ activa: false }, 'Caja negra apagada')}>Apagar</button>
+            : <button data-caja-prender disabled={busy} style={btnPrimario(42)} onClick={() => setPrender(true)}>Prender la caja negra</button>}
+        </div>
+        <p style={{ ...parrafo, color: HUD.dim2 }}>En zona urbana el máximo es 50 km/h en avenidas y 30 en calles. El sistema usa un solo límite para toda la cooperativa.</p>
+        {prender && (
+          <div role="alertdialog" aria-label="Prender la caja negra" style={{ border: `1px solid ${HUD.ambarBorde}`, background: HUD.ambarFondo, color: HUD.ambarTinta, borderRadius: 12, padding: 14 }}>
+            <div style={{ fontSize: 14, lineHeight: 1.6, marginBottom: 12 }}>
+              Antes de prenderla, los choferes tienen que saberlo: el texto está en el{' '}
+              <a href={`${HTTP_URL}/consentimiento`} target="_blank" rel="noreferrer" style={{ color: HUD.bright }}>consentimiento</a> para firmar.
+              Si la policía o la fiscalía piden lo guardado, la cooperativa tiene que entregarlo, la favorezca o no.
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button data-caja-confirmar disabled={busy} style={btnPrimario(40)} onClick={() => guardar({ activa: true }, 'Caja negra prendida')}>Prender</button>
+              <button style={btnSecundario(40)} onClick={() => setPrender(false)}>Cancelar</button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div style={{ ...rotulo(10, HUD.dim2), margin: '24px 0 8px 14px' }}>Guardado por un SOS o un accidente</div>
+      {d.cajas.length === 0 ? <Vacio>Nada congelado.</Vacio> : (
+        <Tabla cols={COLS} ancho={940} cabeceras={['Combi', 'Hora', 'Motivo', 'Se guarda hasta', '']}>
+          {d.cajas.map(c => (
+            <FilaTabla key={c.id} cols={COLS}>
+              <div data-caja={c.id} style={{ fontFamily: mono, fontWeight: 700 }}>{c.vehicleId}</div>
+              <div style={{ fontFamily: mono, fontSize: 13 }}>{cuando(c.cuando)}</div>
+              <div style={{ fontSize: 13, overflowWrap: 'anywhere' }}>{c.motivo}<div style={{ color: HUD.dim2 }}>
+                {c.puntos ? `${c.puntos} posiciones` : 'Sin posiciones: no se la estaba midiendo'}{c.huella ? '' : ' · todavía abierta'}</div></div>
+              <div style={{ fontFamily: mono, fontSize: 13 }}>{new Date(c.guardarHasta).toLocaleDateString('es-PE')}</div>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                {!c.accidente && <button disabled={busy} style={btnSecundario(36)} title="Lo guarda cinco años. No se puede deshacer."
+                  onClick={() => run(async () => { await api(`/admin/cajas/${c.id}/accidente`, { method: 'POST', body: '{}' }); await cargar(); }, 'Se guarda cinco años')}>Fue un accidente</button>}
+                <button data-caja-bajar={c.id} style={btnSecundario(36)} onClick={() => bajar(c)}>Bajar</button>
+              </div>
+            </FilaTabla>
+          ))}
+        </Tabla>
+      )}
+      <div style={{ marginTop: 14 }}>
+        {!nueva ? (
+          <button data-caja-manual style={btnSecundario(40)} onClick={() => setNueva({ vehicleId: d.combis[0] || '', cuando: '', motivo: '' })}>Congelar un accidente sin SOS</button>
+        ) : (
+          <div style={{ display: 'grid', gap: 10, maxWidth: 560 }}>
+            <p style={parrafo}>Solo sirve para las últimas {d.horas} horas. Una vez congelado no se puede deshacer.</p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <select aria-label="Combi" value={nueva.vehicleId} onChange={e => setNueva({ ...nueva, vehicleId: e.target.value })} style={{ ...campo(42), minWidth: 130 }}>
+                {d.combis.map(v => <option key={v} value={v}>{v}</option>)}
+              </select>
+              <input aria-label="Hora del accidente" type="datetime-local" value={nueva.cuando} onChange={e => setNueva({ ...nueva, cuando: e.target.value })} style={{ ...campo(42), flex: 1, minWidth: 210 }} />
+            </div>
+            <input aria-label="Motivo" value={nueva.motivo} maxLength={200} placeholder="Qué pasó y dónde" onChange={e => setNueva({ ...nueva, motivo: e.target.value })} style={{ ...campo(42), width: '100%' }} />
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button disabled={busy || !nueva.cuando || !nueva.motivo.trim()} style={btnPrimario(40)} onClick={() => run(async () => {
+                await api('/admin/cajas', { method: 'POST', body: JSON.stringify({ ...nueva, cuando: new Date(nueva.cuando).getTime() }) });
+                setNueva(null); await cargar();
+              }, 'Congelado')}>Congelar</button>
+              <button style={btnSecundario(40)} onClick={() => setNueva(null)}>Cancelar</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 // El consentimiento firmado de cada chofer y cobrador (Ley 29733,
 // PENDIENTES 0.10). El papel lo guarda la cooperativa; acá se anota que
 // existe, de qué fecha y de qué versión del formulario. Si el formulario
@@ -2377,6 +2662,7 @@ function PanelConsentimiento({ users, vigente, api, run, busy }) {
   const [abierto, setAbierto] = React.useState(false);
   const [fechas, setFechas] = React.useState({});
   const [retiro, setRetiro] = React.useState(null);      // { unitId, motivo }
+  const [cajas, setCajas] = React.useState({});          // quién marcó la casilla de la caja negra
   const hoyIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const gente = (users || []).filter(u => u.role === 'driver' || u.role === 'collector' || !u.role);
   const estado = (u) => !u.consentimientoFecha ? 'falta' : (vigente && u.consentimientoVersion !== vigente) ? 'vieja' : 'ok';
@@ -2397,7 +2683,8 @@ function PanelConsentimiento({ users, vigente, api, run, busy }) {
         <div style={{ fontSize: 12, color: HUD.fg2, lineHeight: 1.5, marginBottom: 10 }}>
           Cada chofer y cobrador firma en papel el formulario
           {' '}<a href={`${HTTP_URL}/consentimiento`} target="_blank" rel="noreferrer" style={{ color: HUD.bright }}>(abrir para imprimir)</a>.
-          {' '}La cooperativa guarda el original y le da una copia. Acá se anota la fecha del papel.
+          {' '}La cooperativa guarda el original y le da una copia. Acá se anota la fecha del papel, y si marcó la casilla
+          de la velocidad y la caja negra: a quien no la marcó no se le guarda la velocidad.
           {vigente && <> Versión vigente del formulario: <strong>{vigente}</strong>.</>}
         </div>
         {gente.map(u => {
@@ -2410,7 +2697,7 @@ function PanelConsentimiento({ users, vigente, api, run, busy }) {
               </span>
               <span data-estado={e} style={{ fontSize: 12, fontWeight: 700,
                 color: e === 'ok' ? HUD.verdeTinta : HUD.ambarTinta }}>
-                {e === 'ok' ? `firmó el ${fecha(u.consentimientoFecha)}`
+                {e === 'ok' ? `firmó el ${fecha(u.consentimientoFecha)}${u.role === 'collector' ? '' : u.consentimientoCaja ? ' · con caja negra' : ' · sin caja negra'}`
                   : e === 'vieja' ? `firmó la versión ${u.consentimientoVersion}: falta firmar la nueva`
                   : 'falta firmar'}
               </span>
@@ -2418,9 +2705,16 @@ function PanelConsentimiento({ users, vigente, api, run, busy }) {
                 <input type="date" data-fecha-consentimiento={u.unitId} value={fechas[u.unitId] || hoyIso()} max={hoyIso()}
                   onChange={ev => setFechas(f => ({ ...f, [u.unitId]: ev.target.value }))}
                   aria-label={`Fecha en que firmó ${nombre(u)}`} style={{ ...campo(32), fontSize: 12, width: 150 }} />
+                {u.role !== 'collector' && (
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: HUD.fg2, minHeight: 32, cursor: 'pointer' }}>
+                    <input type="checkbox" data-marco-caja={u.unitId} checked={!!cajas[u.unitId]} style={{ width: 18, height: 18 }}
+                      onChange={ev => setCajas(c => ({ ...c, [u.unitId]: ev.target.checked }))} />
+                    Marcó la caja negra
+                  </label>
+                )}
                 <button data-anotar-consentimiento={u.unitId} disabled={busy}
                   onClick={() => run(() => api(`/admin/users/${encodeURIComponent(u.unitId)}/consentimiento`, {
-                    method: 'POST', body: JSON.stringify({ firmado: true, fecha: fechas[u.unitId] || hoyIso() }),
+                    method: 'POST', body: JSON.stringify({ firmado: true, fecha: fechas[u.unitId] || hoyIso(), caja: !!cajas[u.unitId] }),
                   }), `Anotado: ${nombre(u)} firmó el consentimiento`)}
                   style={btnChico(HUD.fg2)}>Anotar firma</button>
               </>)}
@@ -2921,6 +3215,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
       setEmpForm({
         name: d.empresa.name || '', ruc: d.empresa.ruc || '',
         contacto: d.empresa.contacto || '', telefonoCentral: d.empresa.telefonoCentral || '',
+        telefonoSerenazgo: d.empresa.telefonoSerenazgo || '',
       });
     })
     .catch(e => setError(e.message));
@@ -3093,6 +3388,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
       ['routes', 'Rutas', routeList.length || null],
       ['metrics', 'Vueltas', vueltas ? vueltas.resumen.cerradas : null],
       ['trabas', 'Dónde se traba', trabas ? trabas.paradas.filter(p => p.medida).length || null : null],
+      ['ritmo', 'Ritmo de la ruta', null],
       ['informes', 'Informes', null],
     ]],
     ['La cooperativa', [
@@ -3111,6 +3407,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
     shifts: ['Turnos', 'Entradas y salidas de la jornada, por unidad.'],
     metrics: ['Vueltas', 'Cada vuelta cerrada con su duración y la brecha promedio que mantuvo.'],
     trabas: ['Dónde se traba', 'En qué punto del recorrido y a qué hora se detienen las combis, y en qué tramo se corta siempre la señal. Es de la RUTA, no de un chofer.'],
+    ritmo: ['Ritmo de la ruta', 'Cuánto toma la vuelta según la hora, y en qué pedazos del recorrido se va el tiempo.'],
     informes: ['Informes', 'Descargas para la cooperativa: vueltas, brechas y turnos en un rango de fechas.'],
     empresa: ['Empresa', 'Datos de la cooperativa que se muestran en el panel y en la app del chofer.'],
     audit: ['Actividad', 'Todo lo que se hizo en el panel de esta cooperativa. Solo la de ustedes.'],
@@ -3126,7 +3423,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
 
   const ICONO_TAB = {
     users: 'personas', vehicles: 'vehiculo', shifts: 'reloj', routes: 'ruta', metrics: 'vueltas',
-    trabas: 'traba', informes: 'informe', empresa: 'empresa', gerencia: 'numeros', audit: 'actividad',
+    trabas: 'traba', ritmo: 'reloj', informes: 'informe', empresa: 'empresa', gerencia: 'numeros', audit: 'actividad',
   };
   const rielItem = (key, etiqueta, cuenta) => (
     <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? 'page' : undefined} style={{
@@ -4390,6 +4687,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                 propósito: dos combis nunca frenan en el mismo metro, y un
                 mapa de puntos sueltos no muestra el patrón que sí muestra
                 «entre el 40 % y el 45 % de la ida». */}
+            {tab === 'ritmo' && <RitmoDeRuta api={api} rutas={routeList} />}
             {tab === 'trabas' && (<div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 14 }}>
                 <div style={{ flex: 1 }} />
@@ -4879,6 +5177,19 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                         alguien (un celular de guardia). Los choferes lo reciben al volver a entrar a la app.
                       </span></div>
                     </div>
+                    {/* El 105, el 106 y el 116 son nacionales y la app los trae
+                        puestos. El serenazgo es de cada municipalidad. */}
+                    <div>
+                      <div style={{ ...rotulo(9), marginBottom: 6 }}>Teléfono del serenazgo (opcional)</div>
+                      <input value={empForm.telefonoSerenazgo || ''} placeholder="El de la municipalidad de su distrito" inputMode="tel"
+                        data-telefono-serenazgo
+                        onChange={e => setEmpForm({ ...empForm, telefonoSerenazgo: e.target.value })}
+                        style={{ ...campo(44), width: '100%' }} />
+                      <div style={{ marginTop: 8, fontSize: 14, lineHeight: 1.55, color: HUD.dim2 }}>
+                        Sale en la lista de emergencias de la app, junto a la policía (105), el SAMU (106) y los
+                        bomberos (116). Llámenlo una vez antes de guardarlo: un número viejo ahí es peor que ninguno.
+                      </div>
+                    </div>
                     <div style={{ display: 'flex', gap: 10 }}>
                       <button disabled={busy} onClick={() => run(async () => {
                         await api('/admin/company', { method: 'POST', body: JSON.stringify(empForm) });
@@ -4887,6 +5198,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                       <button onClick={() => setEmpForm({
                         name: empresa.empresa.name || '', ruc: empresa.empresa.ruc || '',
                         contacto: empresa.empresa.contacto || '', telefonoCentral: empresa.empresa.telefonoCentral || '',
+                        telefonoSerenazgo: empresa.empresa.telefonoSerenazgo || '',
                       })} style={btnSecundario(42)}>Descartar</button>
                     </div>
                   </div>
@@ -4898,9 +5210,12 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                     {empresa.empresa.ruc && <div>RUC · {empresa.empresa.ruc}</div>}
                     {empresa.empresa.contacto && <div>Contacto · {empresa.empresa.contacto}</div>}
                     <div>Central para emergencias · {empresa.empresa.telefonoCentral || 'sin cargar'}</div>
+                    <div>Serenazgo · {empresa.empresa.telefonoSerenazgo || 'sin cargar'}</div>
                     <div style={{ marginTop: 8 }}>Estos datos, y el logo, los corrige la cuenta de gerencia.</div>
                   </div>
                 )}
+
+                {empresa.puedeEditar && <CajaNegra api={api} token={session.token} run={run} busy={busy} setError={setError} />}
 
                 <Pie>
                   El código de la cooperativa es <strong>{empresa.empresa.companyId}</strong> y
@@ -5516,6 +5831,11 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                   // Ley 29733 (PENDIENTES 0.10)
                   consentimiento_firmado: { label: 'anotó el consentimiento firmado de', color: HUD.green },
                   consentimiento_retirado: { label: 'anotó que retiró su consentimiento', color: HUD.amber },
+                  caja_config: { label: 'cambió la caja negra', color: HUD.amber },
+                  caja_congelada: { label: 'congeló la caja negra de', color: HUD.amber },
+                  caja_sellada: { label: 'selló la caja negra de', color: HUD.dim },
+                  caja_accidente: { label: 'marcó como accidente la caja negra de', color: HUD.amber },
+                  caja_bajada: { label: 'bajó la caja negra de', color: HUD.amber },
                   datos_exportados: { label: 'bajó todos los datos de', color: HUD.amber },
                   reset_clave: { label: 'reseteó la clave de', color: HUD.amber },
                   combis: { label: 'cambió las combis que puede manejar', color: HUD.bright },

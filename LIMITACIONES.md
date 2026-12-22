@@ -211,7 +211,36 @@ limitación se resuelva o aparezca una nueva.
   a propósito: el error barato es no marcar una entrada real (la parcial
   queda en los números igual), el caro es marcar una falsa.
 - El GPS urbano tiene error típico de 5–30 m, y algunos equipos no
-  reportan velocidad (se muestra 0).
+  reportan velocidad (se muestra 0; en la caja negra queda vacía, que no es
+  lo mismo).
+
+### La caja negra y la velocidad (22/12)
+
+- **Mide un teléfono, no la combi.** Sin señal GPS, sin batería o con el
+  permiso quitado no hay dato, y el hueco queda como hueco.
+- **La hora es la del teléfono.** Si su reloj está corrido, la caja también.
+- **Un solo límite por cooperativa.** El sistema no sabe si la combi va por una
+  avenida (50) o por una calle (30): un exceso es contra el límite que puso la
+  gerencia, no contra la norma de esa cuadra.
+- **«Nadie puede cambiarlo» es verdad en el sistema, no para quien administra
+  el servidor.** La base rechaza los cambios, pero quien tenga acceso al
+  archivo podría quitar esa protección. La huella lo delataría si se la
+  compara con la que quedó en la Actividad o en una descarga anterior.
+- **Se congela con cualquier SOS**, también uno por una llanta: quien acaba de
+  chocar no se pone a elegir el motivo.
+- **Las APK anteriores mandan 0 cuando el aparato no da la velocidad.** En
+  esas, un 0 en la caja no prueba que la combi estuviera detenida.
+- El archivo del detalle (`…-caja.db`) no entra en los respaldos: si se pierde
+  el disco se pierden esas 72 horas. Lo congelado sí se respalda.
+
+### El ritmo de la ruta (22/12)
+
+- **Empieza el día que se publica** para los pedazos de 200 m; la vuelta por
+  hora sí usa las vueltas ya guardadas. Un pedazo aparece con cinco pasadas a
+  la misma hora.
+- **No distingue un semáforo de un paradero.** Dice dónde se detienen, a qué
+  hora y cuánto; qué hay en esa esquina lo sabe la gente de la ruta.
+- Al cambiar el recorrido se empieza a juntar de nuevo.
 
 ### Brecha promedio por vuelta
 

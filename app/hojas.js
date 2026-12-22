@@ -48,14 +48,14 @@ export function Parrafo({ C, children }) {
 }
 
 // Un botón redondo de 44: con un ícono o una letra, siempre con etiqueta
-export function Redondo({ C, icono, letra, lleno, etiqueta, onPress }) {
+export function Redondo({ C, icono, letra, lleno, tinta, etiqueta, onPress }) {
   return (
     <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={etiqueta}
       style={({ pressed }) => [{
         width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: lleno ? C.brillante : C.panel, borderWidth: lleno ? 0 : 1, borderColor: C.linea,
+        backgroundColor: lleno ? C.brillante : C.panel, borderWidth: lleno ? 0 : tinta ? 1.5 : 1, borderColor: tinta || C.linea,
       }, pressed && { opacity: 0.55 }]}>
-      {icono ? <Icono nombre={icono} tam={20} color={lleno ? C.sobreBrillante : C.blanco} />
+      {icono ? <Icono nombre={icono} tam={tinta ? 26 : 20} color={tinta || (lleno ? C.sobreBrillante : C.blanco)} />
         : <Text maxFontSizeMultiplier={1.2} style={{ color: lleno ? C.sobreBrillante : C.blanco, fontSize: 17, fontWeight: '700' }}>{letra}</Text>}
     </Pressable>
   );
@@ -177,7 +177,7 @@ export function HojaUbicacion({ C, quieto, abajo, pedir, onSi, onNo }) {
       {[
         ['Qué se usa', 'La ubicación de este teléfono.'],
         ['Cuándo', 'Desde que sales a ruta hasta que sales de ruta, también con la pantalla apagada o la app en segundo plano. Antes de salir no se manda nada: solo si tienes la app abierta mira si ya estás manejando, para avisarte y sacarte a ruta al minuto.'],
-        ['Para qué', 'Mostrar tu combi en el mapa de tu cooperativa y medir la brecha con las otras.'],
+        ['Para qué', 'Mostrar tu combi en el mapa de tu cooperativa, medir la brecha con las otras y ubicarte si pides ayuda. Si tu cooperativa prendió la caja negra y tú la aceptaste al firmar, también tu velocidad: el detalle se borra a las 72 horas.'],
       ].map(([t, d]) => (
         <View key={t}>
           <Text style={{ color: C.blanco, fontSize: 16, fontWeight: '700' }}>{t}</Text>

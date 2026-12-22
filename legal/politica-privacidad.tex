@@ -1,13 +1,13 @@
 % La política de privacidad, para imprimir y para el expediente del abogado.
 % Dice LO MISMO que /privacidad (server/privacidad.html), vigente desde el
-% 11/11/2026: si una cambia, cambia la otra (y el consentimiento con ellas).
+% 22/12/2026: si una cambia, cambia la otra (y el consentimiento con ellas).
 \documentclass[10.5pt,a4paper]{article}
 \input{preambulo}
 \begin{document}
-\documento{Política de privacidad — Control de ruta}{vigente desde el 11/11/2026}
+\documento{Política de privacidad — Control de ruta}{vigente desde el 22/12/2026}
 
 {\LARGE\bfseries Política de privacidad — Control de ruta}\par
-{\small\color{tenue}Vigente desde el 11 de noviembre de 2026 · publicada en \texttt{/privacidad} del servidor}
+{\small\color{tenue}Vigente desde el 22 de diciembre de 2026 · publicada en \texttt{/privacidad} del servidor}
 
 \textbf{Control de ruta} es la aplicación del conductor y el cobrador de una
 cooperativa de transporte que contrató este sistema de control de flota. La
@@ -40,6 +40,8 @@ registro abierto ni usuarios anónimos.
   ruta, ausente o fuera de ruta ---incluido \textbf{dónde terminó el
   turno}---, dónde se cortó y volvió la señal, dónde la combi estuvo parada y
   dónde salió del trazado. No es el recorrido continuo: son esos puntos.
+\item \textbf{Velocidad y caja negra} (apagada, salvo que la gerencia de la cooperativa la prenda; y solo de quien la aceptó en su consentimiento): por dónde va el conductor y a qué velocidad durante el turno. El detalle se borra solo a las 72 horas y no entra en las copias de respaldo. De él salen los \textbf{excesos sostenidos} de velocidad, que el conductor ve en su Perfil y que el sistema no muestra a la cooperativa. Con un SOS, o si la gerencia avisa de un accidente, los 30 minutos de antes y los 10 de después quedan \textbf{congelados}: el sistema no deja cambiarlos ni borrarlos antes de su plazo, y cada descarga queda anotada. La velocidad del momento sí se ve en el mapa de Despacho, con caja negra o sin ella. Son medidas de un GPS, con su margen de error; no dicen quién tuvo la culpa.
+\item \textbf{Ritmo de la ruta}: cuánto se tarda en cada pedazo del recorrido según la hora. Son sumas de todas las combis juntas; no se guarda de qué combi ni de qué conductor salieron.
 \item \textbf{Marcas automáticas}: el sistema anota por su cuenta señales como
   «GPS sospechoso», «entrada tardía», «salió solo», «fuera de ruta» o «reloj
   adelantado». Son avisos para que una persona de la cooperativa los mire:
@@ -67,6 +69,7 @@ comparten con terceros para sus propios fines.}
 \item \textbf{Su cooperativa}: el personal de Despacho y gerencia de la propia
   cooperativa, dentro de su alcance. Una cooperativa nunca ve datos de otra.
 \item \textbf{El operador del sistema}, para administrar el servicio y dar soporte.
+\item \textbf{La policía, la fiscalía o un juez}, si lo piden formalmente: lo entrega la cooperativa, que es la responsable de los datos.
 \item \textbf{Proveedores de infraestructura}, solo lo mínimo para funcionar: el
   servidor se aloja en Railway, y el fondo del mapa puede pedir imágenes de
   mapa a Geoapify (ese pedido lleva la dirección IP del teléfono, como
@@ -89,7 +92,10 @@ Registro de actividad: inicios de sesión & 90 días\\
 Registro de actividad: lo del recorrido (desvíos, SOS, cambios de combi) & 365 días\\
 Registro de actividad: altas, bajas, cambios de clave y correcciones & 2 años\\
 Lugares puntuales del turno (inicio y fin, ausencias, cortes de señal, paradas) y marcas automáticas & 120 días\\
-Posición en vivo & Solo la última conocida; no se guarda el recorrido continuo (sólo los lugares puntuales de arriba)\\
+Velocidad y recorrido detallados (caja negra) & 72 horas\\
+Excesos de velocidad & 120 días\\
+Caja negra congelada & 365 días por un SOS; 5 años si fue un accidente\\
+Posición en vivo & Solo la última conocida; el recorrido continuo no se guarda, salvo la caja negra de arriba\\
 Estado del teléfono (batería, ahorro de batería) & Solo el último valor, en memoria; no se guarda\\
 Copias de respaldo cifradas & Las borra el almacenamiento a los 30 días\\
 Grabaciones de recorrido & Hasta 25 por cooperativa; las más viejas se borran solas\\

@@ -384,7 +384,7 @@
         type: 'gps',
         lat: latitude,
         lng: longitude,
-        speed: kmh ? Math.round(kmh) : 0, // km/h
+        speed: kmh != null && Number.isFinite(kmh) ? Math.round(kmh) : null, // km/h; null: no se sabe
         routeProgress,
         // Los metros de error del GPS, como manda la app nativa: con más de
         // 100 m el servidor no juzga desvío ni parada (TRUCOS, T11).

@@ -93,6 +93,22 @@ async function deslizarSos(pg) {
   const m = await pedir('/marca', { headers: { Authorization: 'Bearer ' + L.body.token } });
   ok('y con /marca, para estar al día sin volver a entrar', m.body.marca && m.body.marca.central === '+51951234567', m.body.marca && m.body.marca.central);
 
+  console.log('\nEL SERENAZGO, PARA LA LISTA DE EMERGENCIAS DE LA APP (19/12)');
+  r = await pedir('/admin/company', { method: 'POST', headers: HG, body: JSON.stringify({ name: nombre, telefonoSerenazgo: 'el de la plaza' }) });
+  ok('lo que no es un número se rechaza y dice cuál', r.status === 400 && /serenazgo/.test(r.body.error), r.body);
+  r = await pedir('/admin/company', { method: 'POST', headers: HG, body: JSON.stringify({ name: nombre, telefonoSerenazgo: '(051) 000-000' }) });
+  ok('la gerencia lo carga y no toca el de la central',
+     r.body.empresa.telefonoSerenazgo === '051000000' && r.body.empresa.telefonoCentral === '+51951234567', r.body.empresa);
+  const L2 = await login('pedro', 'clave12345');
+  const m2 = await pedir('/marca', { headers: { Authorization: 'Bearer ' + L2.body.token } });
+  ok('le llega al chofer con el login y con /marca', L2.body.serenazgo === '051000000' && m2.body.marca.serenazgo === '051000000');
+  const app = fs.readFileSync(RAIZ + '/app/App.js', 'utf8');
+  const puerta = app.slice(app.indexOf('const cabecera = ('), app.indexOf('const capaDeAyuda'));
+  ok('en la app, el botón va al lado del «?», en la cabecera de todas las caras',
+     puerta.indexOf('Teléfonos de emergencia') > 0 && puerta.indexOf('Teléfonos de emergencia') < puerta.indexOf('letra="?"'));
+  ok('con el 105, el 106 y el 116 puestos, sin depender de nada cargado',
+     ["['106', 'SAMU'", "['116', 'Bomberos'", "['105', 'Policía'"].every(x => app.slice(app.indexOf('function telefonosDeEmergencia')).includes(x)));
+
   console.log('\nEN LA WEB DEL CHOFER, SIN INTERNET');
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   const errores = [];

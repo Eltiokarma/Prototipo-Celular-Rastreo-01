@@ -5,7 +5,7 @@
 \documentclass[10.5pt,a4paper]{article}
 \input{preambulo}
 \begin{document}
-\documento{Contrato de encargo de tratamiento de datos personales}{borrador del 11/11/2026}
+\documento{Contrato de encargo de tratamiento de datos personales}{borrador del 22/12/2026}
 
 {\LARGE\bfseries Contrato de encargo de tratamiento de datos personales}\par
 {\small\color{tenue}Servicio de control de flota «Control de ruta» · Ley N.º 29733 y su Reglamento (D.S. N.º 016-2024-JUS)}
@@ -13,14 +13,14 @@
 \begin{borrador}
 \textbf{Borrador para revisión de un abogado} (ver \texttt{legal/LEEME.md}).
 Lo \completar{ámbar entre corchetes} es lo que hay que completar o decidir.
-Las cláusulas técnicas describen lo que el sistema hace de verdad al 11/11/2026:
+Las cláusulas técnicas describen lo que el sistema hace de verdad al 22/12/2026:
 si el sistema cambia, cambian ellas.
 \end{borrador}
 
 Conste por el presente documento el contrato de encargo de tratamiento de
 datos personales que celebran:
 
-\begin{itemize}[leftmargin=14pt]
+\begin{itemize}[leftmargin=14pt]\raggedright
 \item \textbf{LA COOPERATIVA}: \llenar[6cm], RUC \llenar[3cm], con domicilio en
   \llenar[7cm], representada por \llenar[5cm], identificado con DNI \llenar[2.6cm],
   según poder inscrito en \llenar[4cm]; en calidad de \textbf{titular del banco
@@ -47,6 +47,8 @@ Ubicación durante el turno, incluida la que se emite con la pantalla apagada o 
 Ubicación leída sin enviarse en la pantalla de inicio de turno & Detectar que se está manejando sin haber iniciado el turno\\
 Mensajes del chat: texto, notas de voz, fotos, emergencias (SOS) & Coordinación de la operación y atención de emergencias\\
 Lugares puntuales del turno, con su hora: dónde se declaró en ruta, ausente o fuera (incluido dónde terminó el turno), cortes de señal, paradas, salidas del trazado & Horas en ruta, señal y presencia, «dónde se traba» la ruta\\
+Velocidad y recorrido detallados durante el turno («caja negra»), sólo si LA COOPERATIVA la prende y sólo de quien la aceptó en su consentimiento & Que el conductor conozca su propia velocidad; reconstruir los hechos después de un SOS o un accidente (cláusula decimocuarta)\\
+Tiempo de recorrido por tramo y hora, sumado de todas las unidades, sin unidad ni persona & Saber en qué lugares y a qué horas se demora la ruta\\
 Marcas automáticas («GPS sospechoso», «entrada tardía», «salió solo», «fuera de ruta», «reloj adelantado») & Avisos para que una persona de LA COOPERATIVA los revise. \textbf{No producen ninguna decisión por sí solas}: LA COOPERATIVA se compromete a no sancionar a nadie sólo por una marca automática y a explicarla si el titular lo pide\\
 Estado del teléfono durante el turno (batería, ahorro de energía, versión de la app), sin almacenarse & Explicar por qué una unidad dejó de verse\\
 Registro de actividad: accesos, altas, bajas, cambios de clave, correcciones & Seguridad y trazabilidad de las acciones administrativas\\
@@ -133,6 +135,10 @@ Vueltas, tramos y desvíos & 120 días\\
 Lugares puntuales del turno y marcas automáticas & 120 días\\
 Turnos y emergencias (SOS) & 365 días\\
 Registro de actividad & accesos 90 días; operación 365 días; gestión 730 días\\
+Velocidad y recorrido detallados (caja negra) & 72 horas; no entran en las copias de respaldo\\
+Excesos de velocidad & 120 días\\
+Caja negra congelada & 365 días por un SOS; 5 años si fue un accidente \completar{plazos a confirmar}\\
+Tiempo por tramo y hora (sin unidad ni persona) & 120 días\\
 Posición en vivo y estado del teléfono & sólo el último valor\\
 Copias de respaldo & 30 días\\
 \bottomrule
@@ -154,7 +160,7 @@ Al terminar el contrato, EL ENCARGADO:
   una copia de sus datos en formato abierto (CSV).
 \item Borrará los datos de LA COOPERATIVA del sistema dentro de los
   \completar{30} días siguientes. Las copias de respaldo que los contengan se
-  borran solas a los 30 días de hechas.
+  borran solas a los 30 días de hechas. Las cajas negras congeladas se entregan a LA COOPERATIVA antes de borrar, y ella las conserva hasta cumplir su plazo.
 \item Le confirmará el borrado por escrito.
 \end{enumerate}
 Salvo que una ley le obligue a conservar algo, en cuyo caso lo dirá.
@@ -169,7 +175,18 @@ Cada parte responde por los incumplimientos que le sean imputables. EL
 ENCARGADO que use los datos para un fin distinto del encargado será
 considerado responsable del tratamiento por ese uso.
 
-\section{Decimocuarta — Vigencia}
+\section{Decimocuarta — Caja negra, accidentes y pedidos de la autoridad}
+\begin{enumerate}[leftmargin=18pt]
+\item La caja negra viene \textbf{apagada}. La prende la gerencia de LA COOPERATIVA, que antes informa a sus conductores y recoge su consentimiento. De quien no lo dio no se guarda nada de esto; su velocidad del momento sí se ve en el mapa en vivo.
+\item El detalle se borra solo a las 72 horas. Con un SOS, o si la gerencia lo pide dentro de ese plazo, quedan congelados los 30 minutos anteriores al hecho y los 10 posteriores.
+\item Lo congelado \textbf{no lo modifica ni lo borra ninguna de las partes} antes de su plazo, aunque una de ellas lo pida o el contenido la perjudique. El sistema lo impide en su uso normal, le pone una huella digital (SHA-256) que permite detectar cambios, y anota cada descarga.
+\item Si LA COOPERATIVA conoce un accidente con heridos o muertos y nadie mandó un SOS, lo congelará dentro de las 72 horas.
+\item Estos datos son mediciones de un teléfono, con margen de error y con vacíos (sin señal, sin batería, permiso retirado). \textbf{No determinan culpas.} LA COOPERATIVA no sancionará a nadie sólo por ellos, y le entregará una copia de lo suyo al conductor que la pida.
+\item Los pedidos de la policía, la fiscalía o un juez los responde \textbf{LA COOPERATIVA}, como responsable de los datos. Si le llega uno a EL ENCARGADO, le avisará en \completar{1} día hábil, salvo que la ley o la autoridad lo prohíban, y entregará sólo lo que el pedido formal y escrito obligue a entregar. Los dos guardarán constancia de qué se entregó, a quién y cuándo.
+\item EL ENCARGADO no garantiza que existan datos de un hecho determinado, ni su exactitud. El SOS y la caja negra no reemplazan a los servicios de emergencia.
+\end{enumerate}
+
+\section{Decimoquinta — Vigencia}
 Este contrato rige mientras dure la prestación del servicio y sus
 obligaciones de confidencialidad, devolución y borrado subsisten después.
 

@@ -124,6 +124,7 @@ export const PASOS = {
     ['reloj', 'Tu reloj marcador', 'Mantenlo apretado para salir a ruta. Sella tu tarjeta con la hora y tu combi aparece en el mapa. Tu vuelta y tu brecha arrancan al pisar el trazado.'],
     ['combis', 'Elige tu combi', 'Toca la que vas a manejar hoy: su número pasa a la tarjeta. Si otro la tiene, te avisa antes.'],
     ['sos', 'Si necesitas ayuda', 'Desliza SOS y Despacho recibe la alerta. Funciona también antes de salir.'],
+    ['emergencias', 'Teléfonos de emergencia', 'Policía, ambulancia, bomberos y tu central. Tócalo y llama: no necesita internet.'],
     ['perfil', 'Tu perfil', 'Aquí ves tus horas y vueltas, cambias los avisos y cierras sesión.'],
   ],
   ruta: [
@@ -131,6 +132,7 @@ export const PASOS = {
     ['otra', 'La otra combi', 'El tiempo con la que va del otro lado.'],
     ['turno', 'Tráfico, pausa y final', 'Avisa si estás trabado, si paras un rato (Ausente) o si terminaste.'],
     ['sos', 'Si necesitas ayuda', 'Desliza SOS y Despacho recibe la alerta con tu ubicación.'],
+    ['emergencias', 'Teléfonos de emergencia', 'Policía, ambulancia, bomberos y tu central. Tócalo y llama: no necesita internet.'],
   ],
   ausente: [
     ['ausente', 'Estás en pausa', 'No sales de turno: solo dejas de contar para la brecha de los demás.'],
@@ -140,6 +142,7 @@ export const PASOS = {
     ['brecha', 'La brecha de tu combi', 'Es el tiempo que la separa de la otra. La ubicación la manda el teléfono del chofer.'],
     ['otra', 'La otra combi', 'El tiempo con la que va del otro lado.'],
     ['sos', 'Si necesitas ayuda', 'Desliza SOS y Despacho recibe la alerta.'],
+    ['emergencias', 'Teléfonos de emergencia', 'Policía, ambulancia, bomberos y tu central. Tócalo y llama: no necesita internet.'],
   ],
   perfil: [
     ['resumen', 'Cómo te fue', 'Tus horas, tus vueltas y cuántas salieron a buena distancia.'],
