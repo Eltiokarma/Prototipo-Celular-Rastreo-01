@@ -2535,6 +2535,125 @@ function RitmoDeRuta({ api, rutas }) {
   );
 }
 
+// ─── LA CAJA NEGRA (22/12) ───────────────────────────────────
+// Sólo la gerencia de toda la cooperativa. Acá no se listan los excesos de
+// cada chofer a propósito: son suyos, los ve en su Perfil.
+function CajaNegra({ api, token, run, busy, setError }) {
+  const [d, setD] = React.useState(null);
+  const [limite, setLimite] = React.useState('');
+  const [prender, setPrender] = React.useState(false);
+  const [nueva, setNueva] = React.useState(null);   // { vehicleId, cuando, motivo }
+  const cargar = () => api('/admin/caja').then(x => { setD(x); setLimite(String(x.limiteKmh)); }).catch(e => setError(e.message));
+  React.useEffect(() => { cargar(); }, []);
+  if (!d) return null;
+  const cuando = (t) => new Date(t).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+  const guardar = (cuerpo, msg) => run(async () => { await api('/admin/caja', { method: 'POST', body: JSON.stringify(cuerpo) }); setPrender(false); await cargar(); }, msg);
+  const bajar = async (c) => {
+    try {
+      const r = await fetch(`${HTTP_URL}/admin/cajas/${c.id}.csv`, { headers: { Authorization: 'Bearer ' + token } });
+      if (!r.ok) throw new Error('No se pudo descargar');
+      const url = URL.createObjectURL(await r.blob()), a = document.createElement('a');
+      a.href = url; a.download = `caja-negra-${c.id}-${c.vehicleId}.csv`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) { setError(e.message); }
+  };
+  const parrafo = { fontSize: 14, lineHeight: 1.6, color: HUD.fg2, margin: 0 };
+  const COLS = '90px 160px 1fr 170px 300px';
+  return (
+    <section data-caja-negra style={{ marginTop: 34, maxWidth: 980 }}>
+      <h2 style={{ fontFamily: black, fontSize: 20, margin: '0 0 6px', color: HUD.fg }}>Velocidad y caja negra</h2>
+      <div style={{ display: 'grid', gap: 12, maxWidth: 680 }}>
+        <p style={parrafo}>
+          Guarda por dónde y a qué velocidad va cada combi. Se borra solo a las {d.horas} horas. Si hay un SOS, los {d.antesMin} minutos
+          de antes y los {d.despuesMin} de después quedan congelados: nadie los puede cambiar ni borrar antes de su plazo.
+        </p>
+        <p style={parrafo}>
+          Cada chofer ve su velocidad en su Perfil. Aquí no se muestra: la cooperativa solo ve y baja lo congelado, y cada descarga
+          queda en Actividad.
+        </p>
+        <div role="status" style={{ display: 'flex', gap: 10, padding: '11px 13px', borderRadius: 12, fontSize: 14, lineHeight: 1.55,
+          background: d.activa && d.firmaron === d.choferes ? HUD.verdeFondo : HUD.ambarFondo,
+          color: d.activa && d.firmaron === d.choferes ? HUD.verdeTinta : HUD.ambarTinta }}>
+          <span>
+            <b>{d.activa ? 'Prendida.' : 'Apagada.'}</b>{' '}
+            {d.firmaron} de {d.choferes} chofer{d.choferes === 1 ? '' : 'es'} {d.firmaron === 1 ? 'aceptó' : 'aceptaron'} la caja negra en su consentimiento.
+            {d.firmaron < d.choferes && ' A los demás no se les mide nada. Se anota en Personas → Consentimiento.'}
+          </span>
+        </div>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>
+          <label style={{ display: 'grid', gap: 6 }}>
+            <span style={rotulo(9)}>Límite (km/h)</span>
+            <input data-limite-kmh value={limite} inputMode="numeric" onChange={e => setLimite(e.target.value.replace(/\D/g, '').slice(0, 3))}
+              style={{ ...campo(42), width: 110 }} />
+          </label>
+          <button disabled={busy || !limite || Number(limite) === d.limiteKmh} style={btnSecundario(42)}
+            onClick={() => guardar({ limiteKmh: Number(limite) }, 'Límite guardado')}>Guardar límite</button>
+          {d.activa
+            ? <button data-caja-apagar disabled={busy} style={btnSecundario(42)} onClick={() => guardar({ activa: false }, 'Caja negra apagada')}>Apagar</button>
+            : <button data-caja-prender disabled={busy} style={btnPrimario(42)} onClick={() => setPrender(true)}>Prender la caja negra</button>}
+        </div>
+        <p style={{ ...parrafo, color: HUD.dim2 }}>En zona urbana el máximo es 50 km/h en avenidas y 30 en calles. El sistema usa un solo límite para toda la cooperativa.</p>
+        {prender && (
+          <div role="alertdialog" aria-label="Prender la caja negra" style={{ border: `1px solid ${HUD.ambarBorde}`, background: HUD.ambarFondo, color: HUD.ambarTinta, borderRadius: 12, padding: 14 }}>
+            <div style={{ fontSize: 14, lineHeight: 1.6, marginBottom: 12 }}>
+              Antes de prenderla, los choferes tienen que saberlo: el texto está en el{' '}
+              <a href={`${HTTP_URL}/consentimiento`} target="_blank" rel="noreferrer" style={{ color: HUD.bright }}>consentimiento</a> para firmar.
+              Si la policía o la fiscalía piden lo guardado, la cooperativa tiene que entregarlo, la favorezca o no.
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button data-caja-confirmar disabled={busy} style={btnPrimario(40)} onClick={() => guardar({ activa: true }, 'Caja negra prendida')}>Prender</button>
+              <button style={btnSecundario(40)} onClick={() => setPrender(false)}>Cancelar</button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div style={{ ...rotulo(10, HUD.dim2), margin: '24px 0 8px 14px' }}>Guardado por un SOS o un accidente</div>
+      {d.cajas.length === 0 ? <Vacio>Nada congelado.</Vacio> : (
+        <Tabla cols={COLS} ancho={940} cabeceras={['Combi', 'Hora', 'Motivo', 'Se guarda hasta', '']}>
+          {d.cajas.map(c => (
+            <FilaTabla key={c.id} cols={COLS}>
+              <div data-caja={c.id} style={{ fontFamily: mono, fontWeight: 700 }}>{c.vehicleId}</div>
+              <div style={{ fontFamily: mono, fontSize: 13 }}>{cuando(c.cuando)}</div>
+              <div style={{ fontSize: 13, overflowWrap: 'anywhere' }}>{c.motivo}<div style={{ color: HUD.dim2 }}>
+                {c.puntos ? `${c.puntos} posiciones` : 'Sin posiciones: no se la estaba midiendo'}{c.huella ? '' : ' · todavía abierta'}</div></div>
+              <div style={{ fontFamily: mono, fontSize: 13 }}>{new Date(c.guardarHasta).toLocaleDateString('es-PE')}</div>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                {!c.accidente && <button disabled={busy} style={btnSecundario(36)} title="Lo guarda cinco años. No se puede deshacer."
+                  onClick={() => run(async () => { await api(`/admin/cajas/${c.id}/accidente`, { method: 'POST', body: '{}' }); await cargar(); }, 'Se guarda cinco años')}>Fue un accidente</button>}
+                <button data-caja-bajar={c.id} style={btnSecundario(36)} onClick={() => bajar(c)}>Bajar</button>
+              </div>
+            </FilaTabla>
+          ))}
+        </Tabla>
+      )}
+      <div style={{ marginTop: 14 }}>
+        {!nueva ? (
+          <button data-caja-manual style={btnSecundario(40)} onClick={() => setNueva({ vehicleId: d.combis[0] || '', cuando: '', motivo: '' })}>Congelar un accidente sin SOS</button>
+        ) : (
+          <div style={{ display: 'grid', gap: 10, maxWidth: 560 }}>
+            <p style={parrafo}>Solo sirve para las últimas {d.horas} horas. Una vez congelado no se puede deshacer.</p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <select aria-label="Combi" value={nueva.vehicleId} onChange={e => setNueva({ ...nueva, vehicleId: e.target.value })} style={{ ...campo(42), minWidth: 130 }}>
+                {d.combis.map(v => <option key={v} value={v}>{v}</option>)}
+              </select>
+              <input aria-label="Hora del accidente" type="datetime-local" value={nueva.cuando} onChange={e => setNueva({ ...nueva, cuando: e.target.value })} style={{ ...campo(42), flex: 1, minWidth: 210 }} />
+            </div>
+            <input aria-label="Motivo" value={nueva.motivo} maxLength={200} placeholder="Qué pasó y dónde" onChange={e => setNueva({ ...nueva, motivo: e.target.value })} style={{ ...campo(42), width: '100%' }} />
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button disabled={busy || !nueva.cuando || !nueva.motivo.trim()} style={btnPrimario(40)} onClick={() => run(async () => {
+                await api('/admin/cajas', { method: 'POST', body: JSON.stringify({ ...nueva, cuando: new Date(nueva.cuando).getTime() }) });
+                setNueva(null); await cargar();
+              }, 'Congelado')}>Congelar</button>
+              <button style={btnSecundario(40)} onClick={() => setNueva(null)}>Cancelar</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 // El consentimiento firmado de cada chofer y cobrador (Ley 29733,
 // PENDIENTES 0.10). El papel lo guarda la cooperativa; acá se anota que
 // existe, de qué fecha y de qué versión del formulario. Si el formulario
@@ -2543,6 +2662,7 @@ function PanelConsentimiento({ users, vigente, api, run, busy }) {
   const [abierto, setAbierto] = React.useState(false);
   const [fechas, setFechas] = React.useState({});
   const [retiro, setRetiro] = React.useState(null);      // { unitId, motivo }
+  const [cajas, setCajas] = React.useState({});          // quién marcó la casilla de la caja negra
   const hoyIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const gente = (users || []).filter(u => u.role === 'driver' || u.role === 'collector' || !u.role);
   const estado = (u) => !u.consentimientoFecha ? 'falta' : (vigente && u.consentimientoVersion !== vigente) ? 'vieja' : 'ok';
@@ -2563,7 +2683,8 @@ function PanelConsentimiento({ users, vigente, api, run, busy }) {
         <div style={{ fontSize: 12, color: HUD.fg2, lineHeight: 1.5, marginBottom: 10 }}>
           Cada chofer y cobrador firma en papel el formulario
           {' '}<a href={`${HTTP_URL}/consentimiento`} target="_blank" rel="noreferrer" style={{ color: HUD.bright }}>(abrir para imprimir)</a>.
-          {' '}La cooperativa guarda el original y le da una copia. Acá se anota la fecha del papel.
+          {' '}La cooperativa guarda el original y le da una copia. Acá se anota la fecha del papel, y si marcó la casilla
+          de la velocidad y la caja negra: a quien no la marcó no se le mide.
           {vigente && <> Versión vigente del formulario: <strong>{vigente}</strong>.</>}
         </div>
         {gente.map(u => {
@@ -2576,7 +2697,7 @@ function PanelConsentimiento({ users, vigente, api, run, busy }) {
               </span>
               <span data-estado={e} style={{ fontSize: 12, fontWeight: 700,
                 color: e === 'ok' ? HUD.verdeTinta : HUD.ambarTinta }}>
-                {e === 'ok' ? `firmó el ${fecha(u.consentimientoFecha)}`
+                {e === 'ok' ? `firmó el ${fecha(u.consentimientoFecha)}${u.role === 'collector' ? '' : u.consentimientoCaja ? ' · con caja negra' : ' · sin caja negra'}`
                   : e === 'vieja' ? `firmó la versión ${u.consentimientoVersion}: falta firmar la nueva`
                   : 'falta firmar'}
               </span>
@@ -2584,9 +2705,16 @@ function PanelConsentimiento({ users, vigente, api, run, busy }) {
                 <input type="date" data-fecha-consentimiento={u.unitId} value={fechas[u.unitId] || hoyIso()} max={hoyIso()}
                   onChange={ev => setFechas(f => ({ ...f, [u.unitId]: ev.target.value }))}
                   aria-label={`Fecha en que firmó ${nombre(u)}`} style={{ ...campo(32), fontSize: 12, width: 150 }} />
+                {u.role !== 'collector' && (
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: HUD.fg2, minHeight: 32, cursor: 'pointer' }}>
+                    <input type="checkbox" data-marco-caja={u.unitId} checked={!!cajas[u.unitId]} style={{ width: 18, height: 18 }}
+                      onChange={ev => setCajas(c => ({ ...c, [u.unitId]: ev.target.checked }))} />
+                    Marcó la caja negra
+                  </label>
+                )}
                 <button data-anotar-consentimiento={u.unitId} disabled={busy}
                   onClick={() => run(() => api(`/admin/users/${encodeURIComponent(u.unitId)}/consentimiento`, {
-                    method: 'POST', body: JSON.stringify({ firmado: true, fecha: fechas[u.unitId] || hoyIso() }),
+                    method: 'POST', body: JSON.stringify({ firmado: true, fecha: fechas[u.unitId] || hoyIso(), caja: !!cajas[u.unitId] }),
                   }), `Anotado: ${nombre(u)} firmó el consentimiento`)}
                   style={btnChico(HUD.fg2)}>Anotar firma</button>
               </>)}
@@ -5087,6 +5215,8 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                   </div>
                 )}
 
+                {empresa.puedeEditar && <CajaNegra api={api} token={session.token} run={run} busy={busy} setError={setError} />}
+
                 <Pie>
                   El código de la cooperativa es <strong>{empresa.empresa.companyId}</strong> y
                   no se puede cambiar: de él cuelga todo lo demás.
@@ -5701,6 +5831,11 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                   // Ley 29733 (PENDIENTES 0.10)
                   consentimiento_firmado: { label: 'anotó el consentimiento firmado de', color: HUD.green },
                   consentimiento_retirado: { label: 'anotó que retiró su consentimiento', color: HUD.amber },
+                  caja_config: { label: 'cambió la caja negra', color: HUD.amber },
+                  caja_congelada: { label: 'congeló la caja negra de', color: HUD.amber },
+                  caja_sellada: { label: 'selló la caja negra de', color: HUD.dim },
+                  caja_accidente: { label: 'marcó como accidente la caja negra de', color: HUD.amber },
+                  caja_bajada: { label: 'bajó la caja negra de', color: HUD.amber },
                   datos_exportados: { label: 'bajó todos los datos de', color: HUD.amber },
                   reset_clave: { label: 'reseteó la clave de', color: HUD.amber },
                   combis: { label: 'cambió las combis que puede manejar', color: HUD.bright },

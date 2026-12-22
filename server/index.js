@@ -105,6 +105,7 @@ app.use((req, res, next) => {
 const { crearIndiceUnidades } = require('./indice-unidades');
 const { crearDetectorDeParada } = require('./parada');
 const { crearRitmo, mediana, CELDA_M } = require('./ritmo');
+const velocidad = require('./velocidad');
 const { crearDetectorDeFarsa } = require('./farsa');
 const {
   units,
@@ -970,6 +971,10 @@ addColumnIfMissing('companies', 'telefonoCentral', 'TEXT');
 // (19/12). El 105, el 106 y el 116 son nacionales y van fijos; el serenazgo
 // es de cada municipalidad, así que lo carga quien conoce el suyo.
 addColumnIfMissing('companies', 'telefonoSerenazgo', 'TEXT');
+// La velocidad y la caja negra (server/velocidad.js): APAGADAS hasta que la
+// gerencia las prende. El límite es el que se juzga en toda la cooperativa.
+addColumnIfMissing('companies', 'cajaNegra', 'INTEGER NOT NULL DEFAULT 0');
+addColumnIfMissing('companies', 'limiteKmh', 'INTEGER NOT NULL DEFAULT 50');
 // Lo que se acepta: dígitos, con un + adelante si es internacional, entre 3
 // y 15 (los cortos son anexos o números de emergencia propios). Espacios,
 // guiones y paréntesis se sacan. '' es borrarlo; undefined, no tocarlo.
@@ -2100,6 +2105,7 @@ function guardarRitmo() {
   try { db.transaction(() => filas.forEach(f => sumarRitmoStmt.run(f)))(); }
   catch (e) { console.error('No se pudo guardar el ritmo de la ruta:', e.message); }
 }
+const caja = velocidad.crearCaja({ db, Database });
 setInterval(guardarRitmo, Number(process.env.RITMO_CADA_MS || 60_000)).unref();
 
 const detectorParadas = crearDetectorDeParada({
@@ -3436,6 +3442,7 @@ function podarHistorico() {
   // Señal y presencia: misma retención que los desvíos
   const corteSenal = Date.now() - DESVIOS_DIAS * 86400_000;
   db.prepare('DELETE FROM ritmo WHERE semana < ?').run(corteSenal);
+  caja.podar(DESVIOS_DIAS);
   const senalVieja = db.prepare('DELETE FROM huecos WHERE startedAt < ?').run(corteSenal).changes
     + db.prepare('DELETE FROM presencia_log WHERE cuando < ?').run(corteSenal).changes
     + db.prepare('DELETE FROM anomalias WHERE cuando < ?').run(corteSenal).changes;
@@ -4774,7 +4781,25 @@ app.get('/perfil', (req, res) => {
     ? cobradoresDe(vehicleId, desde)
     : cobradoresDe(vehicleId, desde).map(c => ({ name: c.name, alias: c.alias, enLinea: c.enLinea }));
 
+  // Su velocidad (server/velocidad.js): sólo la suya, y sólo si se le mide
+  const limite = user.role === 'driver' ? limiteDeCaja(user.unitId, user.companyId) : 0;
+  let suVelocidad = null;
+  if (limite) {
+    const geo = ruta ? geometriaDe(ruta.routeId) : null;
+    const filas = caja.detalleDe(user.unitId, 0);
+    const largo = geo ? Math.round(geo.largoTotalM) : null;
+    suVelocidad = {
+      limiteKmh: limite, horas: velocidad.DETALLE_MS / 3600_000,
+      ...velocidad.porKilometro(filas.map(f => geo && f.routeId === ruta.routeId && f.largoM === largo ? f : { ...f, recorridoM: null }), geo ? geo.ida.largoM : 0),
+      excesos: db.prepare(`SELECT startedAt, durationSec, maxKmh, limiteKmh, lat, lng, precision, vehicleId FROM excesos
+                           WHERE personId = ? AND companyId = ? AND startedAt >= ? ORDER BY startedAt DESC LIMIT 100`).all(user.unitId, user.companyId, desde),
+      congeladas: db.prepare(`SELECT c.id, c.vehicleId, c.cuando, c.guardarHasta FROM cajas c WHERE c.companyId = ?
+                              AND EXISTS (SELECT 1 FROM cajas_puntos p WHERE p.cajaId = c.id AND p.personId = ?) ORDER BY c.cuando DESC LIMIT 50`).all(user.companyId, user.unitId),
+    };
+  }
+
   res.json({
+    velocidad: suVelocidad,
     persona: { unitId: user.unitId, name: user.name, alias: user.alias || null, role: user.role },
     vehiculo: { vehicleId, label: veh?.label || null },
     ruta: { routeId: ruta?.routeId || null, name: ruta?.name || null },
@@ -5546,7 +5571,7 @@ app.post('/gps', (req, res) => {
       // Igual que por el socket: finita y no negativa. `-500` o `1e999`
       // (Infinity para JSON.parse) entraban a la velocidad promedio de la
       // vuelta y del informe (barrido 22/9).
-      lat: p.lat, lng: p.lng, speed: Number.isFinite(p.speed) && p.speed >= 0 ? p.speed : 0,
+      lat: p.lat, lng: p.lng, speed: velocidad.velocidadDe(p.speed),   // null: el aparato no la dio
       cuando: Number(p.timestamp) || ahora,
       // El progreso que estima el cliente, como respaldo para una ruta sin
       // trazado — por HTTP se perdía y la flota quedaba toda en 0 (C12).
@@ -5924,6 +5949,94 @@ app.post('/admin/company', requireGerente, (req, res) => {
     name + (telefonoCentral !== (c.telefonoCentral || null) ? ` · central: ${telefonoCentral || 'sin teléfono'}` : '')
          + (telefonoSerenazgo !== (c.telefonoSerenazgo || null) ? ` · serenazgo: ${telefonoSerenazgo || 'sin teléfono'}` : ''), null, req.empresa);
   res.json({ ok: true, empresa: { companyId: c.companyId, name, ruc, contacto, telefonoCentral, telefonoSerenazgo } });
+});
+
+// ─── VELOCIDAD Y CAJA NEGRA (22/12) ──────────────────────────
+// De la gerencia de TODA la cooperativa: Despacho no la prende, no la ve y no
+// la baja. Los excesos de cada chofer tampoco se muestran acá: son de él, en
+// su Perfil. Lo que la cooperativa puede bajar es lo congelado, y cada
+// descarga queda en la Actividad.
+function requireGerenciaEntera(req, res, next) {
+  requireGerente(req, res, () => {
+    if (req.scope) return res.status(403).json({ error: 'Esto lo ve la gerencia de toda la cooperativa' });
+    next();
+  });
+}
+app.get('/admin/caja', requireGerenciaEntera, (req, res) => {
+  const c = companyOf(req.empresa);
+  if (!c) return res.status(404).json({ error: 'Esa empresa no existe' });
+  const g = db.prepare(`SELECT COUNT(*) choferes, SUM(CASE WHEN consentimientoCaja = 1 AND consentimientoVersion >= ? THEN 1 ELSE 0 END) firmaron
+                        FROM users WHERE companyId = ? AND role = 'driver'`).get(CAJA_DESDE_VERSION, req.empresa);
+  res.json({
+    activa: !!c.cajaNegra, limiteKmh: c.limiteKmh, choferes: g.choferes, firmaron: g.firmaron || 0,
+    horas: velocidad.DETALLE_MS / 3600_000, antesMin: velocidad.ANTES_MS / 60_000, despuesMin: velocidad.DESPUES_MS / 60_000,
+    combis: db.prepare('SELECT vehicleId FROM vehicles WHERE companyId = ? ORDER BY vehicleId').all(req.empresa).map(v => v.vehicleId),
+    cajas: db.prepare(`SELECT c.id, c.vehicleId, c.motivo, c.cuando, c.desde, c.hasta, c.creadaPor, c.guardarHasta, c.selladaEn, c.huella,
+                              (SELECT COUNT(*) FROM cajas_puntos p WHERE p.cajaId = c.id) puntos
+                       FROM cajas c WHERE c.companyId = ? ORDER BY c.cuando DESC LIMIT 200`).all(req.empresa)
+      .map(x => ({ ...x, accidente: x.guardarHasta - x.cuando > (velocidad.GUARDA_SOS_DIAS + 30) * 86400_000 })),
+  });
+});
+app.post('/admin/caja', requireGerenciaEntera, (req, res) => {
+  const c = companyOf(req.empresa);
+  if (!c) return res.status(404).json({ error: 'Esa empresa no existe' });
+  const activa = req.body?.activa === undefined ? !!c.cajaNegra : req.body.activa === true;
+  const limite = req.body?.limiteKmh === undefined ? c.limiteKmh : Number(req.body.limiteKmh);
+  if (!Number.isInteger(limite) || limite < 20 || limite > 100) {
+    return res.status(400).json({ error: 'El límite va entre 20 y 100 km/h' });
+  }
+  db.prepare('UPDATE companies SET cajaNegra = ?, limiteKmh = ? WHERE companyId = ?').run(activa ? 1 : 0, limite, req.empresa);
+  if (activa !== !!c.cajaNegra || limite !== c.limiteKmh) {
+    audit(req.dispatchUser.unitId, 'caja_config', req.empresa, `${activa ? 'prendida' : 'apagada'} · límite ${limite} km/h`, null, req.empresa);
+  }
+  res.json({ ok: true, activa, limiteKmh: limite });
+});
+// El accidente en el que nadie llegó a deslizar el SOS
+app.post('/admin/cajas', requireGerenciaEntera, (req, res) => {
+  const vehicleId = idLimpio(req.body?.vehicleId), cuando = Number(req.body?.cuando), ahora = Date.now();
+  const v = vehicleOf(vehicleId);
+  if (!v || v.companyId !== req.empresa) return res.status(404).json({ error: 'Esa combi no existe' });
+  if (!Number.isFinite(cuando) || cuando > ahora || cuando < ahora - velocidad.DETALLE_MS) {
+    return res.status(400).json({ error: 'La hora tiene que ser de las últimas 72 horas: lo anterior ya se borró' });
+  }
+  const motivo = String(req.body?.motivo || '').trim().slice(0, 200);
+  if (!motivo) return res.status(400).json({ error: 'Escribe el motivo: queda anotado y no se puede cambiar' });
+  const id = caja.congelar({ companyId: req.empresa, vehicleId, routeId: v.routeId || null, motivo, cuando, por: req.dispatchUser.unitId, accidente: true });
+  audit(req.dispatchUser.unitId, 'caja_congelada', vehicleId, `caja ${id} · ${fechaHora(cuando)} · ${motivo}`, null, req.empresa);
+  res.json({ ok: true, id });
+});
+function cajaPropia(req, res) {
+  const c = db.prepare('SELECT * FROM cajas WHERE id = ? AND companyId = ?').get(Number(req.params.id) || -1, req.empresa);
+  if (!c) res.status(404).json({ error: 'Esa caja no existe' });
+  return c;
+}
+app.post('/admin/cajas/:id/accidente', requireGerenciaEntera, (req, res) => {
+  const c = cajaPropia(req, res);
+  if (!c) return;
+  caja.esAccidente(c.id);
+  audit(req.dispatchUser.unitId, 'caja_accidente', c.vehicleId, `caja ${c.id}: se guarda cinco años`, null, req.empresa);
+  res.json({ ok: true });
+});
+app.get('/admin/cajas/:id.csv', requireGerenciaEntera, (req, res) => {
+  const c = cajaPropia(req, res);
+  if (!c) return;
+  const puntos = db.prepare('SELECT * FROM cajas_puntos WHERE cajaId = ? ORDER BY cuando').all(c.id);
+  const lineas = [
+    ['Caja negra', c.id], ['Cooperativa', companyOf(req.empresa)?.name || req.empresa], ['Combi', c.vehicleId],
+    ['Motivo', c.motivo], ['Hora del hecho', fechaHora(c.cuando)], ['Periodo', `${fechaHora(c.desde)} a ${fechaHora(c.hasta)}`],
+    ['Congelada', fechaHora(c.creadaEn), 'por', c.creadaPor], ['Horas en', husoDelServidor(c.cuando)],
+    ['Huella SHA-256', c.huella || 'todavía abierta: se sella 30 minutos después del periodo'],
+    ...(c.huella ? [['¿Está como se selló?', caja.huellaDe(c.id) === c.huella ? 'sí' : 'NO: cambió después del sello']] : []),
+    ['Qué es', 'Lo que midió el GPS del teléfono, con su margen de error. No dice de quién fue la culpa.'],
+    ['Velocidad vacía', 'el teléfono no la dio: no quiere decir que la combi estuviera detenida'],
+    ['Bajada', fechaHora(Date.now()), 'por', req.dispatchUser.unitId], [],
+    ['Hora', 'Latitud', 'Longitud', 'Velocidad (km/h)', 'Error del GPS (m)', 'Teléfono de', 'GPS dudoso'],
+    ...puntos.map(p => [fechaHora(p.cuando), p.lat, p.lng, p.kmh == null ? '' : Math.round(p.kmh), p.precision, p.personId, p.dudosa ? 'sí' : '']),
+  ];
+  audit(req.dispatchUser.unitId, 'caja_bajada', c.vehicleId, `caja ${c.id} · ${puntos.length} posiciones`, null, req.empresa);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="caja-negra-${c.id}.csv"`);
+  res.send('\ufeff' + lineas.map(csvLinea).join('\r\n'));
 });
 
 // ─── RUTAS (alta y listado) ──────────────────────────────────
@@ -6620,7 +6733,7 @@ app.get('/admin/users', requireDispatch, (req, res) => {
   const users = db.prepare(`
     SELECT unitId, driverName, name, alias, role, routeId, vehicleId, createdAt, lastLogin,
            appVersion, appVersionCode, appActualizacion, todaLaRuta,
-           consentimientoFecha, consentimientoVersion FROM users
+           consentimientoFecha, consentimientoVersion, consentimientoCaja FROM users
     WHERE companyId = @empresa
       AND (@scope IS NULL OR routeId = @scope OR role IN ('dispatch', 'manager'))
     ORDER BY CASE role WHEN 'dispatch' THEN 0 WHEN 'manager' THEN 1 ELSE 2 END,
@@ -6995,6 +7108,9 @@ addColumnIfMissing('users', 'consentimientoFecha', 'TEXT');     // 'AAAA-MM-DD',
 addColumnIfMissing('users', 'privadoDesde', 'INTEGER');
 addColumnIfMissing('users', 'consentimientoVersion', 'TEXT');
 addColumnIfMissing('users', 'consentimientoPor', 'TEXT');
+// La casilla de la velocidad y la caja negra es aparte: se puede firmar el
+// papel sin marcarla, y entonces a esa persona no se le mide.
+addColumnIfMissing('users', 'consentimientoCaja', 'INTEGER NOT NULL DEFAULT 0');
 app.post('/admin/users/:unitId/consentimiento', requireDispatch, (req, res) => {
   const chequeo = cuentaEnAlcance(req, req.params.unitId, { gestion: false });
   if (chequeo.error) return res.status(chequeo.error).json({ error: chequeo.msg });
@@ -7018,16 +7134,17 @@ app.post('/admin/users/:unitId/consentimiento', requireDispatch, (req, res) => {
     // anota); una posterior no existe
     const pedida = String(req.body?.version || '');
     const version = /^\d{4}-\d{2}-\d{2}$/.test(pedida) && pedida <= CONSENTIMIENTO_VERSION ? pedida : CONSENTIMIENTO_VERSION;
-    db.prepare('UPDATE users SET consentimientoFecha = ?, consentimientoVersion = ?, consentimientoPor = ? WHERE unitId = ?')
-      .run(fecha, version, req.dispatchUser.unitId, unitId);
-    audit(req.dispatchUser.unitId, 'consentimiento_firmado', unitId, `firmado el ${fecha} · versión ${version}`, routeId);
+    const conCaja = req.body?.caja === true && version >= CAJA_DESDE_VERSION;
+    db.prepare('UPDATE users SET consentimientoFecha = ?, consentimientoVersion = ?, consentimientoPor = ?, consentimientoCaja = ? WHERE unitId = ?')
+      .run(fecha, version, req.dispatchUser.unitId, conCaja ? 1 : 0, unitId);
+    audit(req.dispatchUser.unitId, 'consentimiento_firmado', unitId, `firmado el ${fecha} · versión ${version}${conCaja ? ' · aceptó la caja negra' : version >= CAJA_DESDE_VERSION ? ' · sin la caja negra' : ''}`, routeId);
   } else {
     const motivo = String(req.body?.motivo ?? '').trim().replace(/\s+/g, ' ').slice(0, 200);
     if (motivo.length < 5) return res.status(400).json({ error: 'Escribe por qué (al menos 5 letras): queda registrado' });
-    db.prepare('UPDATE users SET consentimientoFecha = NULL, consentimientoVersion = NULL, consentimientoPor = NULL WHERE unitId = ?').run(unitId);
+    db.prepare('UPDATE users SET consentimientoFecha = NULL, consentimientoVersion = NULL, consentimientoPor = NULL, consentimientoCaja = 0 WHERE unitId = ?').run(unitId);
     audit(req.dispatchUser.unitId, 'consentimiento_retirado', unitId, motivo, routeId);
   }
-  const guardado = db.prepare('SELECT consentimientoFecha, consentimientoVersion FROM users WHERE unitId = ?').get(unitId);
+  const guardado = db.prepare('SELECT consentimientoFecha, consentimientoVersion, consentimientoCaja FROM users WHERE unitId = ?').get(unitId);
   res.json({ ok: true, unitId, ...guardado, versionVigente: CONSENTIMIENTO_VERSION });
 });
 
@@ -7053,7 +7170,7 @@ function datosDePersona(unitId, empresa, quien) {
   const ahora = Date.now();
   const u = db.prepare(`SELECT unitId, name, alias, driverName, role, routeId, vehicleId, companyId, createdAt, lastLogin,
                                appVersion, appVersionCode, appActualizacion, todaLaRuta,
-                               consentimientoFecha, consentimientoVersion, consentimientoPor
+                               consentimientoFecha, consentimientoVersion, consentimientoPor, consentimientoCaja
                         FROM users WHERE unitId = ?`).get(unitId);
   const archivos = [];
   const csv = (nombre, cabecera, filas) => {
@@ -7084,6 +7201,7 @@ function datosDePersona(unitId, empresa, quien) {
     ['Cuenta creada', fechaHora(u.createdAt)], ['Último ingreso', fechaHora(u.lastLogin)],
     ['Versión de la app', u.appVersion ? `${u.appVersion} (${u.appVersionCode})${u.appActualizacion ? ' · actualización ' + u.appActualizacion : ''}` : ''],
     ['Consentimiento firmado', u.consentimientoFecha ? `${u.consentimientoFecha} · versión ${u.consentimientoVersion} · anotado por ${u.consentimientoPor}` : 'no anotado'],
+    ['Aceptó la velocidad y la caja negra', u.consentimientoCaja ? 'sí' : 'no'],
     ['Contraseña', 'no se entrega: se guarda de forma irreversible y nadie puede leerla'],
   ]);
   cuenta.combis = csv('combis-habilitadas.csv', ['Combi'],
@@ -7155,6 +7273,18 @@ function datosDePersona(unitId, empresa, quien) {
     db.prepare(`SELECT * FROM anomalias x WHERE ${suyo('x', 'vehicleId', 'cuando')} ORDER BY x.cuando`).all(p).map(x => [
       fechaHora(x.cuando), x.vehicleId, x.routeId, x.tipo, x.valor, x.detalle]));
 
+  // La velocidad y la caja negra, lo que salió de SU teléfono
+  cuenta.excesos = csv('excesos-de-velocidad.csv', ['Cuándo', 'Duración (s)', 'Combi', 'Ruta', 'Máxima sostenida (km/h)', 'Límite (km/h)', 'Ubicación', 'Error del GPS (m)'],
+    db.prepare('SELECT * FROM excesos WHERE personId = @p AND companyId = @empresa AND startedAt >= @creada ORDER BY startedAt').all(p).map(x => [
+      fechaHora(x.startedAt), x.durationSec, x.vehicleId, x.routeId, x.maxKmh, x.limiteKmh, `${x.lat}, ${x.lng}`, x.precision]));
+  const PUNTO = (x) => [fechaHora(x.cuando), x.vehicleId, x.lat, x.lng, x.kmh == null ? '' : Math.round(x.kmh), x.precision];
+  cuenta.detalle = csv('recorrido-ultimas-72-horas.csv', ['Cuándo', 'Combi', 'Latitud', 'Longitud', 'Velocidad (km/h)', 'Error del GPS (m)'],
+    caja.detalleDe(unitId, p.creada).filter(x => rutaDeEmpresa(x.routeId, empresa)).map(PUNTO));
+  cuenta.congelado = csv('cajas-negras.csv', ['Cuándo', 'Combi', 'Latitud', 'Longitud', 'Velocidad (km/h)', 'Error del GPS (m)', 'Caja', 'Se guarda hasta'],
+    db.prepare(`SELECT x.*, c.vehicleId, c.guardarHasta FROM cajas_puntos x JOIN cajas c ON c.id = x.cajaId
+                WHERE x.personId = @p AND c.companyId = @empresa AND x.cuando >= @creada ORDER BY x.cajaId, x.cuando`).all(p)
+      .map(x => [...PUNTO(x), x.cajaId, fechaHora(x.guardarHasta)]));
+
   // Sus grabaciones de recorrido, con los puntos
   const grab = db.prepare('SELECT * FROM recordings WHERE personId = @p AND companyId = @empresa AND createdAt >= @creada ORDER BY createdAt').all(p);
   for (const g of grab) archivos.push({ nombre: `grabaciones/${g.id}.json`, datos: g.puntos });
@@ -7187,13 +7317,17 @@ function datosDePersona(unitId, empresa, quien) {
     `  cortes-de-senal.csv         los cortes de señal de su teléfono mientras manejaba (${cuenta.cortes})`,
     `  presencia.csv               cuándo salió a ruta, se ausentó o terminó (${cuenta.presencia})`,
     `  anomalias.csv               posiciones raras que el sistema anotó (${cuenta.anomalias})`,
+    `  excesos-de-velocidad.csv    las veces que pasó el límite de forma sostenida (${cuenta.excesos})`,
+    `  recorrido-ultimas-72-horas.csv   por dónde fue y a qué velocidad, si la cooperativa prendió la caja negra (${cuenta.detalle})`,
+    `  cajas-negras.csv            sus posiciones guardadas alrededor de un SOS o un accidente (${cuenta.congelado})`,
     `  grabaciones.csv y grabaciones/   los recorridos que grabó, con sus puntos (${cuenta.grabaciones})`,
     `  actividad.csv               lo que hizo en el sistema o le hicieron: ingresos, altas, cambios (${cuenta.actividad})`,
     '',
     'Lo que NO está, y por qué:',
     '  - La contraseña: se guarda de forma irreversible y nadie puede leerla.',
     '  - Lo que escribieron otras personas en el chat del grupo: son datos de ellas.',
-    '  - La posición en vivo y el estado del teléfono: no se guardan, sólo se ve el último valor.',
+    '  - El estado del teléfono: no se guarda, sólo se ve el último valor. La posición, tampoco,',
+    '    salvo la caja negra de arriba (72 horas) y los lugares sueltos de los otros archivos.',
     '  - Lo que ya se borró por los plazos de conservación (ver /privacidad): el chat a los 30 días,',
     '    las vueltas y desvíos a los 120, los turnos a los 365, la actividad según su tipo.',
     '',
@@ -9465,7 +9599,10 @@ app.get('/privacidad', (req, res) => {
 // señal, paradas: 120 días) y las marcas automáticas, que la versión del
 // 04/11 no decía —y decía «de la posición sólo la última conocida»—
 // (auditoría 11/11). Quien firmó la del 04/11 tiene que firmar esta.
-const CONSENTIMIENTO_VERSION = '2026-11-11';
+// 2026-12-22: declara la velocidad y la caja negra (72 horas; excesos 120
+// días; lo congelado, uno o cinco años). A quien no firmó ésta no se le mide,
+// aunque la cooperativa la tenga prendida (CAJA_DESDE_VERSION).
+const CONSENTIMIENTO_VERSION = '2026-12-22';
 const CONSENTIMIENTO_HTML = fs.readFileSync(path.join(__dirname, 'consentimiento.html'), 'utf8')
   .replaceAll('__CONTACTO__', String(process.env.CONTACTO_PRIVACIDAD || '').trim()
     || 'la administración del sistema (su cooperativa tiene el contacto)')
@@ -10059,7 +10196,7 @@ wss.on('connection', (ws) => {
       canalDe.set(vehicleId, { canal: 'ws', cuando: Date.now() });
       anotarPosicion(vehicleId, personId, prof, {
         lat: msg.lat, lng: msg.lng,
-        speed: Number.isFinite(msg.speed) && msg.speed >= 0 ? msg.speed : 0,
+        speed: velocidad.velocidadDe(msg.speed),
         routeProgress: progresoValido(msg.routeProgress),
         simulado: msg.simulado === true,
         precision: precisionValida(msg.precision),
@@ -10433,6 +10570,33 @@ wss.on('close', () => clearInterval(latido));
 // El SOS, por cualquiera de las dos puertas (WebSocket o `POST /sos`).
 // Devuelve la alerta con su id, que es lo que el cliente necesita para
 // ponerle nombre después (`sos_tipo`) y para saber que LLEGÓ.
+// ─── LA CAJA NEGRA ───────────────────────────────────────────
+// El límite que se le mide a esta persona, o 0 si no se le mide nada: la
+// cooperativa no la prendió, o ella no aceptó esa casilla del consentimiento (la
+// primera versión que la nombra es CAJA_DESDE_VERSION).
+const CAJA_DESDE_VERSION = '2026-12-22';
+const limiteStmt = db.prepare(`
+  SELECT c.limiteKmh FROM users u JOIN companies c ON c.companyId = u.companyId
+  WHERE u.unitId = ? AND u.companyId = ? AND c.cajaNegra = 1 AND u.consentimientoCaja = 1 AND u.consentimientoVersion >= '${CAJA_DESDE_VERSION}'`);
+function limiteDeCaja(personId, companyId) {
+  return (personId && companyId && limiteStmt.get(personId, companyId)?.limiteKmh) || 0;
+}
+// Con un SOS se congela SIEMPRE, sin esperar a que digan que fue accidente:
+// quien acaba de chocar no se pone a elegir una opción.
+function congelarPorSos(sosId, companyId, vehicleId, routeId, cuando) {
+  try {
+    const c = vehicleId ? companyOf(companyId) : null;
+    if (!c || !c.cajaNegra) return;
+    const id = caja.congelar({ companyId, vehicleId, routeId, sosId, motivo: 'SOS', cuando, por: 'sistema' });
+    audit('sistema', 'caja_congelada', vehicleId, `caja ${id} · por un SOS`, routeId, companyId);
+  } catch (e) { console.error('Caja negra: no se pudo congelar con el SOS:', e.message); }
+}
+setInterval(() => {
+  try {
+    caja.repasar(c => audit('sistema', 'caja_sellada', c.vehicleId, `caja ${c.id} · huella ${c.huella}`, c.routeId, c.companyId));
+  } catch (e) { console.error('Caja negra: el repaso falló:', e.message); }
+}, 60_000).unref();
+
 function dispararSos(unitId, prof, routeId, { lat, lng, timestamp } = {}) {
   // El MISMO SOS no suena dos veces. La app manda primero por el socket y, si
   // el eco no vuelve en 8 s, por HTTP; la web al revés. Si el primero llegó y
@@ -10493,6 +10657,7 @@ function dispararSos(unitId, prof, routeId, { lat, lng, timestamp } = {}) {
   audit(unitId, 'sos', null, alert.lat ? `${alert.lat.toFixed(4)}, ${alert.lng.toFixed(4)}` : null, routeId);
   broadcastToRoute(routeId, { type: 'sos_alert', sosId, ...alert });
   broadcastToSupervisors({ type: 'sos_alert', sosId, ...alert }, routeId);
+  congelarPorSos(sosId, prof.companyId || routeOf(routeId)?.companyId, alert.vehicleId, routeId, alert.timestamp);
   return { sosId, ...alert };
 }
 
@@ -10519,6 +10684,12 @@ function marcarTipoDeSos(unitId, sosIdCrudo, tipo) {
   if (fila.sosTipo === tipo) return { ok: true, sosId: fila.id, tipo };
   db.prepare('UPDATE messages SET sosTipo = ? WHERE id = ?').run(tipo, fila.id);
   console.log(`🚨 SOS de ${unitId}: ${SOS_TIPOS[tipo]}`);
+  if (tipo === 'accidente') {
+    try {
+      const c = db.prepare('SELECT id FROM cajas WHERE sosId = ?').get(fila.id);
+      if (c) caja.esAccidente(c.id);
+    } catch (e) { console.error('Caja negra:', e.message); }
+  }
   const aviso = { type: 'sos_tipo', sosId: fila.id, unitId,
                   vehicleId: fila.vehicleId, routeId: fila.routeId, tipo };
   broadcastToRoute(fila.routeId, aviso);
@@ -11431,6 +11602,17 @@ function anotarPosicion(vehicleId, personId, prof, pos, cuando = Date.now()) {
       console.log(`GPS sospechoso: ${vehicleId} volvió a parecer de verdad`);
     }
   }
+  // La caja negra, sólo si la cooperativa la prendió Y esta persona firmó el
+  // consentimiento que la explica. Nunca puede frenar la posición.
+  try {
+    const limite = limiteDeCaja(personId, prof.companyId);
+    if (limite) {
+      const geo = proy ? geometriaDe(routeId) : null;
+      caja.posicion({ vehicleId, personId, routeId, companyId: prof.companyId, limite, cuando, lat: pos.lat, lng: pos.lng,
+        kmh: pos.speed, precision: pos.precision, dudosa: simulado || !!sospecha,
+        recorridoM: proy && proy.desvioM <= DESVIO_DEFECTO_M ? proy.recorridoM : NaN, largoM: geo ? Math.round(geo.largoTotalM) : null });
+    }
+  } catch (e) { console.error('Caja negra: no se pudo guardar la posición:', e.message); }
   // Cuánto tarda la ruta en este pedazo, a esta hora: sumas sin combi ni
   // persona (ritmo.js). El terminal, el desvío, lo impreciso y lo sospechoso
   // no se miden.
@@ -12081,6 +12263,7 @@ if (process.env.MEMORIA !== '0') {
   for (const sig of ['SIGTERM', 'SIGINT']) {
     process.once(sig, () => {
       guardarRitmo();
+      caja.cerrar();
       guardarMemoria(sig);
       try { db.close(); } catch {}
       process.exit(0);

@@ -2586,6 +2586,36 @@ function Perfil({ sesion, diag, telefono, falta, onArreglar, onVerUbicacion, enc
         </Parrafo>
         <View>{miSemana.map(([nombre, valor]) => <Dato key={nombre} C={C} nombre={nombre} valor={valor} />)}</View>
       </>],
+      velocidad: () => {
+        const v = datos.velocidad;
+        const kmh = (n) => (n == null ? '—' : `${n} km/h`);
+        const hora = (t) => `${fechaCorta(t)}, ${horaCorta(t)}`;
+        return ['Tu velocidad', <>
+          <Parrafo C={C}>
+            Esta lista solo la ves tú; Despacho ve en su mapa a cuánto vas en ese momento. Es lo que mide el GPS de tu teléfono y puede errar unos km/h. El límite que puso tu cooperativa es {v.limiteKmh} km/h.
+          </Parrafo>
+          <Text style={s.rotulo}>Pasaste el límite</Text>
+          {v.excesos.length === 0
+            ? <Parrafo C={C}>Ninguna vez en {dias} días.</Parrafo>
+            : <View>{v.excesos.slice(0, 30).map(e => (
+                <Dato key={e.startedAt} C={C} nombre={`${hora(e.startedAt)} · ${e.durationSec} s`} valor={kmh(e.maxKmh)} />
+              ))}</View>}
+          <Parrafo C={C}>Cuenta cuando pasas el límite varias lecturas seguidas, por 10 segundos o más. Un salto suelto del GPS no cuenta.</Parrafo>
+          <Text style={s.rotulo}>Por kilómetro, últimos 3 días</Text>
+          {v.tramos.length === 0
+            ? <Parrafo C={C}>Todavía no hay recorrido medido.</Parrafo>
+            : <View>{v.tramos.map(t => (
+                <Dato key={`${t.leg}${t.km}`} C={C} nombre={`${t.leg === 'vuelta' ? 'Vuelta' : 'Ida'}, km ${t.km} a ${t.km + 1}`}
+                  valor={`${kmh(t.promedio)}${t.maxima == null ? '' : ` · máx. ${t.maxima}`}`} />
+              ))}</View>}
+          <Parrafo C={C}>El promedio cuenta los paraderos y los semáforos. El recorrido detallado se borra solo a las {v.horas} horas.</Parrafo>
+          {v.congeladas.length > 0 && (<>
+            <Text style={s.rotulo}>Guardado por un SOS o un accidente</Text>
+            <View>{v.congeladas.map(c => <Dato key={c.id} C={C} nombre={hora(c.cuando)} valor={c.vehicleId} />)}</View>
+            <Parrafo C={C}>De esos momentos se guardan 30 minutos antes y 10 después. Nadie puede cambiarlos. Puedes pedir tu copia en la central.</Parrafo>
+          </>)}
+        </>];
+      },
       numeros: () => ['Todos tus números', <>
         <Text style={s.rotulo}>Últimos {dias} días</Text>
         <View>{numeros.map(([nombre, valor]) => <Dato key={nombre} C={C} nombre={nombre} valor={valor} />)}</View>
@@ -2871,6 +2901,12 @@ function Perfil({ sesion, diag, telefono, falta, onArreglar, onVerUbicacion, enc
                 <Lista C={C}>
                   <Fila C={C} icono="ojo" texto="Lo que Despacho ve de ti" onPress={() => abrir('despacho')}
                     detalle={`${sn.cortes} corte${sn.cortes === 1 ? '' : 's'} de señal en ${dias} días`} />
+                  {!!datos.velocidad && (
+                    <Fila C={C} icono="velocidad" texto="Tu velocidad" onPress={() => abrir('velocidad')}
+                      detalle={datos.velocidad.excesos.length
+                        ? `Pasaste el límite ${datos.velocidad.excesos.length} ${datos.velocidad.excesos.length === 1 ? 'vez' : 'veces'} en ${dias} días`
+                        : `Dentro del límite en ${dias} días`} />
+                  )}
                 </Lista>
               </View>
             )}

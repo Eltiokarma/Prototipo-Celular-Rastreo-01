@@ -305,9 +305,10 @@ TaskManager.defineTask(TAREA_GPS, async ({ data, error }) => {
   const crudas = data.locations.map(l => ({
     lat: l.coords.latitude,
     lng: l.coords.longitude,
-    // El GPS da m/s y el resto del sistema habla km/h. Puede venir null
-    // cuando el aparato está quieto: eso es 0, no "no sé".
-    speed: Math.max(0, Math.round((l.coords.speed || 0) * 3.6)),
+    // El GPS da m/s y el resto del sistema habla km/h. Si el aparato no la
+    // da, viaja null: «no se sabe» no es «está detenida», y la caja negra
+    // tiene que poder decir la diferencia (22/12).
+    speed: Number.isFinite(l.coords.speed) && l.coords.speed >= 0 ? Math.round(l.coords.speed * 3.6) : null,
     timestamp: l.timestamp,
     // Android marca la posición que viene de una app de «ubicación
     // simulada» (fake GPS). Viaja sólo cuando es true: el servidor lo anota
