@@ -3004,7 +3004,41 @@ pantalla), `sos-sin-red`, `sintaxis` y la regresión completa.
 
 ---
 
+## 58. Emergencias a la mano, ritmo de la ruta, velocidad y caja negra (22/12)
+
+**Qué.**
+- **Teléfonos de emergencia** al lado del «?»: 105, 106 y 116, la central y el
+  serenazgo que cargue la gerencia (Gestión → Empresa).
+- **Ritmo de la ruta** (Gestión): la vuelta según la hora de salida, el
+  recorrido entero en pedazos de 200 m por hora, y dónde se pierde más tiempo,
+  con las detenciones de 15 s a 3 min. Son sumas sin combi ni persona.
+- **Velocidad**: el chofer ve en su Perfil sus excesos sostenidos y su
+  velocidad por kilómetro. Una velocidad que el aparato no dio viaja `null`.
+- **Caja negra**, apagada de fábrica: 72 horas de detalle; un SOS o la gerencia
+  congelan 30 min antes y 10 después. Sólo de quien marcó esa casilla.
+- **Legales**: consentimiento y política versión 2026-12-22, contrato con la
+  cláusula de la caja negra y los pedidos de la autoridad, y seis preguntas
+  nuevas para el abogado.
+
+**Archivos.** `server/ritmo.js`, `server/velocidad.js`, `server/index.js`,
+`project/despacho.html`, `app/App.js`, `app/hojas.js`, `app/iconos.js`,
+`app/gps/servicio.js`, `project/realtime.js`, `legal/`, `server/privacidad.html`,
+`server/consentimiento.html`.
+
+**Mirar.**
+- La gerencia **no ve** los excesos de cada chofer. Es una decisión, no un
+  olvido: hay que confirmarla con el abogado.
+- Todos los que firmaron la versión anterior vuelven a figurar como pendientes.
+- Con 30 combis a una posición cada 5 s, el detalle ronda los 800 000 renglones:
+  vigilar el disco del volumen el primer mes.
+- La app web del chofer no tiene el botón de emergencias ni «Tu velocidad».
+
+**Pruebas.** `ritmo` y `caja` (nuevas); `sos-sin-red` ampliada. **Manual:** no.
+
 ## Para el manual
+
+**Falta pasar el bloque 58 (22/12)**: el botón de emergencias, «Tu velocidad»,
+«Ritmo de la ruta» y la caja negra, con sus capturas.
 
 **Al día el 21/12:** `manual.tex` y `manual.pdf` cubren el bloque 55: los tres
 modos de aviso, con la tabla de cómo suena y cómo vibra cada uno, y que el SOS

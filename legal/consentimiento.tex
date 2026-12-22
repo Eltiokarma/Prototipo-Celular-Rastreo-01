@@ -1,20 +1,20 @@
 % Formulario de consentimiento del conductor y del cobrador, para imprimir
 % y firmar. Dice LO MISMO que /consentimiento (server/consentimiento.html) en
-% su versión 2026-11-11: si una cambia, cambia la otra, y se sube
+% su versión 2026-12-22: si una cambia, cambia la otra, y se sube
 % CONSENTIMIENTO_VERSION en server/index.js.
 \documentclass[10.5pt,a4paper]{article}
 \input{preambulo}
 \begin{document}
-\documento{Consentimiento para el tratamiento de datos personales}{versión 2026-11-11}
+\documento{Consentimiento para el tratamiento de datos personales}{versión 2026-12-22}
 
 {\LARGE\bfseries Consentimiento para el tratamiento de datos personales}\par
-{\small\color{tenue}Aplicación «Control de ruta» · versión 2026-11-11 · Ley N.º 29733 y su Reglamento}
+{\small\color{tenue}Aplicación «Control de ruta» · versión 2026-12-22 · Ley N.º 29733 y su Reglamento}
 
 \begin{borrador}
 \textbf{Borrador.} Lo tiene que revisar el abogado antes de usarlo
 (ver \texttt{legal/LEEME.md}). Se firma uno por persona: la cooperativa guarda
 el original y le entrega una copia. Después, en Despacho → Gestión →
-Personas → \emph{Consentimiento}, se anota la fecha de la firma.
+Personas → \emph{Consentimiento}, se anota la fecha de la firma y si marcó la casilla de la caja negra.
 \end{borrador}
 
 \section{Quién trata sus datos}
@@ -48,6 +48,7 @@ y según sus instrucciones. Contacto: \llenar[8cm].
     Son avisos para que una persona de la cooperativa los mire:
     \textbf{el sistema no sanciona ni decide nada por sí solo}, y usted puede
     pedir que se revisen y que se le explique cualquiera.
+  \item \textbf{Velocidad y caja negra}, solo si su cooperativa la prende \textbf{y usted marca su casilla} más abajo: se guarda por dónde va y a qué velocidad, durante el turno. Ese detalle \textbf{se borra solo a las 72 horas}. Usted ve sus excesos de velocidad en su Perfil; en el sistema no se le muestran a la cooperativa. Lo que Despacho sí ve en su mapa, con caja negra o sin ella, es a cuánto va la combi en ese momento. Si hay un SOS, o la gerencia avisa de un accidente, se guardan los \textbf{30 minutos de antes y los 10 de después}, y el sistema no deja cambiarlos ni borrarlos antes de su plazo, aunque usted retire después su consentimiento. Son medidas de un GPS, con su margen de error: \textbf{no dicen quién tuvo la culpa}.
   \item \textbf{El chat de la ruta:} los textos, notas de voz y fotos que
     usted decide mandar, y las emergencias (SOS).
   \item \textbf{El estado del teléfono} mientras está en ruta (batería,
@@ -62,6 +63,8 @@ proveedores de alojamiento y de mapas cuyos \textbf{servidores están fuera
 del Perú}; las copias de respaldo se guardan cifradas. La lista completa
 está en la política de privacidad del sistema (\texttt{/privacidad}).
 
+Lo guardado por un accidente se entrega a la policía, la fiscalía o un juez \textbf{si lo piden formalmente}, lo favorezca a usted o no. Usted puede pedir su copia.
+
 \section{Cuánto tiempo}
 \begin{tabularx}{\linewidth}{>{\raggedright}p{6.4cm}X}
 \toprule
@@ -70,7 +73,10 @@ Vueltas y desvíos & 120 días\\
 Lugares puntuales del turno y marcas automáticas & 120 días\\
 Turnos (horas trabajadas) y emergencias (SOS) & 365 días\\
 Registro de actividad & inicios de sesión 90 días; lo del recorrido 365 días; altas, bajas y cambios de clave 2 años\\
-Posición en vivo & solo la última conocida (de lo demás, sólo los lugares puntuales de arriba)\\
+Velocidad y recorrido detallados (caja negra) & 72 horas\\
+Excesos de velocidad & 120 días\\
+Caja negra congelada & 365 días por un SOS; 5 años si fue un accidente\\
+Posición en vivo & solo la última conocida (aparte de los lugares puntuales y la caja negra de arriba)\\
 \bottomrule
 \end{tabularx}
 
@@ -93,6 +99,7 @@ Marque cada casilla que acepta. Cada una es independiente.
 \begin{tabularx}{\linewidth}{@{}p{14pt}X@{}}
 \casilla & Acepto que se use mi \textbf{ubicación durante el turno, también con la pantalla apagada o la aplicación en segundo plano}, para los fines de arriba.\\
 \casilla & Acepto que, en la pantalla de inicio de turno, la aplicación mire mi ubicación sin enviarla y \textbf{salga a ruta por mí} si ve que estoy manejando y no contesto.\\
+\casilla & Acepto que se guarden mi \textbf{velocidad y mi recorrido (la caja negra)}, como se explica arriba. Si no marco esta casilla, no se guardan y puedo usar la aplicación igual.\\
 \casilla & Acepto que mis datos se guarden en \textbf{servidores fuera del Perú}, con las protecciones descritas.\\
 \casilla & Declaro que recibí una copia de este documento y que puedo leer la política de privacidad completa en \texttt{/privacidad}.\\
 \end{tabularx}

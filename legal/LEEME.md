@@ -63,8 +63,14 @@ servidor). Preguntas concretas:
 - [ ] Los **lugares puntuales del turno** (dónde terminó, que suele ser la
       casa del chofer) se guardan 120 días: ¿es proporcional, o conviene
       acortarlo o guardar sólo la hora?
+- [ ] La **velocidad y la caja negra** (22/12): qué documento obliga a entregarla
+      a la policía o la fiscalía, si los plazos (365 días por un SOS, 5 años
+      por un accidente) están bien, si sirve como prueba, y si a la
+      cooperativa le conviene ver o no ver los excesos. Las preguntas enteras
+      están en `para-el-abogado.pdf`, de la 13 a la 18. **No prenderla en
+      ninguna cooperativa antes de esta reunión.**
 - [ ] Revisar y ajustar `contrato-encargo.md` y el texto de `/consentimiento`
-      (la versión vigente es la del **11/11/2026**: quien firmó la del 04/11
+      (la versión vigente es la del **22/12/2026**: quien firmó una anterior
       tiene que firmar la nueva).
 
 ### 2. Cada cooperativa inscribe su banco de datos
@@ -108,7 +114,8 @@ terminar.
 2. Cada uno lo lee, marca las casillas que acepta y firma. La cooperativa
    firma también, guarda el original y le da una copia.
 3. Despacho → Gestión → Personas → **Consentimiento de datos personales**:
-   se anota la fecha del papel. Ahí se ve quién falta.
+   se anota la fecha del papel y si marcó la casilla de la **caja negra** (a
+   quien no la marcó no se le guarda). Ahí se ve quién falta.
 4. Si el texto cambia (por ejemplo porque cambió la política de privacidad),
    se sube `CONSENTIMIENTO_VERSION` en `server/index.js`. Los que firmaron la
    versión anterior vuelven a aparecer como pendientes.
@@ -154,7 +161,8 @@ Qué tener listo de antemano:
   dicen lo mismo.
 - **Plazos de conservación**: aplicados por el propio servidor, no a mano
   (ver la tabla de `/privacidad`): chat 30 días, evidencia 365, vueltas y
-  desvíos 120, turnos y SOS 365, auditoría 90 / 365 / 730 según el tipo.
+  desvíos 120, turnos y SOS 365, auditoría 90 / 365 / 730 según el tipo; la
+  caja negra 72 horas, y lo congelado 365 días o 5 años.
 - **Seguridad**: todo viaja cifrado (HTTPS/WSS); las contraseñas con hash
   irreversible; acceso separado por cooperativa y por rol; registro de
   actividad de las acciones administrativas; respaldos verificados y copia
@@ -189,9 +197,9 @@ Para la reunión con el abogado, lleva impresos (o mándale) los PDF:
 
 | Archivo | Qué es | Quién lo firma |
 |---|---|---|
-| `para-el-abogado.pdf` | **Empezar por acá.** El sistema explicado sin tecnicismos y las 12 preguntas a contestar | — |
+| `para-el-abogado.pdf` | **Empezar por acá.** El sistema explicado sin tecnicismos y las 18 preguntas a contestar | — |
 | `contrato-encargo.pdf` | El contrato de encargo con cada cooperativa (borrador) | La cooperativa y tú |
-| `consentimiento.pdf` | El formulario de consentimiento, versión 2026-11-11 | Cada chofer y cobrador, y la cooperativa |
+| `consentimiento.pdf` | El formulario de consentimiento, versión 2026-12-22 | Cada chofer y cobrador, y la cooperativa |
 | `politica-privacidad.pdf` | La política de privacidad que publica la app (`/privacidad`) | — |
 | `registro-consentimientos.pdf` | La hoja donde la cooperativa anota quién firmó y quién lo retiró | El responsable de la cooperativa |
 | `solicitud-derechos.pdf` | El formulario para pedir acceso, rectificación, cancelación, oposición, portabilidad o retirar el consentimiento | Quien lo pide, y la cooperativa al recibirlo |

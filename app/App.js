@@ -2612,7 +2612,7 @@ function Perfil({ sesion, diag, telefono, falta, onArreglar, onVerUbicacion, enc
           {v.congeladas.length > 0 && (<>
             <Text style={s.rotulo}>Guardado por un SOS o un accidente</Text>
             <View>{v.congeladas.map(c => <Dato key={c.id} C={C} nombre={hora(c.cuando)} valor={c.vehicleId} />)}</View>
-            <Parrafo C={C}>De esos momentos se guardan 30 minutos antes y 10 después. Nadie puede cambiarlos. Puedes pedir tu copia en la central.</Parrafo>
+            <Parrafo C={C}>De esos momentos se guardan 30 minutos antes y 10 después. El sistema no deja cambiarlos. Puedes pedir tu copia en la central.</Parrafo>
           </>)}
         </>];
       },

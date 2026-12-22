@@ -2565,7 +2565,7 @@ function CajaNegra({ api, token, run, busy, setError }) {
       <div style={{ display: 'grid', gap: 12, maxWidth: 680 }}>
         <p style={parrafo}>
           Guarda por dónde y a qué velocidad va cada combi. Se borra solo a las {d.horas} horas. Si hay un SOS, los {d.antesMin} minutos
-          de antes y los {d.despuesMin} de después quedan congelados: nadie los puede cambiar ni borrar antes de su plazo.
+          de antes y los {d.despuesMin} de después quedan congelados: el sistema no deja cambiarlos ni borrarlos antes de su plazo.
         </p>
         <p style={parrafo}>
           Cada chofer ve su velocidad en su Perfil. Aquí no se muestra: la cooperativa solo ve y baja lo congelado, y cada descarga
@@ -2577,7 +2577,7 @@ function CajaNegra({ api, token, run, busy, setError }) {
           <span>
             <b>{d.activa ? 'Prendida.' : 'Apagada.'}</b>{' '}
             {d.firmaron} de {d.choferes} chofer{d.choferes === 1 ? '' : 'es'} {d.firmaron === 1 ? 'aceptó' : 'aceptaron'} la caja negra en su consentimiento.
-            {d.firmaron < d.choferes && ' A los demás no se les mide nada. Se anota en Personas → Consentimiento.'}
+            {d.firmaron < d.choferes && ' De los demás no se guarda nada. Se anota en Personas → Consentimiento.'}
           </span>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>
@@ -2684,7 +2684,7 @@ function PanelConsentimiento({ users, vigente, api, run, busy }) {
           Cada chofer y cobrador firma en papel el formulario
           {' '}<a href={`${HTTP_URL}/consentimiento`} target="_blank" rel="noreferrer" style={{ color: HUD.bright }}>(abrir para imprimir)</a>.
           {' '}La cooperativa guarda el original y le da una copia. Acá se anota la fecha del papel, y si marcó la casilla
-          de la velocidad y la caja negra: a quien no la marcó no se le mide.
+          de la velocidad y la caja negra: a quien no la marcó no se le guarda la velocidad.
           {vigente && <> Versión vigente del formulario: <strong>{vigente}</strong>.</>}
         </div>
         {gente.map(u => {

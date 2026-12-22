@@ -811,6 +811,13 @@ Devuelve `persona`, `vehiculo`, `ruta`, `periodo { desde, hasta, dias }` y:
   100): `{ id, vehicleId, role, startedAt, endedAt, abierto, duracionSec,
   vueltas }`. `duracionSec` va recortado a la ventana: la suma es
   `horasSec`, el mismo número de Turnos y del CSV.
+- `velocidad`: `null` si la cooperativa no prendió la caja negra o la persona
+  no la aceptó; si no, `{ limiteKmh, horas, maxima, tramos[], excesos[],
+  congeladas[] }`. `tramos` es por kilómetro y de las últimas 72 horas
+  (`{ leg, km, promedio, maxima }`); `excesos`, los sostenidos de la ventana
+  pedida (`{ startedAt, durationSec, maxKmh, limiteKmh, lat, lng, precision,
+  vehicleId }`). **En `POST /gps` y en `gps`, `speed` puede ir `null`**: es
+  «el aparato no la dio», que no es lo mismo que 0.
 - `cobradores[]`: al chofer con `unitId`, `horasSec`, `ultimoIngreso`,
   `enLinea`; al cobrador sólo `name`, `alias`, `enLinea`.
 - `app`: lo que se reparte (como en el login) más `version`/`versionCode`

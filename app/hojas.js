@@ -177,7 +177,7 @@ export function HojaUbicacion({ C, quieto, abajo, pedir, onSi, onNo }) {
       {[
         ['Qué se usa', 'La ubicación de este teléfono.'],
         ['Cuándo', 'Desde que sales a ruta hasta que sales de ruta, también con la pantalla apagada o la app en segundo plano. Antes de salir no se manda nada: solo si tienes la app abierta mira si ya estás manejando, para avisarte y sacarte a ruta al minuto.'],
-        ['Para qué', 'Mostrar tu combi en el mapa de tu cooperativa y medir la brecha con las otras.'],
+        ['Para qué', 'Mostrar tu combi en el mapa de tu cooperativa, medir la brecha con las otras y ubicarte si pides ayuda. Si tu cooperativa prendió la caja negra y tú la aceptaste al firmar, también tu velocidad: el detalle se borra a las 72 horas.'],
       ].map(([t, d]) => (
         <View key={t}>
           <Text style={{ color: C.blanco, fontSize: 16, fontWeight: '700' }}>{t}</Text>

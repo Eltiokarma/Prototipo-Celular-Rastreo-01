@@ -2,7 +2,7 @@
 
 > **BORRADOR para revisión de un abogado** (ver `LEEME.md`). Los corchetes
 > son lo que hay que completar o decidir. Las cláusulas técnicas describen
-> lo que el sistema hace de verdad al 11/11/2026: si el sistema cambia,
+> lo que el sistema hace de verdad al 22/12/2026: si el sistema cambia,
 > cambian ellas. La versión para imprimir y firmar es `contrato-encargo.pdf`
 > (fuente: `contrato-encargo.tex`): si una cambia, cambia la otra.
 
@@ -37,6 +37,8 @@ COOPERATIVA.
 | Ubicación leída sin enviarse en la pantalla de inicio de turno | Detectar que se está manejando sin haber iniciado el turno |
 | Mensajes del chat: texto, notas de voz, fotos, emergencias (SOS) | Coordinación de la operación y atención de emergencias |
 | Lugares puntuales del turno, con su hora: dónde se declaró en ruta, ausente o fuera (incluido dónde terminó el turno), cortes de señal, paradas, salidas del trazado | Horas en ruta, señal y presencia, «dónde se traba» la ruta |
+| Velocidad y recorrido detallados durante el turno («caja negra»), sólo si LA COOPERATIVA la prende y sólo de quien la aceptó en su consentimiento | Que el conductor conozca su propia velocidad; reconstruir los hechos después de un SOS o un accidente (cláusula decimocuarta) |
+| Tiempo de recorrido por tramo y hora, sumado de todas las unidades, sin unidad ni persona | Saber en qué lugares y a qué horas se demora la ruta |
 | Marcas automáticas («GPS sospechoso», «entrada tardía», «salió solo», «fuera de ruta», «reloj adelantado») | Avisos para que una persona de LA COOPERATIVA los revise. **No producen ninguna decisión por sí solas**: LA COOPERATIVA se compromete a no sancionar a nadie sólo por una marca automática y a explicarla si el titular lo pide |
 | Estado del teléfono durante el turno (batería, ahorro de energía, versión de la app), sin almacenarse | Explicar por qué una unidad dejó de verse |
 | Registro de actividad: accesos, altas, bajas, cambios de clave, correcciones | Seguridad y trazabilidad de las acciones administrativas |
@@ -127,6 +129,10 @@ solo:
 | Lugares puntuales del turno y marcas automáticas | 120 días |
 | Turnos y emergencias (SOS) | 365 días |
 | Registro de actividad | accesos 90 días; operación 365 días; gestión 730 días |
+| Velocidad y recorrido detallados (caja negra) | 72 horas; no entran en las copias de respaldo |
+| Excesos de velocidad | 120 días |
+| Caja negra congelada | 365 días por un SOS; 5 años si fue un accidente [plazos a confirmar] |
+| Tiempo por tramo y hora (sin unidad ni persona) | 120 días |
 | Posición en vivo y estado del teléfono | sólo el último valor |
 | Copias de respaldo | 30 días |
 
@@ -148,7 +154,7 @@ Al terminar el contrato, EL ENCARGADO:
    copia de sus datos en formato abierto (CSV).
 2. Borrará los datos de LA COOPERATIVA del sistema dentro de los [30] días
    siguientes. Las copias de respaldo que los contengan se borran solas a
-   los 30 días de hechas.
+   los 30 días de hechas. Las cajas negras congeladas se entregan a LA COOPERATIVA antes de borrar, y ella las conserva hasta cumplir su plazo.
 3. Le confirmará el borrado por escrito.
 
 Salvo que una ley le obligue a conservar algo, en cuyo caso lo dirá.
@@ -165,7 +171,17 @@ Cada parte responde por los incumplimientos que le sean imputables. EL
 ENCARGADO que use los datos para un fin distinto del encargado será
 considerado responsable del tratamiento por ese uso.
 
-## Decimocuarta — Vigencia
+## Decimocuarta — Caja negra, accidentes y pedidos de la autoridad
+
+1. La caja negra viene **apagada**. La prende la gerencia de LA COOPERATIVA, que antes informa a sus conductores y recoge su consentimiento. De quien no lo dio no se guarda nada de esto; su velocidad del momento sí se ve en el mapa en vivo.
+2. El detalle se borra solo a las 72 horas. Con un SOS, o si la gerencia lo pide dentro de ese plazo, quedan congelados los 30 minutos anteriores al hecho y los 10 posteriores.
+3. Lo congelado **no lo modifica ni lo borra ninguna de las partes** antes de su plazo, aunque una de ellas lo pida o el contenido la perjudique. El sistema lo impide en su uso normal, le pone una huella digital (SHA-256) que permite detectar cambios, y anota cada descarga.
+4. Si LA COOPERATIVA conoce un accidente con heridos o muertos y nadie mandó un SOS, lo congelará dentro de las 72 horas.
+5. Estos datos son mediciones de un teléfono, con margen de error y con vacíos (sin señal, sin batería, permiso retirado). **No determinan culpas.** LA COOPERATIVA no sancionará a nadie sólo por ellos, y le entregará una copia de lo suyo al conductor que la pida.
+6. Los pedidos de la policía, la fiscalía o un juez los responde **LA COOPERATIVA**, como responsable de los datos. Si le llega uno a EL ENCARGADO, le avisará en [1] día hábil, salvo que la ley o la autoridad lo prohíban, y entregará sólo lo que el pedido formal y escrito obligue a entregar. Los dos guardarán constancia de qué se entregó, a quién y cuándo.
+7. EL ENCARGADO no garantiza que existan datos de un hecho determinado, ni su exactitud. El SOS y la caja negra no reemplazan a los servicios de emergencia.
+
+## Decimoquinta — Vigencia
 
 Este contrato rige mientras dure la prestación del servicio y sus
 obligaciones de confidencialidad, devolución y borrado subsisten después.

@@ -5,11 +5,11 @@
 \documentclass[10.5pt,a4paper]{article}
 \input{preambulo}
 \begin{document}
-\documento{Protección de datos personales — expediente para el abogado}{11/11/2026}
+\documento{Protección de datos personales — expediente para el abogado}{22/12/2026}
 
 {\LARGE\bfseries Protección de datos personales}\par
 {\large\color{tinta2}Expediente para la revisión legal del sistema de control de flota «Control de ruta»}\par
-{\small\color{tenue}Preparado el 11/11/2026 · Ley N.º 29733 y su Reglamento (D.S. N.º 016-2024-JUS)}
+{\small\color{tenue}Preparado el 22/12/2026 · Ley N.º 29733 y su Reglamento (D.S. N.º 016-2024-JUS)}
 
 \begin{nota}
 \textbf{Para qué es este documento.} Resume, sin tecnicismos, qué datos
@@ -64,6 +64,13 @@ empleados de la cooperativa, sino socios o dueños de su combi.
   ruta, ausente o fuera ---\textbf{incluido dónde terminó el turno, que suele
   ser el domicilio del conductor}---, dónde se cortó la señal, dónde estuvo
   parado y dónde salió del recorrido.
+\item \textbf{Velocidad y caja negra} (nuevo, diciembre de 2026): por dónde va
+  cada combi y a qué velocidad. Viene \textbf{apagada}: la prende la gerencia,
+  y sólo guarda lo de quien marcó esa casilla en su consentimiento. El detalle se
+  borra a las 72 horas. Con un SOS, o a pedido de la gerencia, se congelan los
+  30 minutos de antes y los 10 de después; el programa rechaza cambiarlos o
+  borrarlos y les pone una huella digital. Los excesos de velocidad los ve
+  \textbf{sólo el conductor}: el sistema no se los muestra a la cooperativa.
 \item \textbf{Marcas automáticas}: el sistema anota por su cuenta señales
   como «GPS sospechoso» (un GPS que parece simulado), «entrada tardía» (se
   sumó a la ruta por la mitad), «salió solo» o «fuera de ruta». \textbf{No
@@ -92,6 +99,9 @@ Vueltas, tramos y desvíos & 120 días\\
 Lugares puntuales del turno y marcas automáticas & 120 días\\
 Turnos (horas) y emergencias (SOS) & 365 días\\
 Registro de actividad & accesos 90 días; operación 365 días; altas, bajas y claves 2 años\\
+Velocidad y recorrido detallados (caja negra) & 72 horas\\
+Excesos de velocidad & 120 días\\
+Caja negra congelada & 365 días por un SOS; 5 años si fue un accidente\\
 Posición en vivo y estado del teléfono & sólo el último valor\\
 Copias de respaldo cifradas & 30 días\\
 \bottomrule
@@ -165,14 +175,31 @@ cuando corresponda, ante los titulares.
 \item Si alguien retira el consentimiento, ¿qué tiene que hacer la cooperativa?
 \item Los plazos para contestar cada derecho, para ponerlos en la solicitud.
 \item Revisar y ajustar el contrato de encargo, el consentimiento (versión
-  2026-11-11), la política de privacidad y la solicitud de derechos.
+  2026-12-22), la política de privacidad y la solicitud de derechos.
+\item \textbf{Pedidos de la policía o la fiscalía.} ¿Qué documento obliga a la
+  cooperativa a entregar la caja negra, y en qué plazo? ¿Puede entregarla por
+  su cuenta, sin que se la pidan? ¿Y si el pedido le llega al operador? (No
+  verificamos los artículos del Código Procesal Penal sobre exhibición e
+  incautación: confírmelos usted.)
+\item \textbf{Plazos de lo congelado}: 365 días por un SOS y 5 años por un
+  accidente. ¿Alcanzan para la acción penal y la civil? ¿Son demasiado?
+\item \textbf{Valor como prueba}: ¿sirve la huella digital más el registro de
+  descargas, o hace falta algo más (copia certificada, cadena de custodia)?
+  El operador tiene acceso técnico a la base: ¿cómo conviene resguardarla?
+\item \textbf{Saber y no actuar}: hoy la cooperativa no ve los excesos de
+  velocidad, sólo el conductor. Después de un accidente, ¿la perjudica no
+  haberlos mirado, o la perjudicaría más haberlos visto y no hacer nada?
+\item Si un conductor no acepta la caja negra, ¿puede la cooperativa exigirla
+  por reglamento interno? ¿Cambia si es socio?
+\item En un accidente mortal, ¿quién puede pedir los datos del fallecido, y qué
+  se hace con ellos?
 \end{enumerate}
 
 \section{Documentos adjuntos}
 \begin{itemize}[leftmargin=14pt,itemsep=0pt]
 \item \texttt{contrato-encargo.pdf} — el contrato de encargo con cada cooperativa (borrador).
-\item \texttt{consentimiento.pdf} — el formulario de consentimiento del conductor y del cobrador, versión 2026-11-11.
-\item \texttt{politica-privacidad.pdf} — la política de privacidad publicada en la app, vigente desde el 11/11/2026.
+\item \texttt{consentimiento.pdf} — el formulario de consentimiento del conductor y del cobrador, versión 2026-12-22.
+\item \texttt{politica-privacidad.pdf} — la política de privacidad publicada en la app, vigente desde el 22/12/2026.
 \item \texttt{registro-consentimientos.pdf} — la hoja con que la cooperativa lleva las firmas y los retiros.
 \item \texttt{solicitud-derechos.pdf} — el formulario para pedir acceso, rectificación, cancelación, oposición o portabilidad, o retirar el consentimiento.
 \end{itemize}

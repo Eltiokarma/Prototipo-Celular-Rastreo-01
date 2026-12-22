@@ -208,6 +208,14 @@ let srv = null, browser = null;
   const t = await p.$eval('[data-caja-negra]', e => e.innerText).catch(() => '');
   ok('la gerencia la ve, con lo congelado', /Prendida/.test(t) && /Choque en la salida a Puno/.test(t) && /1 de \d+ choferes aceptó/.test(t), t.slice(0, 700));
   if (process.env.FOTO) await (await p.$('[data-caja-negra]')).screenshot({ path: process.env.FOTO });
+  await p.click('button:has-text("Personas")'); await p.click('[data-consentimiento-abrir]');
+  const casilla = await p.waitForSelector('[data-marco-caja]'); const quien = await casilla.getAttribute('data-marco-caja');
+  const cajaDe = () => w.prepare('SELECT consentimientoCaja c FROM users WHERE unitId = ?').get(quien).c;
+  if (process.env.FOTO) await (await p.$('[data-consentimiento]')).screenshot({ path: process.env.FOTO.replace('.png', '-firma.png') });
+  await casilla.click(); await p.click(`[data-anotar-consentimiento="${quien}"]`); await p.waitForTimeout(1200);
+  ok('la firma con la casilla se anota desde Personas', cajaDe() === 1 && /con caja negra/.test(await p.$eval(`[data-consentimiento-de="${quien}"]`, e => e.innerText)));
+  await p.click('button:has-text("Empresa")'); await p.waitForSelector('[data-caja-apagar]');
+  if (process.env.FOTO) { await p.click('button:has-text("Editar")').catch(() => {}); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO.replace('.png', '-empresa.png') }); }
   await p.click('[data-caja-apagar]'); await p.waitForSelector('[data-caja-prender]');
   ok('se apaga', w.prepare('SELECT cajaNegra n FROM companies WHERE cajaNegra = 1').all().length === 0);
   await p.click('[data-caja-prender]');

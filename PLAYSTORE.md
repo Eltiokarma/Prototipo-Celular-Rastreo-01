@@ -82,6 +82,9 @@ copiar):
 - Datos cifrados en tránsito: **sí**. El usuario puede pedir borrado: **sí**.
 - Ubicación (precisa, en segundo plano): recopilada, **finalidad de la
   app**, vinculada a la identidad, no opcional (es la función).
+  La **velocidad** sale de esa misma ubicación y entra en este renglón. Con
+  la caja negra prendida, la ubicación **se guarda** (72 horas; más si hubo un
+  SOS): responder que los datos **no** se procesan de forma efímera.
 - Información personal (nombre): recopilada, vinculada, no opcional.
 - Mensajes (chat), fotos, audio (notas de voz): recopilados, vinculados,
   **opcionales** (el usuario decide mandarlos).
