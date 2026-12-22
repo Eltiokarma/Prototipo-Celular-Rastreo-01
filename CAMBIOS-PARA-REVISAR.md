@@ -1604,6 +1604,67 @@ las del chat privado, `puerta-web`, `sos-sin-red`, `correccion-horas`,
 
 ---
 
+## 56. La app del chofer, rediseñada: el reloj marcador, la ayuda y Perfil (22/12)
+
+**Qué.** El boceto aprobado (`auditoria-ui/boceto-chofer.html`), en la app.
+**Pide APK nueva (0.3.6)**: los dibujos usan `react-native-svg`, que es
+nativa. «Publicar arreglo» no le llega a la 0.3.5.
+
+- **El reloj marcador reemplaza al deslizador de SALIR A RUTA.** Digital, con
+  la hora del teléfono. Se mantiene apretado 0,7 s; un toque suelto no saca a
+  nadie. La tarjeta baja mientras se intenta y **se sella sólo cuando la
+  salida quedó declarada**: si falta un permiso, el GPS está apagado o hay un
+  relevo por confirmar, vuelve sin sello. El GPS arranca igual que antes: la
+  animación no lo espera ni lo demora.
+- **Con el GPS del teléfono apagado no se sale a ruta.** Antes se declaraba
+  la salida de una combi que nadie veía. Ahora pide prenderlo.
+- **Lo que falta (permiso, GPS, batería) es una tarjeta con su botón**, en la
+  puerta, en ruta, en ausente y en Perfil. Se queda hasta que se arregla. En
+  ruta, además, **una notificación** en la bandeja. En la puerta no: apagar
+  el GPS después del turno es normal.
+- **La divulgación de Google Play va antes de pedir la ubicación** (qué se
+  usa, cuándo y para qué). Está en `gps.pedirPermisos`, así que ninguna
+  pantalla se la saltea. Decir «Ahora no» no abre el diálogo de Android.
+- **La ayuda es el botón «?»**, con burbujas que señalan la pantalla. En la
+  puerta sale sola la primera vez; en ruta, nunca sola.
+- **Los números técnicos ya no se le muestran al que maneja.** El estado del
+  GPS se dice en una frase («Tu ubicación no está saliendo: hay poca señal»).
+  Lecturas, enviadas y fallidas están en Perfil ▸ Soporte técnico.
+- **Perfil**: un resumen (horas, vueltas, a buena distancia), los turnos por
+  día y una fila por ajuste. No se perdió ningún dato: están en «Ver todos
+  los números» y «Lo que Despacho ve de ti».
+- **Cerrar sesión y el tema (día, noche, automática) pasaron a Perfil.**
+- **En un teléfono chico** (menos de 760 de alto), Tráfico, Ausente y Salir
+  de ruta van al final de lo que se corre: fijos abajo, tapaban la brecha.
+
+**Lo que no cambió.** El tamaño y los colores de la brecha, el SOS (se
+desliza, en el mismo lugar en todas las pantallas), la confirmación del
+relevo, el vigía de la puerta y lo que se manda al servidor.
+
+**Archivos.** Nuevos: `app/reloj.js`, `app/iconos.js`, `app/hojas.js`,
+`app/ayuda.js`, `app/faltas.js` y `pruebas/faltas.js`. Cambian `app/App.js`,
+`app/tema.js`, `app/gps/servicio.js`, `app/notificacion.js`, `app/app.json`,
+`app/package.json`, `app/nativo.json` y las pruebas que leían los textos de
+antes.
+
+**Qué mirar.**
+- La animación en un teléfono modesto: que el reloj no se trabe.
+- Mantener apretado con guantes, o con el teléfono en el soporte.
+- Que deslizar de costado sobre el reloj siga cambiando de pantalla.
+- La notificación de GPS apagado la publica la app **mientras está viva**. Si
+  Android la suspendió, avisa el vigía del silencio, a los 10 minutos.
+
+**Pruebas.** `faltas` (nueva), `nativas`, `sonidos`, `semana`,
+`vigia-puerta`, `despacho-escribe`, `contraste` y la regresión completa. La
+app entera se corrió además en un navegador contra un servidor local, de día
+y de noche, a 360 × 640, 360 × 800, 390 × 844 y 412 × 915. Así apareció, y se
+arregló, que con buena señal el reloj saltaba el sello.
+
+**Falta:** probarlo en el teléfono. El navegador no prueba los permisos, la
+notificación ni el rendimiento de verdad.
+
+---
+
 ## 55. Los avisos: sonido, zumbido o apagado (21/12)
 
 **Qué.** Pedido del 21/12: con los sonidos apagados, que todo lo que hoy suena
@@ -2963,6 +3024,10 @@ son dibujos, no capturas, y el manual lo dice. Lo que sigue pendiente de
 abajo: las capturas de la **APK** (las del chofer son de la web), cuando se
 haya probado en la calle; y cambiar las ilustraciones por capturas de un
 teléfono de verdad cuando las haya.
+
+**Del bloque 56 (22/12), pendiente:** la puerta con el reloj (se mantiene
+apretado, ya no se desliza), la tarjeta de lo que falta, el «?», y Perfil
+entero: dónde está cada ajuste, el tema y Cerrar sesión.
 
 **Del bloque 35 (24/11), pendiente:** Salir pide dos toques, y las líneas
 nuevas de «EL GPS» en Perfil.
