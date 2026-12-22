@@ -17,6 +17,7 @@
 
 import * as Notifications from 'expo-notifications';
 import { avisoDesdeRespuesta, avisoSinSenal } from './hud.js';
+import { modoAvisos } from './sonidos.js';
 
 const CANAL = 'brecha';
 const ID = 'brecha-viva';
@@ -184,7 +185,7 @@ async function notificarGrabacionAhora(alPedir) {
 // reojo. Por eso tiene su propio canal, de importancia alta, y su propio
 // identificador: no pisa la brecha, y la siguiente reemplaza a la anterior.
 // El sonido no es el de la notificación: es el tono propio de Despacho
-// (`sonidos.js`), que el chofer puede apagar en Perfil. La notificación
+// (`sonidos.js`), según el modo que el chofer eligió en Perfil. La notificación
 // salta sin sonido, para no sonar dos veces, y tampoco vibra: la vibración
 // la pone el servicio del GPS, porque la del canal no andaba en el Poco ni
 // en el Redmi (sexta ronda, 10/12). Cada intento lleva un canal con otro
@@ -310,6 +311,17 @@ export async function limpiarNotificacion() {
 // ruta, al cerrar sesión y en el relevo.
 const CANAL_SILENCIO = 'gps-detenido';
 const ID_SILENCIO = 'gps-silencio';
+// Este aviso lo dispara Android con la app quizás muerta: ni el tono ni la
+// vibración los puede poner `sonidos.js`, los pone el canal. Como a un canal
+// ya creado no se le cambia el sonido, hay uno por modo (21/12): sin esto,
+// en Zumbido y en Apagado igual sonaba. Los tres saltan en la pantalla.
+const CANALES_SILENCIO = {
+  sonido: { id: CANAL_SILENCIO, nombre: 'GPS detenido', como: {} },
+  zumbido: { id: 'gps-detenido-zumbido', nombre: 'GPS detenido (zumbido)',
+             como: { sound: null, enableVibrate: true, vibrationPattern: [0, 600, 300, 600, 300, 600] } },
+  apagado: { id: 'gps-detenido-callado', nombre: 'GPS detenido (sin aviso)',
+             como: { sound: null, enableVibrate: false } },
+};
 export const SILENCIO_AVISO_MS = 10 * 60_000;
 let silencioCorridoEn = 0;
 // El vigía también va en FILA. La época de la cuarta revisión evitaba que
@@ -337,12 +349,16 @@ async function vigilarAhora(ahora, alPedir) {
   if (apagados !== alPedir || ahora - silencioCorridoEn < 60_000) return;
   await preparar();
   if (!vigente()) return;
+  const modo = await modoAvisos().catch(() => 'sonido');
+  if (!vigente()) return;
+  const canal = CANALES_SILENCIO[modo] || CANALES_SILENCIO.sonido;
   silencioCorridoEn = ahora;
   try {
-    await Notifications.setNotificationChannelAsync(CANAL_SILENCIO, {
-      name: 'GPS detenido',
+    await Notifications.setNotificationChannelAsync(canal.id, {
+      name: canal.nombre,
       // Alta: es la única forma de enterarse, y pasa con la pantalla apagada
       importance: Notifications.AndroidImportance.HIGH,
+      ...canal.como,
     }).catch(() => {});
     if (!vigente()) return;
     await Notifications.cancelScheduledNotificationAsync(ID_SILENCIO).catch(() => {});
@@ -354,8 +370,9 @@ async function vigilarAhora(ahora, alPedir) {
       content: {
         title: 'Tu GPS dejó de funcionar',
         body: 'Estás en ruta y hace 10 minutos que el GPS no lee tu ubicación: tu combi no está en el mapa. Abre la app.',
+        ...(modo === 'sonido' ? {} : { sound: false }),
       },
-      trigger: { type: tipo, seconds: Math.round(SILENCIO_AVISO_MS / 1000), channelId: CANAL_SILENCIO },
+      trigger: { type: tipo, seconds: Math.round(SILENCIO_AVISO_MS / 1000), channelId: canal.id },
     });
   } catch {}
 }

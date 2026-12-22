@@ -46,7 +46,7 @@ import { useAudioRecorder, useAudioPlayer, RecordingPresets,
 import { tomarFoto, elegirFoto, comoTexto } from './foto';
 import { WebView } from 'react-native-webview';
 import * as gps from './gps/servicio';
-import { sonidosActivos, fijarSonidos, sonar } from './sonidos';
+import { modoAvisos, fijarModoAvisos, avisar, vibrarSiSePuede } from './sonidos';
 import * as Location from 'expo-location';
 import { crearVigiaPuerta, CALLADO_MS, relevoPorConfirmar } from './puerta';
 import { servicioMudo } from './vigilante';
@@ -670,7 +670,7 @@ function Aplicacion() {
               // El aviso está en la pantalla de ruta: si estaba en el chat o
               // en el mapa, la cuenta corría sin que nada se viera
               setPantalla('ruta');
-              Vibration.vibrate([0, 400, 200, 400, 200, 400]);
+              vibrarSiSePuede([0, 400, 200, 400, 200, 400]);
             }
             if (r === 'salir') { vivo = false; salirSolo.current(); }
           });
@@ -1661,7 +1661,7 @@ function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto,
   React.useEffect(() => {
     if (parado && !enTrafico && yo?.paradoDesde && episodioAvisado.current !== yo.paradoDesde) {
       episodioAvisado.current = yo.paradoDesde;
-      Vibration.vibrate(200);
+      vibrarSiSePuede(200);
     }
   }, [parado, enTrafico, yo?.paradoDesde]);
   const p = hud.principal, sec = hud.secundario;
@@ -2062,6 +2062,15 @@ function TipoSos({ onElegir }) {
   );
 }
 
+// Los tres modos de aviso de `sonidos.js`, como se leen en Perfil. Los
+// zumbidos se cuentan con palabras: es lo que hay que aprenderse.
+const MODOS_DE_AVISO = [['sonido', 'SONIDO'], ['zumbido', 'ZUMBIDO'], ['apagado', 'APAGADO']];
+const QUE_HACE_EL_MODO = {
+  sonido: 'Suena un tono distinto para cada aviso, con el volumen de la música. El de Despacho, además, vibra.',
+  zumbido: 'No suena nada: solo vibra. Apura, tres golpes cortos. Afloja, uno largo. Despacho, dos golpes. Sin señal, tres largos.',
+  apagado: 'No suena ni vibra: los avisos solo se ven en la pantalla y en las notificaciones. El SOS vibra siempre.',
+};
+
 // ═══════════════════════════════════════════════════════════════
 // El perfil del conductor (PENDIENTES 3.5): quién soy, cómo me fue, mi
 // alias y mi contraseña. Es un ESPEJO de lo que el gerente ya ve —mismas
@@ -2254,39 +2263,49 @@ function Perfil({ sesion, marca, diag, onCerrar, onCerrarTodo }) {
   // el `fetch` del perfil fallado, la pantalla entera se reducía a «No se
   // pudo cargar» y el chofer se quedaba justo sin la única herramienta que
   // ahí sí le servía (REVISION-2026-09-10.md, P10).
-  // Los avisos con sonido (9/12): vienen prendidos, se apagan acá. Están
-  // junto al grabador porque, como él, no necesitan al servidor. Sólo el
-  // chofer: el cobrador no manda el GPS, que es por donde llegan.
-  const [conSonido, setConSonido] = React.useState(true);
-  React.useEffect(() => { sonidosActivos().then(setConSonido).catch(() => {}); }, []);
-  const bloqueSonidos = sesion.role === 'collector' ? null : (<>
+  // Cómo avisa el teléfono (9/12; los tres modos, 21/12): con sonido, que es
+  // como viene, sólo vibrando, o nada. Está junto al grabador porque, como
+  // él, no necesita al servidor. Sólo el chofer: el cobrador no manda el GPS,
+  // que es por donde llegan. Los botones de abajo avisan como el modo
+  // elegido, para sentirlo tal como va a ser en ruta.
+  const [modoAviso, setModoAviso] = React.useState('sonido');
+  React.useEffect(() => { modoAvisos().then(setModoAviso).catch(() => {}); }, []);
+  const bloqueAvisos = sesion.role === 'collector' ? null : (<>
             <View style={s.divisor} />
-            <Text style={s.perfilSeccion}>AVISOS CON SONIDO</Text>
+            <Text style={s.perfilSeccion}>AVISOS EN RUTA</Text>
             <Text style={s.diagnostico}>
-              En ruta, aunque la pantalla esté apagada, suena un tono distinto
-              cuando la brecha entra en rojo y hay que apurar o aflojar, cuando
-              Despacho te escribe y cuando el teléfono se queda sin señal.
-              Suenan con el volumen de la música.
+              Aunque la pantalla esté apagada, el teléfono te avisa cuando la
+              brecha entra en rojo y hay que apurar o aflojar, cuando Despacho
+              te escribe y cuando se queda sin señal. Elige cómo:
             </Text>
-            <Pressable style={[s.botonAncho, {
-              backgroundColor: C.panel, borderWidth: 1, borderColor: conSonido ? C.verde : C.linea, marginTop: 12,
-            }]} onPress={() => { const nuevo = !conSonido; setConSonido(nuevo); fijarSonidos(nuevo); }}
-              accessibilityRole="switch" accessibilityState={{ checked: conSonido }}>
-              <Text style={[s.botonAnchoTexto, { color: conSonido ? C.brillante : C.tenue }]}>
-                {conSonido ? 'SONIDOS PRENDIDOS · TOCA PARA APAGAR' : 'SONIDOS APAGADOS · TOCA PARA PRENDER'}
-              </Text>
-            </Pressable>
-            <Text style={[s.diagnostico, { marginTop: 10 }]}>Escucha cómo suena cada uno:</Text>
-            <View style={[s.cobradorBotones, { flexWrap: 'wrap' }]}>
-              {[['apura', 'APURA'], ['afloja', 'AFLOJA'], ['despacho', 'DESPACHO'], ['sinsenal', 'SIN SEÑAL']].map(([id, texto]) => (
-                <Pressable key={id} style={[s.cobradorBoton, { minWidth: '45%' }]} onPress={() => sonar(id, { probar: true })}>
-                  <Text style={[s.cobradorBotonTexto, { color: C.brillante }]}>▶ {texto}</Text>
-                </Pressable>
-              ))}
+            <View style={s.cobradorBotones} accessibilityRole="radiogroup">
+              {MODOS_DE_AVISO.map(([id, texto]) => {
+                const puesto = modoAviso === id;
+                return (
+                  <Pressable key={id} style={[s.modoAviso, puesto && { backgroundColor: C.brillante, borderColor: C.brillante }]}
+                    onPress={() => { setModoAviso(id); fijarModoAvisos(id); }}
+                    accessibilityRole="radio" accessibilityState={{ checked: puesto }}>
+                    <Text style={[s.cobradorBotonTexto, { color: puesto ? C.sobreBrillante : C.tenue }]}>{texto}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
+            <Text style={s.diagnostico}>{QUE_HACE_EL_MODO[modoAviso]}</Text>
+            {modoAviso !== 'apagado' && (<>
+              <Text style={[s.diagnostico, { marginTop: 10 }]}>
+                {modoAviso === 'zumbido' ? 'Siente cómo vibra cada uno:' : 'Escucha cómo suena cada uno:'}
+              </Text>
+              <View style={[s.cobradorBotones, { flexWrap: 'wrap' }]}>
+                {[['apura', 'APURA'], ['afloja', 'AFLOJA'], ['despacho', 'DESPACHO'], ['sinsenal', 'SIN SEÑAL']].map(([id, texto]) => (
+                  <Pressable key={id} style={[s.cobradorBoton, { minWidth: '45%' }]} onPress={() => avisar(id, { probar: true })}>
+                    <Text style={[s.cobradorBotonTexto, { color: C.brillante }]}>▶ {texto}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>)}
   </>);
   const bloqueGrabador = (<>
-            {bloqueSonidos}
+            {bloqueAvisos}
             {diag && (<>
               <View style={s.divisor} />
               <Text style={s.perfilSeccion}>EL GPS</Text>
@@ -2680,7 +2699,7 @@ function Deslizable({ texto, textoBoton, colorListo, onDisparar }) {
     },
     onPanResponderRelease: (_, g) => {
       if (recorrido > 0 && g.dx >= recorrido * 0.85) {
-        Vibration.vibrate(120);
+        vibrarSiSePuede(120);
         Animated.timing(x, { toValue: recorrido, duration: 120, useNativeDriver: false }).start();
         onDisparar?.();
         clearTimeout(volver.current);
@@ -3057,6 +3076,7 @@ function SosDeslizable({ onDisparar }) {
       // que es donde el dedo se frena solo, sin volverlo disparable de refilón.
       if (recorrido > 0 && g.dx >= recorrido * 0.85) {
         setFase('enviando');
+        // Siempre, también con los avisos apagados: es la confirmación del SOS
         Vibration.vibrate(400);
         Animated.timing(x, { toValue: recorrido, duration: 120, useNativeDriver: false }).start();
         // Vuelve solo pasado un rato: que quede la marca de lo que pasó,
@@ -3373,7 +3393,7 @@ function Grabar({ onListo, habilitado }) {
       desdeRef.current = Date.now();
       setSegundos(0);
       setGrabando(true);
-      Vibration.vibrate(40);
+      vibrarSiSePuede(40);
     } catch (e) { grabandoRef.current = false; setError('No se pudo grabar'); }
   };
 
@@ -3560,7 +3580,14 @@ function crearEstilos(C) { return StyleSheet.create({
     flex: 1, height: 40, borderRadius: 10, borderWidth: 1, borderColor: C.borde,
     backgroundColor: C.fondo, alignItems: 'center', justifyContent: 'center',
   },
-  cobradorBotonTexto: { fontSize: 12, fontWeight: '900', letterSpacing: 0.8 },
+  // Los tres modos de aviso, en una fila. `minHeight` y no `height`: con la
+  // letra del teléfono en grande el botón crece en vez de cortar el texto
+  modoAviso: {
+    flex: 1, minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: C.borde,
+    backgroundColor: C.fondo, alignItems: 'center', justifyContent: 'center',
+    paddingVertical: 8, paddingHorizontal: 4,
+  },
+  cobradorBotonTexto: { fontSize: 12, fontWeight: '900', letterSpacing: 0.8, textAlign: 'center' },
   // Mi semana / mis turnos: una fila por dato, el número a la derecha
   semanaFila: {
     flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8,
@@ -3591,7 +3618,9 @@ function crearEstilos(C) { return StyleSheet.create({
     height: 58, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
     marginTop: 26,
   },
-  botonAnchoTexto: { color: C.sobreLleno, fontSize: 17, fontWeight: '900', letterSpacing: 1.5 },
+  // Centrado también cuando pasa a dos líneas: `alignItems` centra la caja del
+  // texto, no sus renglones, y salía pegado a la izquierda (21/12)
+  botonAnchoTexto: { color: C.sobreLleno, fontSize: 17, fontWeight: '900', letterSpacing: 1.5, textAlign: 'center' },
 
   // ── Mapa ─────────────────────────────────────────────────────
   mapaCaja: { flex: 1, overflow: 'hidden' },

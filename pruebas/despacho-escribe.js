@@ -141,11 +141,12 @@ const escribir = (ws, m) => ws.send(JSON.stringify({ type: 'chat', timestamp: Da
   const notif = fs.readFileSync(RAIZ + '/app/notificacion.js', 'utf8');
   ok('manda vistoHasta en cada POST /gps', /grabando:[^\n]*\n\s*vistoHasta,/.test(servicio));
   const bloqueAviso = (servicio.match(/vistoHasta > 0 && nuevos\.length\) \{([\s\S]*?)\n        \}/) || [])[1] || '';
-  ok('avisa si ya sabía dónde estaba: el tono (si no está apagado) y la notificación sólo con la app atrás',
-    /sonar\('despacho'\)/.test(bloqueAviso) && /if \(AppState\.currentState !== 'active'\) notificarDespacho/.test(bloqueAviso));
-  ok('y vibra siempre, desde la app y no desde el canal (sexta ronda, 4.9)',
-    /try \{ Vibration\.vibrate\(VIBRA_DESPACHO\); \} catch \{\}/.test(bloqueAviso)
-    && /import \{ AppState, Vibration \} from 'react-native'/.test(servicio));
+  ok('avisa si ya sabía dónde estaba: como eligió el chofer, y la notificación sólo con la app atrás',
+    /avisar\('despacho'\)/.test(bloqueAviso) && /if \(AppState\.currentState !== 'active'\) notificarDespacho/.test(bloqueAviso));
+  // Qué suena y qué vibra en cada modo, en `sonidos.js` (prueba `sonidos`).
+  // Acá, que la vibración no volvió al canal ni quedó suelta (sexta ronda, 4.9)
+  ok('la vibración la pone `avisar`, no una llamada suelta que ignore el modo',
+    !/Vibration/.test(servicio.replace(/^\s*\/\/.*$/gm, '')) && /import \{ avisar \} from '\.\.\/sonidos\.js'/.test(servicio));
   ok('y al cerrar sesión el cursor vuelve a 0', /export function limpiarSesion\(\) \{\s*vaciarCola\(\);\s*vistoHasta = 0;/.test(servicio));
   ok('y su propio identificador: no pisa la brecha', /identifier: ID_DESPACHO/.test(notif) && /const ID_DESPACHO = 'despacho-escribio'/.test(notif));
 

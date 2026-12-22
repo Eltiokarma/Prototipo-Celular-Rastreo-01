@@ -102,6 +102,12 @@
 \newcommand{\tonoafloja}{\tonobarras{rojo}{0/13/8,15/18/4.5}}
 \newcommand{\tonodespacho}{\tonobarras{marca}{0/14/9,14/20/6.5}}
 \newcommand{\tonosinsenal}{\tonobarras{tenue}{0/6/2.5,11/6/2.5,22/6/2.5}}
+% Los zumbidos, igual: el largo de cada barra es lo que dura el golpe
+% (ZUMBIDOS, en app/sonidos.js; 1 pt = 70 ms). Todos a la misma altura.
+\newcommand{\zumbaapura}{\tonobarras{rojo}{0/2.1/5,3.9/2.1/5,7.7/2.1/5}}
+\newcommand{\zumbaafloja}{\tonobarras{rojo}{0/12.9/5}}
+\newcommand{\zumbadespacho}{\tonobarras{marca}{0/3.6/5,5.7/3.6/5}}
+\newcommand{\zumbasinsenal}{\tonobarras{tenue}{0/8.6/5,12.9/8.6/5,25.7/8.6/5}}
 
 % ─── Capturas ───────────────────────────────────────────────────────────
 \setlength{\fboxsep}{0pt}
@@ -144,7 +150,7 @@
   \begin{tcolorbox}[enhanced,width=0.86\linewidth,colback=fondo,colframe=fondo,boxrule=0pt,
     leftrule=3pt,colframe=marca,arc=2pt,left=10pt,right=10pt,top=8pt,bottom=8pt]
     {\bfseries\color{marca}NUEVO EN ESTA EDICIÓN}\par\vspace{4pt}
-    {\raggedright\color{tinta2}Los avisos con sonido con la pantalla apagada · el teléfono
+    {\raggedright\color{tinta2}Los avisos con la pantalla apagada, con sonido o solo con zumbido · el teléfono
     avisa cuando Despacho escribe · la misma cuenta en dos teléfonos · Despacho
     nota cada privado nuevo · y todo lo de la app 0.3.5.}
   \end{tcolorbox}
@@ -195,7 +201,7 @@ noviembre. Cada línea dice dónde está explicado.
 \toprule
 \rowcolor{fondo} Para & Qué cambió & Página \\
 \midrule
-Chofer & \textbf{Avisos con sonido}: con la pantalla apagada, un tono distinto para \emph{apura}, \emph{afloja}, \emph{Despacho escribió} y \emph{sin señal}. Se apagan en Perfil. & \pageref{sec:sonidos} \\
+Chofer & \textbf{Avisos en ruta}: con la pantalla apagada, un tono distinto para \emph{apura}, \emph{afloja}, \emph{Despacho escribió} y \emph{sin señal}. En Perfil se elige \boton{SONIDO}, \boton{ZUMBIDO} (solo vibra) o \boton{APAGADO}. & \pageref{sec:sonidos} \\
 Chofer & \textbf{El teléfono avisa cuando Despacho escribe}, aunque la app esté atrás o la pantalla apagada. Tocar el aviso abre ese chat. & \pageref{sec:avisodespacho} \\
 Chofer & \textbf{La misma cuenta en dos teléfonos}: manda el GPS el último que salió a ruta; el otro dice \rotulo{GPS en otro aparato}. & \pageref{sec:dosaparatos} \\
 Chofer & En la puerta, la cabecera dice \rotulo{GPS apagado} (o \rotulo{sin conexión}), no \rotulo{sin señal}. \boton{Salir} pide dos toques. El relevo se confirma también con una sola combi. & \pageref{sec:puerta} \\
@@ -451,7 +457,7 @@ combi a nadie: el turno arranca al tocar \boton{SALIR A RUTA} (o
 En la puerta el teléfono no manda la ubicación. Pero con la app abierta la
 \textbf{mira}, sin mandarla, y se da cuenta si la combi ya está andando: lejos
 de donde entraste y a velocidad de combi, sostenida (caminar o un salto del
-GPS no cuentan). Entonces avisa fuerte, con vibración:
+GPS no cuentan). Entonces avisa fuerte, con vibración (salvo en modo \boton{APAGADO}):
 \enambar{¿YA ESTÁS MANEJANDO?}, con una cuenta regresiva.
 
 \begin{itemize}
@@ -718,7 +724,7 @@ La app Android tiene las mismas pantallas, y además:
   \item \textbf{La brecha en la notificación}: se puede mirar sin abrir la app.
     Desde la 0.3.5 las notificaciones llevan el \textbf{reloj del logo} en la
     barra de arriba (antes salía un cuadrado blanco).
-  \item \textbf{Avisos con sonido} y \textbf{el aviso cuando Despacho
+  \item \textbf{Avisos en ruta}, con sonido o con zumbido, y \textbf{el aviso cuando Despacho
     escribe}, con la pantalla apagada (secciones \ref{sec:sonidos} y
     \ref{sec:avisodespacho}).
   \item \textbf{Ausente inteligente}: si el chofer se olvidó de volver a ruta
@@ -728,8 +734,9 @@ La app Android tiene las mismas pantallas, y además:
     casa manejando), la app sale de ruta sola y apaga el GPS.
   \item \textbf{Aviso si el GPS se calla}: si en ruta el GPS deja de leer la
     ubicación por 10 minutos (el teléfono se reinició, Android cerró la app,
-    se apagó la ubicación), suena \enambar{Tu GPS dejó de funcionar}: hay
-    que abrir la app. Una zona sin señal no lo dispara: ahí el GPS sigue
+    se apagó la ubicación), sale el aviso \enambar{Tu GPS dejó de funcionar}:
+    hay que abrir la app. Suena, vibra o solo se ve, según el modo de avisos
+    (sección \ref{sec:sonidos}). Una zona sin señal no lo dispara: ahí el GPS sigue
     leyendo y, al volver la señal, manda lo que guardó: las últimas 150
     posiciones (unos 25 minutos con la pantalla apagada). De un corte más
     largo queda un hueco en el recorrido.
@@ -753,40 +760,67 @@ La app Android tiene las mismas pantallas, y además:
   \item \textbf{Fotos} en el chat, además de las notas de voz.
 \end{itemize}
 
-\subsection{Los avisos con sonido}
+\subsection{Los avisos en ruta: sonido, zumbido o apagado}
 \label{sec:sonidos}
 
 Con la pantalla apagada no se mira el teléfono. Por eso, en ruta, la app
-\textbf{suena}: un tono distinto para cada cosa, para saber qué pasa sin
-desbloquear y sin quitar la vista de la pista.
+\textbf{te avisa} de cuatro cosas, para que sepas qué pasa sin desbloquear y
+sin quitar la vista de la pista. Tú eliges cómo, en Perfil \flecha
+\rotulo{AVISOS EN RUTA}:
+
+\begin{itemize}
+  \item \boton{SONIDO}: suena un tono distinto para cada aviso. El de
+    Despacho, además, vibra. Así viene la app.
+  \item \boton{ZUMBIDO}: no suena nada, solo vibra. Cada aviso vibra distinto,
+    para reconocerlo sin mirar.
+  \item \boton{APAGADO}: no suena ni vibra. Los avisos solo se ven en la
+    pantalla y en las notificaciones.
+\end{itemize}
+
+% CAPTURA PENDIENTE (de la APK, con el modo puesto en cada una). Cuando estén
+% en img/, quitar los % de estas líneas:
+% \begin{center}
+% \cel{c16-avisos-sonido}{Con sonido.}\hfill
+% \cel{c17-avisos-zumbido}{Solo zumbido.}\hfill
+% \cel{c18-avisos-apagado}{Apagado.}
+% \end{center}
+
+\begin{importante}[El SOS vibra siempre]
+También en \boton{APAGADO}: al deslizarlo, el teléfono vibra una vez, y si no
+salió, vibra dos veces más.
+\end{importante}
 
 \begin{center}
 \renewcommand{\arraystretch}{1.45}
-\begin{tabularx}{\textwidth}{>{\leavevmode\bfseries}p{1.9cm} l >{\raggedright\arraybackslash}p{3.9cm} X}
+\begin{tabularx}{\textwidth}{>{\leavevmode\bfseries}p{1.7cm} >{\raggedright\arraybackslash}X l >{\raggedright\arraybackslash}p{3.1cm} l >{\raggedright\arraybackslash}p{2.5cm}}
 \toprule
-\rowcolor{fondo} Tono & & Cómo suena & Cuándo suena \\
+\rowcolor{fondo} Aviso & Cuándo llega & \multicolumn{2}{l}{\textbf{Con sonido}} & \multicolumn{2}{l}{\textbf{Con zumbido}} \\
 \midrule
-\enrojo{Apura} & \tonoapura & Tres pitidos cortos que \textbf{suben}. & La brecha entra en rojo y hay que apurar. \\
-\enrojo{Afloja} & \tonoafloja & Dos tonos largos que \textbf{bajan}. & La brecha entra en rojo y hay que aflojar. \\
-{\color{marca}Despacho} & \tonodespacho & Un \emph{ding-dong} de campana. & Despacho o la gerencia te escribió (sección \ref{sec:avisodespacho}). \\
-{\color{tenue}Sin señal} & \tonosinsenal & Tres zumbidos graves, iguales. & Hace 30 segundos que no sale nada al servidor. Suena una vez por corte. \\
+\enrojo{Apura} & La brecha entra en rojo y hay que apurar. & \tonoapura & Tres pitidos cortos que \textbf{suben}. & \zumbaapura & Tres golpes cortos. \\
+\enrojo{Afloja} & La brecha entra en rojo y hay que aflojar. & \tonoafloja & Dos tonos largos que \textbf{bajan}. & \zumbaafloja & Uno largo. \\
+{\color{marca}Despacho} & Despacho o la gerencia te escribió (sección \ref{sec:avisodespacho}). & \tonodespacho & Un \emph{ding-dong} de campana, y vibra. & \zumbadespacho & Dos golpes. \\
+{\color{tenue}Sin señal} & Hace 30 segundos que no sale nada al servidor. Avisa una vez por corte. & \tonosinsenal & Tres zumbidos graves, iguales. & \zumbasinsenal & Tres largos. \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
 \begin{itemize}
-  \item \textbf{El rojo suena cada vez que se entra en rojo}, aunque pase
-    varias veces en un minuto. No suena cuando la pantalla tampoco pide
+  \item \textbf{Para aprendértelos}, elige el modo y toca
+    \boton{$\blacktriangleright$\ APURA}, \boton{$\blacktriangleright$\ AFLOJA}, \boton{$\blacktriangleright$\ DESPACHO} o
+    \boton{$\blacktriangleright$\ SIN SEÑAL}: cada uno suena o vibra como en
+    ruta. En \boton{APAGADO} esos botones no están.
+  \item \textbf{El rojo avisa cada vez que se entra en rojo}, aunque pase
+    varias veces en un minuto. No avisa cuando la pantalla tampoco pide
     apurar ni aflojar: con la combi de adelante en tráfico, con alguien sin
     señal o con un dato viejo.
-  \item Suenan con el \textbf{volumen de la música} (no el del timbre): con
-    ese volumen en cero no se oyen. Si estás con la radio, la bajan un momento
-    en vez de cortarla.
-  \item Vienen \textbf{prendidos}. Se apagan en Perfil \flecha
-    \rotulo{AVISOS CON SONIDO}: \boton{SONIDOS PRENDIDOS · TOCA PARA APAGAR}.
-    Ahí mismo, \boton{$\blacktriangleright$\ APURA}, \boton{$\blacktriangleright$\ AFLOJA}, \boton{$\blacktriangleright$\ DESPACHO} y
-    \boton{$\blacktriangleright$\ SIN SEÑAL} hacen sonar cada uno, para aprendérselos (suenan
-    aunque estén apagados).
+  \item Los tonos suenan con el \textbf{volumen de la música} (no el del
+    timbre): con ese volumen en cero no se oyen. Si estás con la radio, la
+    bajan un momento en vez de cortarla.
+  \item En \boton{APAGADO} tampoco vibran los otros avisos de la app, como
+    \enambar{¿YA ESTÁS MANEJANDO?} en la puerta o el del tráfico: hay que
+    mirarlos en la pantalla.
+  \item Si antes tenías los sonidos apagados, al actualizar quedas en
+    \boton{ZUMBIDO}.
   \item El cobrador no los tiene: su GPS no cuenta y la brecha la lleva el
     chofer.
 \end{itemize}
@@ -796,8 +830,9 @@ desbloquear y sin quitar la vista de la pista.
 
 Con la app atrás o la pantalla apagada, el chat no se ve. Cuando Despacho (o
 la gerencia) escribe, el teléfono \textbf{avisa con una notificación} que
-salta arriba, vibra dos veces y suena el \emph{ding-dong}. El título dice a
-quién le escribió:
+salta arriba. En \boton{SONIDO}, además, vibra dos veces y suena el
+\emph{ding-dong}; en \boton{ZUMBIDO}, solo vibra; en \boton{APAGADO}, solo se
+ve (sección \ref{sec:sonidos}). El título dice a quién le escribió:
 
 \begin{itemize}
   \item \rotulo{Despacho te escribió}: a ti solo (tu canal \boton{PERSONAL}).
@@ -926,7 +961,7 @@ lo que ve es el último dato, en gris y con hace cuánto.
 \cel[0.36]{c14-cobrador}{El cobrador, en modo acompañante.}
 \end{center}
 
-No tiene los avisos con sonido ni la notificación cuando Despacho escribe:
+No tiene los avisos en ruta ni la notificación cuando Despacho escribe:
 esos llegan con el GPS, que manda el chofer. Lo que Despacho le escribe lo ve
 al abrir el chat.
 
@@ -1701,10 +1736,11 @@ donde se ven así. Las acciones de la central figuran como \textbf{CREADOR}.
     después que en éste, y ése manda el GPS. Si éste es el que va en la combi,
     toca \boton{SALIR A RUTA} acá; y cierra la otra sesión (sección
     \ref{sec:dosaparatos}).
-  \item[«No me sonó nada».] Revisar, en este orden: que los sonidos estén
-    prendidos (Perfil \flecha \rotulo{AVISOS CON SONIDO}), que el
+  \item[«No me sonó nada».] Revisar, en este orden: que el modo sea
+    \boton{SONIDO} (Perfil \flecha \rotulo{AVISOS EN RUTA}), que el
     \textbf{volumen de la música} no esté en cero, y que estés en ruta: en la
-    puerta y en ausente no suenan. El aviso de Despacho además necesita el
+    puerta y en ausente no suenan. En \boton{ZUMBIDO}, si no vibra nada,
+    revisar que la vibración esté prendida en los Ajustes de Android. El aviso de Despacho además necesita el
     permiso de notificaciones.
   \item[«Despacho me escribió y no me enteré».] La notificación sale sólo
     con la app atrás o la pantalla apagada, y en hasta diez segundos. Si no

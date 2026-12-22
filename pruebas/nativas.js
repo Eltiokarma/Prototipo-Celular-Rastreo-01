@@ -486,7 +486,8 @@ const pruebaNotif = (async () => {
   // para siempre y no salía ni la brecha ni el aviso de GPS detenido.
   const fuente = require('fs').readFileSync(RAIZ + '/app/notificacion.js', 'utf8')
     .replace(/^import .*$/gm, '')
-    .replace(/^export (async function|function|const)/gm, '$1');
+    .replace(/^export (async function|function|const)/gm, '$1')
+    + "\nconst modoAvisos = async () => 'sonido';";
   const hud = require(RAIZ + '/app/hud.js');
   let concedido = false, pedidos = 0;
   const programadas = [];
@@ -532,7 +533,8 @@ const pruebaVigia = (async () => {
   // vigilarSilencio esperando el canal → se apaga el vigía → termina la
   // espera vieja: antes volvía a programar «gps-silencio»
   const fuente = require('fs').readFileSync(RAIZ + '/app/notificacion.js', 'utf8')
-    .replace(/^import .*$/gm, '').replace(/^export (async function|function|const)/gm, '$1');
+    .replace(/^import .*$/gm, '').replace(/^export (async function|function|const)/gm, '$1')
+    + "\nconst modoAvisos = async () => 'sonido';";
   const hud = require(RAIZ + '/app/hud.js');
   const vivas = new Set();
   let soltarCanal = null;
@@ -570,7 +572,8 @@ const pruebaVigia = (async () => {
 const pruebaBrecha = (async () => {
   console.log('\nLA BRECHA EN LA BANDEJA, LIMPIADA A MITAD (quinta revisión, 17/11)');
   const fuente = require('fs').readFileSync(RAIZ + '/app/notificacion.js', 'utf8')
-    .replace(/^import .*$/gm, '').replace(/^export (async function|function|const)/gm, '$1');
+    .replace(/^import .*$/gm, '').replace(/^export (async function|function|const)/gm, '$1')
+    + "\nconst modoAvisos = async () => 'sonido';";
   const hud = require(RAIZ + '/app/hud.js');
   const vivas = new Set();
   let soltarPermiso = null;

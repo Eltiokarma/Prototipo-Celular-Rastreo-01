@@ -3,7 +3,8 @@
 // Lo pidió el probador: que funcione con la pantalla apagada y se comunique
 // con sonido; cuatro tonos distintos, no una voz; el rojo cada vez que se
 // entra, aunque sea varias veces por minuto; prendidos de fábrica y que se
-// puedan apagar.
+// puedan apagar. El 21/12 pidió tres modos: sonido, sólo zumbido, y apagado
+// del todo (queda lo que se ve en pantalla).
 //
 // Sin servidor y sin teléfono: la decisión de cuándo suena es JavaScript puro
 // (`hud.js`), y lo demás se mira en el código. Que se OIGA con la pantalla
@@ -58,8 +59,6 @@ ok('el generador está en el repositorio', fs.existsSync(RAIZ + '/herramientas/s
 
 console.log('\nEL MÓDULO');
 const son = fs.readFileSync(RAIZ + '/app/sonidos.js', 'utf8');
-ok('vienen prendidos: sólo un «0» guardado los apaga', /activos = v !== '0'/.test(son));
-ok('apagados no suenan, salvo para probarlos desde Perfil', /if \(!probar && !\(await sonidosActivos\(\)\)\) return;/.test(son));
 ok('se tocan con la app atrás', /shouldPlayInBackground: true/.test(son));
 ok('y bajan la radio un momento en vez de cortarla', /interruptionMode: 'duckOthers'/.test(son));
 ok('con expo-audio, que ya está en la APK (no hay que compilar)', /from 'expo-audio'/.test(son) &&
@@ -70,26 +69,139 @@ ok('los cuatro, con su archivo', ['apura', 'afloja', 'despacho', 'sinsenal']
 console.log('\nCUÁNDO LOS TOCA LA TAREA DE FONDO');
 const srv = fs.readFileSync(RAIZ + '/app/gps/servicio.js', 'utf8');
 ok('el rojo, al ENTRAR, cada vez (sin tope por minuto)',
-  /const alerta = sigue === 'ruta' \? alertaDesdeRespuesta\(cuerpo\.brecha\) : null;\s*if \(alerta && alerta !== ultimaAlerta\) sonar\(alerta\)[^\n]*\n\s*ultimaAlerta = alerta;/.test(srv));
+  /const alerta = sigue === 'ruta' \? alertaDesdeRespuesta\(cuerpo\.brecha\) : null;\s*if \(alerta && alerta !== ultimaAlerta\) avisar\(alerta\)[^\n]*\n\s*ultimaAlerta = alerta;/.test(srv));
 ok('y no hay ningún tope de tiempo para el rojo', !/ultimaAlertaEn|MIN_ENTRE_SONIDOS/.test(srv));
-ok('Despacho: el tono con cada mensaje nuevo', /sonar\('despacho'\)/.test(srv));
+ok('Despacho: avisa con cada mensaje nuevo', /avisar\('despacho'\)/.test(srv));
 ok('sin señal: una vez por corte, a los 30 s sin que salga nada',
   /const SIN_SENAL_SONIDO_MS = 30_000;/.test(srv) &&
-  /!sinSenalSonado && diagnostico\.ultimoEnvio &&\s*Date\.now\(\) - diagnostico\.ultimoEnvio >= SIN_SENAL_SONIDO_MS\) \{\s*sinSenalSonado = true;\s*sonar\('sinsenal'\)/.test(srv));
+  /!sinSenalSonado && diagnostico\.ultimoEnvio &&\s*Date\.now\(\) - diagnostico\.ultimoEnvio >= SIN_SENAL_SONIDO_MS\) \{\s*sinSenalSonado = true;\s*avisar\('sinsenal'\)/.test(srv));
 ok('y vuelve a poder sonar cuando sale un envío', /diagnostico\.ultimoEnvio = Date\.now\(\);\s*sinSenalSonado = false;/.test(srv));
 ok('al cerrar sesión no queda nada de la anterior', /vistoHasta = 0;\s*ultimaAlerta = null;\s*sinSenalSonado = false;/.test(srv));
 
 console.log('\nPERFIL');
 const app = fs.readFileSync(RAIZ + '/app/App.js', 'utf8');
-ok('tiene el interruptor', /SONIDOS PRENDIDOS · TOCA PARA APAGAR/.test(app) && /fijarSonidos\(nuevo\)/.test(app));
-ok('y un botón para escuchar cada uno', /sonar\(id, \{ probar: true \}\)/.test(app));
-ok('no se le muestra al cobrador (no manda el GPS)', /const bloqueSonidos = sesion\.role === 'collector' \? null/.test(app));
-ok('está también sin conexión (va con el grabador)', /const bloqueGrabador = \(<>\s*\{bloqueSonidos\}/.test(app));
+ok('tiene los tres modos, y elegir uno lo guarda',
+  /\[\['sonido', 'SONIDO'\], \['zumbido', 'ZUMBIDO'\], \['apagado', 'APAGADO'\]\]/.test(app) &&
+  /onPress=\{\(\) => \{ setModoAviso\(id\); fijarModoAvisos\(id\); \}\}/.test(app));
+ok('no queda nada del interruptor viejo', !/SONIDOS PRENDIDOS|SONIDOS APAGADOS|fijarSonidos|sonidosActivos/.test(app));
+ok('los botones de prueba avisan como el modo elegido', /avisar\(id, \{ probar: true \}\)/.test(app));
+ok('en apagado no hay botones de prueba: no harían nada', /\{modoAviso !== 'apagado' && \(<>/.test(app));
+ok('el texto de los botones va centrado también en dos líneas',
+  /\n  botonAnchoTexto: \{[^}]*textAlign: 'center'/.test(app) && /\n  cobradorBotonTexto: \{[^}]*textAlign: 'center'/.test(app));
+ok('no se le muestra al cobrador (no manda el GPS)', /const bloqueAvisos = sesion\.role === 'collector' \? null/.test(app));
+ok('está también sin conexión (va con el grabador)', /const bloqueGrabador = \(<>\s*\{bloqueAvisos\}/.test(app));
 
 console.log('\nLA NOTIFICACIÓN DE DESPACHO NO SUENA DOS VECES');
 const notif = fs.readFileSync(RAIZ + '/app/notificacion.js', 'utf8');
 ok('su canal no tiene sonido (el tono es el de `sonidos.js`)', /CANAL_DESPACHO[\s\S]{0,200}sound: null/.test(notif) &&
   /ID_DESPACHO,[\s\S]{0,300}sound: false/.test(notif));
 
-console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTodo bien');
-process.exit(fallas ? 1 : 0);
+console.log('\nLAS OTRAS VIBRACIONES DE LA APP');
+{
+  const sinComentarios = app.replace(/^\s*\/\/.*$/gm, '');
+  const directas = [...sinComentarios.matchAll(/Vibration\.vibrate\(([^;]*)\);/g)].map(m => m[1]);
+  ok('las dos del SOS vibran siempre, sin mirar el modo', directas.join(' | ') === '400 | [0, 200, 100, 200]', directas);
+  const conModo = [...sinComentarios.matchAll(/vibrarSiSePuede\(([^;]*)\);/g)].map(m => m[1]);
+  ok('puerta, tráfico, deslizar y nota de voz callan en apagado', conModo.length === 4, conModo);
+}
+
+// sonidos.js de verdad, con el teléfono simulado: qué suena y qué vibra
+const sinImports = (t) => t.replace(/^import .*$/gm, '').replace(/^export (async function|function|const|let)/gm, '$1');
+function telefono(disco = {}, { lento = false } = {}) {
+  const r = { disco: { ...disco }, tonos: [], zumbidos: [], ahora: 1_000_000, soltar: [] };
+  const env = {
+    Vibration: { vibrate: (p) => r.zumbidos.push(p) },
+    createAudioPlayer: (f) => ({ seekTo: async () => {}, play: () => r.tonos.push(f) }),
+    setAudioModeAsync: async () => {},
+    SecureStore: {
+      getItemAsync: (k) => (lento ? new Promise(res => r.soltar.push(() => res(r.disco[k] ?? null)))
+        : Promise.resolve(r.disco[k] ?? null)),
+      setItemAsync: async (k, v) => { r.disco[k] = v; },
+    },
+    require: (f) => f.replace(/^.*\/(\w+)\.wav$/, '$1'),
+    Date: class extends Date { static now() { return r.ahora; } },
+  };
+  const m = new Function(...Object.keys(env), sinImports(son) +
+    '\nreturn { modoAvisos, fijarModoAvisos, avisar, vibrarSiSePuede, restoDelZumbido, ZUMBIDOS, SONIDOS, modoGuardado };')(...Object.values(env));
+  return { ...m, r };
+}
+const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+(async () => {
+  console.log('\nLOS TRES MODOS');
+  { const t = telefono();
+    ok('de fábrica, sonido', await t.modoAvisos() === 'sonido');
+    for (const a of t.SONIDOS) { await t.avisar(a); t.r.ahora += 60_000; }
+    ok('sonido: suenan los cuatro', igual(t.r.tonos, ['apura', 'afloja', 'despacho', 'sinsenal']), t.r.tonos);
+    ok('y sólo vibra Despacho, dos golpes, como antes', igual(t.r.zumbidos, [[0, 250, 150, 250]]), t.r.zumbidos); }
+  { const t = telefono({ avisos_modo: 'zumbido' });
+    for (const a of t.SONIDOS) { await t.avisar(a); t.r.ahora += 60_000; }
+    ok('zumbido: no suena ninguno', t.r.tonos.length === 0, t.r.tonos);
+    ok('y vibran los cuatro, cada uno con lo suyo', igual(t.r.zumbidos, t.SONIDOS.map(a => t.ZUMBIDOS[a])), t.r.zumbidos); }
+  { const t = telefono({ avisos_modo: 'apagado' });
+    for (const a of t.SONIDOS) await t.avisar(a, { probar: true });
+    for (const a of t.SONIDOS) await t.avisar(a);
+    await t.vibrarSiSePuede(200);
+    ok('apagado: ni un tono ni una vibración', t.r.tonos.length === 0 && t.r.zumbidos.length === 0, t.r); }
+  { const t = telefono({ avisos_modo: 'zumbido' });
+    await t.vibrarSiSePuede(200); await t.fijarModoAvisos('sonido'); await t.vibrarSiSePuede(120);
+    ok('las otras vibraciones siguen en sonido y en zumbido', igual(t.r.zumbidos, [200, 120]), t.r.zumbidos); }
+
+  console.log('\nLOS ZUMBIDOS SE DISTINGUEN SIN MIRAR');
+  { const { ZUMBIDOS } = telefono();
+    const golpes = (p) => p.filter((_, i) => i % 2);
+    const dura = (p) => p.reduce((a, b) => a + b, 0);
+    ok('cada patrón es espera y golpe, de a pares', Object.values(ZUMBIDOS).every(p => p.length % 2 === 0 && p[0] === 0 && p.slice(1).every(x => x >= 100)));
+    ok('se cuentan: 3, 1, 2 y 3 golpes', igual(Object.values(ZUMBIDOS).map(p => golpes(p).length), [3, 1, 2, 3]));
+    ok('los dos de tres golpes duran muy distinto (corto y largo)', dura(ZUMBIDOS.sinsenal) >= 3 * dura(ZUMBIDOS.apura), [dura(ZUMBIDOS.apura), dura(ZUMBIDOS.sinsenal)]);
+    ok('ninguno pasa de tres segundos', Object.values(ZUMBIDOS).every(p => dura(p) <= 3000)); }
+
+  console.log('\nDOS AVISOS JUNTOS NO SE PISAN');
+  { const t = telefono({ avisos_modo: 'zumbido' });
+    await t.avisar('apura'); await t.avisar('despacho');   // en la misma respuesta
+    ok('el segundo espera a que termine el primero', igual(t.r.zumbidos[1], [0, 150, 120, 150, 120, 150, 700, 250, 150, 250]), t.r.zumbidos[1]);
+    t.r.ahora += 60_000; await t.avisar('afloja');
+    ok('terminados los dos, el siguiente sale solo', igual(t.r.zumbidos[2], [0, 900]), t.r.zumbidos[2]);
+    t.r.ahora += 400; await t.avisar('despacho');
+    ok('a mitad de uno, va lo que le faltaba', igual(t.r.zumbidos[3], [0, 500, 700, 250, 150, 250]), t.r.zumbidos[3]);
+    await t.avisar('apura', { probar: true });
+    ok('al probar en Perfil, el último que se toca corta al anterior', igual(t.r.zumbidos[4], t.ZUMBIDOS.apura), t.r.zumbidos[4]); }
+
+  console.log('\nAL ACTUALIZAR, Y LO QUE SE GUARDA');
+  ok('quien los tenía prendidos queda en sonido', await telefono({ sonidos: '1' }).modoAvisos() === 'sonido');
+  ok('quien los tenía apagados pasa a zumbido', await telefono({ sonidos: '0' }).modoAvisos() === 'zumbido');
+  ok('lo elegido de nuevo manda sobre lo de antes', await telefono({ sonidos: '1', avisos_modo: 'apagado' }).modoAvisos() === 'apagado');
+  ok('un valor que no existe no rompe nada', await telefono({ avisos_modo: 'fuerte' }).modoAvisos() === 'sonido');
+  { const t = telefono();
+    await t.fijarModoAvisos('apagado');
+    ok('elegir apagado se guarda, y también para la app de antes (si se vuelve atrás)', igual(t.r.disco, { avisos_modo: 'apagado', sonidos: '0' }), t.r.disco);
+    await t.fijarModoAvisos('fuerte');
+    ok('y no se puede guardar un modo que no existe', await t.modoAvisos() === 'apagado' && t.r.disco.avisos_modo === 'apagado'); }
+  { const t = telefono({ avisos_modo: 'sonido' }, { lento: true });
+    const leyendo = t.modoAvisos();
+    await t.fijarModoAvisos('apagado');           // lo toca antes de que termine de leer
+    t.r.soltar.forEach(f => f());
+    ok('elegir mientras se lee el disco: gana lo que se eligió', await leyendo === 'apagado', await t.modoAvisos()); }
+
+  console.log('\n«TU GPS DEJÓ DE FUNCIONAR»: LO AVISA ANDROID, POR EL CANAL DEL MODO');
+  for (const [modo, canal, vibra] of [['sonido', 'gps-detenido', undefined], ['zumbido', 'gps-detenido-zumbido', true], ['apagado', 'gps-detenido-callado', false]]) {
+    const canales = {}, programadas = [];
+    const Notifications = {
+      AndroidImportance: { LOW: 2, HIGH: 4 }, setNotificationHandler() {},
+      setNotificationChannelAsync: async (id, cfg) => { canales[id] = cfg; },
+      getPermissionsAsync: async () => ({ granted: true, canAskAgain: true }),
+      scheduleNotificationAsync: async (n) => { programadas.push(n); },
+      cancelScheduledNotificationAsync: async () => {},
+    };
+    const m = new Function('Notifications', 'modoAvisos', 'avisoDesdeRespuesta', 'avisoSinSenal',
+      sinImports(notif) + '\nreturn { vigilarSilencio };')(Notifications, async () => modo, () => null, () => null);
+    await m.vigilarSilencio();
+    const c = canales[canal], n = programadas[0];
+    ok(`${modo}: canal ${canal}, y sigue saltando en pantalla`, !!c && c.importance === 4 && n?.trigger?.channelId === canal, canales);
+    ok(modo === 'sonido' ? '  suena como siempre' : `  sin sonido, y ${vibra ? 'vibra' : 'no vibra'}`,
+      !!c && c.enableVibrate === vibra && (modo === 'sonido' ? !('sound' in c) && !('sound' in n.content) : c.sound === null && n.content.sound === false), c);
+  }
+
+  console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTodo bien');
+  process.exit(fallas ? 1 : 0);
+})();

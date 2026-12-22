@@ -1604,6 +1604,73 @@ las del chat privado, `puerta-web`, `sos-sin-red`, `correccion-horas`,
 
 ---
 
+## 55. Los avisos: sonido, zumbido o apagado (21/12)
+
+**Qué.** Pedido del 21/12: con los sonidos apagados, que todo lo que hoy suena
+vibre; y además poder apagarlo del todo y quedarse con lo que se ve en
+pantalla. Perfil tiene ahora «AVISOS EN RUTA» con tres modos, en vez del
+interruptor de prender y apagar.
+
+| Aviso | Sonido (de fábrica) | Zumbido | Apagado |
+|---|---|---|---|
+| Apura | su tono | tres golpes cortos | nada |
+| Afloja | su tono | uno largo | nada |
+| Despacho | su tono y dos golpes, como antes | dos golpes | nada |
+| Sin señal | su tono | tres largos | nada |
+| «Tu GPS dejó de funcionar» | como antes | vibra, sin sonido | sólo se ve |
+| La puerta, el tráfico, deslizar, la nota de voz | vibran, como antes | vibran, como antes | nada |
+| **SOS** | **vibra** | **vibra** | **vibra** |
+
+- **Las notificaciones y la pantalla no cambian** en ningún modo.
+- **Al actualizar**, quien los tenía prendidos queda en Sonido. Quien los
+  tenía apagados pasa a **Zumbido**, no a Apagado: es lo que se pidió para
+  «sin sonido», y en Apagado habría perdido la vibración de Despacho (H46),
+  que hoy le llega.
+- **Dos avisos juntos no se pisan.** Una misma respuesta del servidor puede
+  traer el rojo y un mensaje de Despacho, y Android corta la vibración en
+  curso cuando llega otra. Se arma un solo patrón: lo que falta del primero,
+  una pausa y el segundo. Sin timers, que con la pantalla apagada no corren.
+- **«Tu GPS dejó de funcionar» también respeta el modo.** Lo dispara Android
+  con la app quizás muerta, así que lo decide el canal: hay uno por modo. Sin
+  esto, en Zumbido y en Apagado igual sonaba.
+- **En Apagado, sólo vibra el SOS.** Las otras cuatro vibraciones de la app
+  callan ahí para que «apagado» sea de verdad apagado.
+- **El modo se guarda en una llave nueva** (`avisos_modo`) y se sigue
+  escribiendo la de antes (`sonidos`): si se vuelve atrás la actualización, el
+  que eligió sin sonido no se lleva una sorpresa.
+- **Los botones de prueba** avisan como el modo elegido: en Zumbido se siente
+  cada patrón. En Apagado no se dibujan.
+- **El texto de los botones anchos va centrado también en dos líneas.** Salía
+  pegado a la izquierda: `alignItems` centra la caja del texto, no sus
+  renglones.
+
+Es JavaScript: la guardia de lo nativo dice que nada cambió desde la 0.3.5.
+
+**Archivos.** `app/sonidos.js`, `app/gps/servicio.js`, `app/notificacion.js`,
+`app/App.js`, `pruebas/sonidos.js`, `pruebas/despacho-escribe.js` y
+`pruebas/nativas.js`.
+
+**Qué mirar.**
+- Que los cuatro zumbidos se distingan con el teléfono en el soporte y la
+  combi andando: sólo se ve en la calle. Si cuesta, son cuatro números en
+  `ZUMBIDOS`.
+- La vibración del rojo y de sin señal con la **pantalla apagada**. La de
+  Despacho ya se comprobó el 11/12 y va por el mismo camino.
+- «Tu GPS dejó de funcionar» en Zumbido depende de que vibre el canal, y en
+  el Poco y el Redmi el de Despacho no vibraba (H46). Ahí no hay otro camino:
+  la app puede estar muerta. Si no vibra, la notificación igual salta.
+- En Apagado, «¿YA ESTÁS MANEJANDO?» tampoco vibra. Si el chofer no lo ve, a
+  la cuenta sale a ruta solo, como siempre.
+
+**Pruebas.** `sonidos` (con el teléfono simulado: qué suena y qué vibra en
+cada modo, dos avisos juntos, la actualización desde lo de antes y los tres
+canales), `nativas`, `despacho-escribe`, `sintaxis`, la guardia de lo nativo y
+la regresión completa (105 suites), en verde.
+
+**Falta:** probarlo en el teléfono.
+
+---
+
 ## 54. La APK 0.3.5: el GPS al relanzarse y el reloj en las notificaciones (11/12)
 
 **Qué.** Entra en la APK lo nativo que esperaba en
@@ -2852,6 +2919,15 @@ pantalla), `sos-sin-red`, `sintaxis` y la regresión completa.
 ---
 
 ## Para el manual
+
+**Al día el 21/12:** `manual.tex` y `manual.pdf` cubren el bloque 55: los tres
+modos de aviso, con la tabla de cómo suena y cómo vibra cada uno, y que el SOS
+vibra siempre. **Faltan capturas** de la APK, tres de Perfil, «AVISOS EN
+RUTA», una con cada modo puesto: `c16-avisos-sonido.jpg`,
+`c17-avisos-zumbido.jpg` y `c18-avisos-apagado.jpg`. Su lugar está marcado en
+`manual.tex` con `CAPTURA PENDIENTE`, en un comentario que no sale en el PDF:
+se guardan en `manual/img/`, se quitan los `%` y se recompila. Sigue faltando
+la de la notificación de Despacho.
 
 **Al día el 17/12:** `manual.tex` y `manual.pdf` cubren los bloques 49 a 54:
 los avisos con sonido (la tabla de los cuatro tonos y el interruptor de
