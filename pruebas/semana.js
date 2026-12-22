@@ -57,8 +57,8 @@ console.log('\nLA PANTALLA, POR LECTURA');
   ok('el aviso de versión está en la pantalla de ruta y en el perfil, y el grave va en rojo',
      /avisoApp=\{avisoDeApp\(sesion && sesion\.app, APP\)\}/.test(app) && (app.match(/avisoApp\.grave && \{ color: C\.rojoTexto \}/g) || []).length === 2);
   ok('el perfil pide la ventana y ofrece 7 o 30 días', /\/perfil\?dias=' \+ dias/.test(app) && /\[7, 30\]\.map/.test(app));
-  ok('las vueltas se rotulan de la combi, con las «tuyas» aparte y la vara', /VUELTAS DE \$\{combi\}/.test(app) && /\['TUYAS'/.test(app) && /\['OBJETIVO', mmss\(m\.objetivoSec\)\]/.test(app));
-  ok('hay «Mi semana» con lo de la combi y los turnos uno por uno', /'MI SEMANA'/.test(app) && /TUS TURNOS/.test(app) && /datos\.turnos\.map/.test(app));
+  ok('las vueltas se rotulan de la combi, con las «tuyas» aparte y la vara', /Vueltas de \$\{combi\}/.test(app) && /\['Tuyas'/.test(app) && /\['Objetivo', mmss\(m\.objetivoSec\)\]/.test(app));
+  ok('hay «Mi semana» con lo de la combi y los turnos uno por uno', /'Mi semana'/.test(app) && /Tus turnos/.test(app) && /turnosDelDia\.map/.test(app) && /\(datos\.turnos \|\| \[\]\)\.forEach\(t => \{ \(turnosPorDia/.test(app));
   ok('las horas de los otros cobradores sólo se dibujan si llegaron', /c\.horasSec != null && \(/.test(app));
   ok('y la versión se ve al pie del perfil y del ingreso', /Versión \{APP\.version/.test(app) && /app \$\{APP\.version\} \(\$\{APP\.versionCode\}\)/.test(app));
 }

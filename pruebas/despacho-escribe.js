@@ -199,14 +199,15 @@ const escribir = (ws, m) => ws.send(JSON.stringify({ type: 'chat', timestamp: Da
     ok('y se puede dejar de escuchar', escucha === null);
   }
 
-  console.log('\nLA APP ABRE EL CHAT Y LA PUERTA DICE GPS APAGADO');
+  console.log('\nLA APP ABRE EL CHAT Y LA PUERTA NO DICE «SIN SEÑAL»');
   const app = fs.readFileSync(RAIZ + '/app/App.js', 'utf8');
   ok('App escucha el toque y abre el chat cuando ya hay sesión',
     /alTocarDespacho\(\(cual\) => setChatPedido/.test(app)
     && /if \(!chatPedido \|\| !sesion\) return;[\s\S]{0,200}setCanal\(cual\);\s*setPantalla\('chat'\);/.test(app));
-  ok('en la puerta, «GPS APAGADO» y no «SIN SEÑAL» (sexta ronda, observaciones)',
+  ok('en la puerta nunca «Sin señal»: el reloj dice cómo está el GPS (sexta ronda, observaciones)',
     /const enLaPuertaSinGps = presencia === 'fuera' && rol !== 'collector';/.test(app)
-    && /enLaPuertaSinGps\s*\?\s*\(conectado \? \{ texto: '○ GPS APAGADO'/.test(app));
+    && /enLaPuertaSinGps\s*\?\s*\(conectado \? null : \{ texto: '○ Sin conexión'/.test(app)
+    && /'GPS listo' : 'GPS no listo'/.test(fs.readFileSync(RAIZ + '/app/reloj.js', 'utf8')));
 
   wsD.close(); wsAna.close();
   servidor.kill();

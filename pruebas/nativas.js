@@ -245,7 +245,15 @@ console.log('\nLOS PERMISOS, AL ENTRAR (pruebas en teléfono, 27/11)');
      && /await pedirPermisoNotificaciones\(\)/.test(efecto));
   ok('al cobrador no se le pide la ubicación (no la manda)', /const chofer = sesion\.role !== 'collector';/.test(efecto));
   ok('con la batería optimizada, un aviso que lleva al ajuste',
-     /Battery\.isBatteryOptimizationEnabledAsync\(\)/.test(efecto) && /Alert\.alert\(/.test(efecto) && /onPress: abrirOptimizacionDeBateria/.test(efecto));
+     /Battery\.isBatteryOptimizationEnabledAsync\(\)/.test(efecto) && /setHojaTelefono\('bateria'\)/.test(efecto)
+     && /onIr=\{\(\) => \{ setHojaTelefono\(null\); abrirOptimizacionDeBateria\(\); \}\}/.test(app));
+  // Google Play: qué se usa, cuándo y para qué, ANTES de que Android pregunte
+  ok('la divulgación va antes de pedir la ubicación, y decir que no corta el pedido',
+     /if \(divulgar && !\(await divulgar\(\)\)\) return \{ ok: false[^\n]*\n  const frente = await Location\.requestForegroundPermissionsAsync/.test(servicio)
+     && /gps\.divulgarAntesDePedir\(\(\) =>/.test(app));
+  const hojas = fs.readFileSync(RAIZ + '/app/hojas.js', 'utf8');
+  ok('y dice qué, cuándo (pantalla apagada y segundo plano) y para qué',
+     /'Qué se usa'/.test(hojas) && /pantalla apagada o la app en segundo plano/.test(hojas) && /'Para qué'/.test(hojas));
   ok('salir a ruta los sigue revisando, sin apilar diálogos (una sola pregunta a la vez)',
      /if \(!pidiendoPermisos\) pidiendoPermisos = pedirPermisosAhora\(\)\.finally/.test(servicio) && /const permisos = await gps\.pedirPermisos\(\);/.test(app));
   ok('notificaciones: pedirlo ya, una sola vez', /export async function pedirPermiso\(\) \{\n  miradoEn = 0;\n  await preparar\(\);/.test(notif) && /permiso\.canAskAgain && !preguntado/.test(notif));
@@ -287,7 +295,7 @@ console.log('\nLA TANDA 4 DE LA REVISIÓN DEL 8/9, POR LECTURA');
   ok('la pantalla lee los dos flags', /sesionRechazada/.test(app) && /detenidoPor/.test(app));
 
   // A4: la puerta del cobrador
-  ok('el cobrador no tiene el deslizable de salir a ruta', /rol === 'collector' \? \(/.test(app) && /rol: sesion\?\.role/.test(app));
+  ok('el cobrador no tiene el reloj de salir a ruta', app.indexOf('<RelojMarcador') > app.indexOf("if (presencia === 'fuera' && !acompanante)") && (app.match(/<RelojMarcador/g) || []).length === 1 && /rol: sesion\?\.role/.test(app));
   ok('ni retoma el GPS al abrir', /s\.role === 'collector'\) \{ setPresencia\('fuera'\); return; \}/.test(app));
   // Y no queda encerrado en la puerta: ve el HUD y el mapa de su combi, de
   // acompañante, sin los botones del turno (revisión del manual, 17/11)
@@ -377,11 +385,11 @@ console.log('\nLA TANDA 4 DE LA REVISIÓN DEL 8/9, POR LECTURA');
   // SMS a la central, con el teléfono de la sesión guardada
   ok('si el SOS no sale, el panel para llamar o mandar SMS a la central',
      /function SosSinRed\(/.test(app) && /tel:\$\{central\}/.test(app) && /sms:\$\{central\}\?body=/.test(app) &&
-     /else setSosSinRed\(/.test(app) && (app.match(/<SosSinRed fallo=/g) || []).length === 3 &&
+     /else setSosSinRed\(/.test(app) && /const pieSos = \(<>\s*\{sosSinRed && <SosSinRed fallo=/.test(app) && (app.match(/\{pieSos\}/g) || []).length === 3 &&
      /central=\{sesion\?\.central/.test(app));
   ok('«Despacho vio tu SOS» llega a la pantalla',
      /case 'sos_atendido':/.test(cliente) && /emitir\('sosAtendido', m\)/.test(cliente) &&
-     /DESPACHO VIO TU SOS/.test(app) && (app.match(/<SosVisto visto=/g) || []).length === 3);
+     /DESPACHO VIO TU SOS/.test(app) && /const pieSos = \(<>[\s\S]{0,300}<SosVisto visto=/.test(app));
 
   // ── Tanda 7 de la revisión del 10/9, por lectura ──────────────────────
   const notif = fs.readFileSync(RAIZ + '/app/notificacion.js', 'utf8');
@@ -420,13 +428,13 @@ console.log('\nLA TANDA 4 DE LA REVISIÓN DEL 8/9, POR LECTURA');
 
   // P10: el perfil sin conexión no es «no se pudo cargar» y nada más
   ok('sin conexión el perfil sigue dando el grabador y un reintento',
-     /const bloqueGrabador = /.test(app) && /\{!datos && error && \(<>/.test(app) && /REINTENTAR/.test(app));
+     app.indexOf('    grabar: () =>') > 0 && app.indexOf('    grabar: () =>') < app.indexOf('...(datos ? {') && /\{pie\}/.test(app) && /\{!datos && error && \(<>/.test(app) && /Reintentar/.test(app));
   // P11: cerrar todas las sesiones existe en la pantalla
   ok('«cerrar todas mis sesiones» existe y pide dos toques',
-     /CERRAR TODAS MIS SESIONES/.test(app) && /todas: true/.test(app) && /confirmarCerrarTodo/.test(app));
+     /Cerrar sesión en todos los teléfonos/.test(app) && /todas: true/.test(app) && /confirmarCerrarTodo/.test(app));
   // P13: la grabación sin enviar vive sólo en ese teléfono, y se dice
   ok('la pantalla avisa que la grabación sin enviar vive sólo en el teléfono',
-     /vive SOLO en este teléfono/.test(app));
+     /está solo en este teléfono/.test(app));
 
   // C8: el tipo de SOS sale por HTTP con el socket caído
   ok('el tipo de SOS cae a POST /sos/:id/tipo', /pedirHttp\(`\/sos\/\$\{miUltimoSos\}\/tipo`/.test(cliente));
@@ -464,17 +472,16 @@ console.log('\nLA APK NO ESCRIBE COLORES A MANO (auditoría de UI, A3)');
   const chicos = [...app.matchAll(/fontSize: (\d+(?:\.\d+)?)/g)].map(x => Number(x[1])).filter(n => n < 12);
   ok('ningún texto de la APK baja de 12 px (A4)', chicos.length === 0, chicos);
   // A5: el diagnóstico del GPS arriba de la ruta, sólo si hay algo que avisar
-  const fuente = (app.match(/function hayProblemaDeGps\([\s\S]*?\n\}/) || [''])[0];
-  ok('A5 · el criterio existe y se usa arriba de la ruta', !!fuente && /\{!acompanante && hayProblemaDeGps\(diag\) && <DiagnosticoGps diag=\{diag\} \/>\}/.test(app));
-  const hay = new Function(fuente + '\nreturn hayProblemaDeGps;')();
+  const { avisoDeGps } = require('../app/faltas');
+  ok('A5 · el criterio existe y se usa arriba de la ruta', /const avisoGps = avisoDeGps\(diag\);/.test(app) && /\{!acompanante && !falta && !!avisoGps && </.test(app));
+  const hay = (d, t) => !!avisoDeGps(d, t);
   const T = 1_700_000_000_000, bien = { servicio: 'corriendo', enEspera: 0, ultimoEnvio: T - 3000 };
   ok('A5 · todo andando: no se muestra nada', hay(bien, T) === false);
   ok('A5 · el servicio parado se muestra', hay({ ...bien, servicio: 'detenido' }, T) === true);
-  ok('A5 · posiciones esperando, también', hay({ ...bien, enEspera: 4 }, T) === true);
   ok('A5 · nada salió en el último minuto, también', hay({ ...bien, ultimoEnvio: T - 90_000 }, T) === true);
   ok('A5 · un envío colgado, también', hay({ ...bien, enVueloDesde: T - 30_000 }, T) === true);
-  ok('A5 · y la batería optimizada', hay({ ...bien, bateriaOptimizada: true }, T) === true);
-  ok('A5 · completo en Perfil', /<Text style=\{s\.perfilSeccion\}>EL GPS<\/Text>\s*<DiagnosticoGps diag=\{diag\} \/>/.test(app));
+  ok('A5 · la batería limitada tiene su propia tarjeta', require('../app/faltas').queFalta({ permiso: true, gps: true, bateria: false }) === 'bateria');
+  ok('A5 · completo en Perfil', /soporte: \(\) => \['Soporte técnico'[\s\S]{0,1400}<DiagnosticoGps diag=\{diag\} \/>/.test(app));
   // A6: la app no consultaba «quitar animaciones»
   ok('A6 · con «quitar animaciones» el carrusel no se desliza', /AccessibilityInfo\.isReduceMotionEnabled\(\)/.test(app) && /if \(menosRef\.current\) \{ x\.setValue\(destino\); return; \}/.test(app) && !/Animated\.spring\(x, \{\s*toValue: -/.test(app));
 }

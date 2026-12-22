@@ -174,10 +174,10 @@ console.log('\n¿ES UN RELEVO? (H16: salir en la combi que maneja otro)');
        /<button onClick=\{salirARuta\}/.test(html) && /const salirARuta = async[\s\S]*?relevoPorConfirmar\(/.test(html));
   }
 
-  // Y la app lo usa al DESLIZAR, no sólo en la lista
+  // Y la app lo usa al MARCAR en el reloj, no sólo en la lista
   const app = fs.readFileSync(RAIZ + '/app/App.js', 'utf8');
-  ok('el deslizador de SALIR A RUTA pasa por la confirmación',
-     /DESLIZA PARA SALIR A RUTA[\s\S]{0,200}onDisparar=\{onSalirARuta\}/.test(app));
+  ok('el reloj de SALIR A RUTA pasa por la confirmación',
+     /<RelojMarcador[\s\S]{0,250}onDisparar=\{marcarSalida\}/.test(app) && /const marcarSalida = async[\s\S]{0,120}await onSalirARuta\(\)/.test(app));
   ok('salirARuta pregunta con relevoPorConfirmar antes de declarar',
      /const salirARuta = async[\s\S]*?relevoPorConfirmar\([\s\S]*?cambiarPresencia\('ruta'\)/.test(app));
 }

@@ -20,7 +20,7 @@ import {
   View, Text, TextInput, Pressable, ActivityIndicator, AppState, StyleSheet,
   FlatList, PanResponder, Animated, Vibration,
   Image, Modal, Dimensions, Keyboard, BackHandler, ScrollView, Linking,
-  AccessibilityInfo, Alert,
+  AccessibilityInfo,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,13 +33,13 @@ import * as Updates from 'expo-updates';
 import { crearCliente } from './protocolo/cliente';
 import { cabeceraDeApp, avisoDeApp, actualizacionDe } from './version';
 import { tocaPreguntar } from './actualizacion';
-import { limpiarNotificacion, limpiarSiSinRol, remirarPermiso, pedirPermiso as pedirPermisoNotificaciones, alTocarDespacho } from './notificacion.js';
+import { limpiarNotificacion, limpiarSiSinRol, remirarPermiso, pedirPermiso as pedirPermisoNotificaciones, alTocarDespacho, notificarFalta, quitarFalta } from './notificacion.js';
 import { construirHud, textoNotificacion, VIEJA_MS, estadoDeMiCombi, avisoDeMiCombi } from './hud';
 import { aMensaje, hilo, sinLeer, conTipoSos, TIPOS_SOS } from './chat';
 import { margenes, margenBarra } from './margenes';
 import { esHorizontal, desplazamiento, indiceDestino, PANTALLAS, INICIAL } from './gestos';
 import * as mapa from './mapa';
-import { paletaMapa, paleta, esOscuro, siguienteModo, ETIQUETA, ARRANQUE } from './tema';
+import { paletaMapa, paleta, esOscuro, ARRANQUE } from './tema';
 import { levantar } from './teclado';
 import { useAudioRecorder, useAudioPlayer, RecordingPresets,
          pedirPermisoMicrofono, aDataUrl, MAX_SEGUNDOS } from './voz';
@@ -50,6 +50,12 @@ import { modoAvisos, fijarModoAvisos, avisar, vibrarSiSePuede } from './sonidos'
 import * as Location from 'expo-location';
 import { crearVigiaPuerta, CALLADO_MS, relevoPorConfirmar } from './puerta';
 import { servicioMudo } from './vigilante';
+import { RelojMarcador } from './reloj';
+import { Icono } from './iconos';
+import { Ayuda, PASOS, usarMarcas } from './ayuda';
+import { queFalta, impideSalir, notificacionDeFalta, avisoDeGps } from './faltas';
+import { Hoja, Parrafo, Redondo, Boton, Falta, Dato, Opcion, Bolita, Lista, Fila,
+         HojaUbicacion, HojaGps, HojaBateria } from './hojas';
 
 // Por defecto, el servidor que ya está en la nube: así la primera prueba en
 // un teléfono no depende de la red de casa. Para pegarle a un servidor local
@@ -58,6 +64,8 @@ import { servicioMudo } from './vigilante';
 // Dónde se guarda el modo elegido. En SecureStore como el resto, no porque
 // sea secreto sino para no sumar otra librería de almacenamiento por un dato.
 const LLAVE_TEMA = 'r14_tema';
+// Si este teléfono ya vio la ayuda de la puerta: sale sola una sola vez
+const LLAVE_AYUDA = 'r14_ayuda_puerta';
 
 // Qué APK es éste, de la instalación misma y no de app.json (con
 // `appVersionSource: remote` el versionCode lo pone EAS al compilar). Va en
@@ -176,8 +184,7 @@ function ConTema({ children }) {
   const valor = React.useMemo(() => ({
     C, s: hojaDe(C), modo, oscuro: esOscuro(modo, ahora),
     Cmapa: paletaMapa(modo, ahora),   // el mapa es oscuro siempre (A1)
-    alternar: () => {
-      const nuevo = siguienteModo(modo);
+    fijarTema: (nuevo) => {
       setModo(nuevo);
       setAhora(new Date());
       SecureStore.setItemAsync(LLAVE_TEMA, nuevo).catch(() => {});
@@ -596,6 +603,7 @@ function Aplicacion() {
       if (!vigente()) return;
       await gps.arrancar({ textoNotificacion: reporta ? textoRef.current : 'Turno en curso', intervalo: cadenciaAhora() });
     }
+    return true;
   };
 
   // ── El vigía de la puerta (opción C, 30/10) ──────────────────
@@ -615,6 +623,92 @@ function Aplicacion() {
     const sub = AppState.addEventListener('change', (e) => { setPrimerPlano(e === 'active'); if (e === 'active') remirarPermiso(); });
     return () => sub.remove();
   }, []);
+
+  // ── Lo que el teléfono necesita (22/12) ──────────────────────
+  // El permiso, el GPS prendido y la batería sin límite. Se miran cada 5 s
+  // con la app a la vista y al volver de Ajustes. Mirar no es leer la
+  // ubicación: son sólo los interruptores. null = todavía no se sabe.
+  const [telefono, setTelefono] = React.useState({ permiso: null, gps: null, bateria: null });
+  const esChofer = !!sesion && sesion.role !== 'collector';
+  const mirarTelefono = React.useCallback(async () => {
+    const [f, b, prendido, limitada] = await Promise.all([
+      Location.getForegroundPermissionsAsync().catch(() => null),
+      Location.getBackgroundPermissionsAsync().catch(() => null),
+      Location.hasServicesEnabledAsync().catch(() => null),
+      Battery.isBatteryOptimizationEnabledAsync().catch(() => null),
+    ]);
+    const nuevo = {
+      permiso: f && b ? !!(f.granted && b.granted) : null,
+      gps: typeof prendido === 'boolean' ? prendido : null,
+      bateria: typeof limitada === 'boolean' ? !limitada : null,
+    };
+    setTelefono(v => (v.permiso === nuevo.permiso && v.gps === nuevo.gps && v.bateria === nuevo.bateria ? v : nuevo));
+  }, []);
+  React.useEffect(() => {
+    if (!esChofer || !primerPlano) return;
+    mirarTelefono();
+    const t = setInterval(mirarTelefono, 5000);
+    return () => clearInterval(t);
+  }, [esChofer, primerPlano, mirarTelefono]);
+  const falta = esChofer ? queFalta(telefono) : null;
+  // En ruta, además de la tarjeta, una notificación del teléfono hasta que se
+  // arregle. En la puerta no: apagar el GPS después del turno es normal.
+  const faltaEnRuta = esChofer && presencia === 'ruta' ? falta : null;
+  React.useEffect(() => {
+    if (!faltaEnRuta) { quitarFalta().catch(() => {}); return; }
+    notificarFalta(notificacionDeFalta(faltaEnRuta)).catch(() => {});
+    if (impideSalir(faltaEnRuta)) vibrarSiSePuede([0, 300, 150, 300]);
+  }, [faltaEnRuta]);
+
+  // La hoja abierta: 'gps', 'bateria', 'ubicacion' (releerla) o null
+  const [hojaTelefono, setHojaTelefono] = React.useState(null);
+  // La divulgación de Google va ANTES de cada pedido del permiso de
+  // ubicación, venga de donde venga: el servicio la llama (gps/servicio.js)
+  // y espera la respuesta.
+  const [divulgacion, setDivulgacion] = React.useState(null);
+  React.useEffect(() => {
+    gps.divulgarAntesDePedir(() => new Promise((listo) => {
+      setDivulgacion({ responder: (si) => { setDivulgacion(null); listo(si); } });
+    }));
+    return () => gps.divulgarAntesDePedir(null);
+  }, []);
+  // La sesión terminó con la hoja abierta: nadie va a contestar
+  React.useEffect(() => {
+    if (sesion) return;
+    if (divulgacion) divulgacion.responder(false);
+    setHojaTelefono(null);
+  }, [sesion, divulgacion]);
+
+  const prenderGps = async () => {
+    setHojaTelefono(null);
+    try {
+      // El diálogo de Android para prenderlo sin salir de la app
+      await Location.enableNetworkProviderAsync();
+    } catch (e) {
+      // Dijo que no: no se insiste. Cualquier otra cosa (un teléfono sin
+      // servicios de Google) va a la pantalla de Ajustes.
+      if (!/unsatisfied/i.test(`${e && e.code} ${e && e.message}`)) {
+        Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS')
+          .catch(() => Linking.openSettings().catch(() => {}));
+      }
+    }
+    mirarTelefono();
+  };
+  const arreglar = async (que) => {
+    if (que === 'gps') return prenderGps();
+    if (que === 'bateria') { setHojaTelefono('bateria'); return; }
+    const p = await gps.pedirPermisos().catch(() => null);
+    // Si Android ya no vuelve a preguntar, sólo queda Ajustes
+    if (p && !p.ok && !p.dijoQueNo) {
+      const [f, b] = await Promise.all([Location.getForegroundPermissionsAsync().catch(() => null),
+        Location.getBackgroundPermissionsAsync().catch(() => null)]);
+      if ((f && !f.granted && !f.canAskAgain) || (f && f.granted && b && !b.granted && !b.canAskAgain)) {
+        Linking.openSettings().catch(() => {});
+      }
+    }
+    if (p && p.ok) setAviso(null);
+    mirarTelefono();
+  };
   const vigiaPuerta = React.useRef(null);
   const [faltaPuerta, setFaltaPuerta] = React.useState(null);
   // Las combis que puede elegir (ver más abajo): acá arriba porque el vigía
@@ -753,6 +847,13 @@ function Aplicacion() {
   const salirARuta = async () => {
     if (cerrando.current || !sesion || !cliente.current) return;
     const gen = generacion.current;
+    // Con el GPS apagado no se sale: declararía una combi que nadie ve
+    if ((await Location.hasServicesEnabledAsync().catch(() => null)) === false) {
+      mirarTelefono();
+      setHojaTelefono('gps');
+      return;
+    }
+    if (generacion.current !== gen || cerrando.current) return;
     let lista = combis || [];
     try {
       const d = await Promise.race([
@@ -769,7 +870,8 @@ function Aplicacion() {
     if (otro) { setPedirRelevo(otro); return; }
     relevoConfirmado.current = null;
     setPedirRelevo(null);
-    cambiarPresencia('ruta');
+    // Se espera, y se dice si salió: el reloj no sella otra cosa
+    return cambiarPresencia('ruta');
   };
   const confirmarRelevo = () => {
     if (!pedirRelevo) return;
@@ -795,7 +897,7 @@ function Aplicacion() {
     });
     if (otraCombi && presencia !== 'fuera' && sesion.role !== 'collector') {
       cambiarPresencia('fuera');
-      setAviso(`Despacho te pasó a ${m.vehicleId}. Para salir en ella, desliza SALIR A RUTA.`);
+      setAviso(`Despacho te pasó a ${m.vehicleId}. Para salir en ella, mantén apretado SALIR A RUTA.`);
     }
   };
 
@@ -1029,6 +1131,10 @@ function Aplicacion() {
   // la misma pregunta. El cobrador no manda su ubicación: a él sólo las
   // notificaciones.
   const pedidoAlEntrar = React.useRef(null);
+  // Ya se preguntó todo: recién ahí puede salir la ayuda de la puerta
+  const [permisosPedidos, setPermisosPedidos] = React.useState(null);
+  const presenciaRef = React.useRef(presencia);
+  presenciaRef.current = presencia;
   React.useEffect(() => {
     if (!sesion || pedidoAlEntrar.current === sesion.unitId) return;
     pedidoAlEntrar.current = sesion.unitId;
@@ -1038,13 +1144,14 @@ function Aplicacion() {
       await pedirPermisoNotificaciones().catch(() => false);
       if (!chofer) return;
       const optimizada = await Battery.isBatteryOptimizationEnabledAsync().catch(() => null);
-      if (optimizada !== true) return;
-      gps.diagnostico.bateriaOptimizada = true;
-      Alert.alert(
-        'Batería',
-        'Para que el GPS no se corte con la pantalla apagada, deja esta app sin restricciones de batería.',
-        [{ text: 'Después', style: 'cancel' }, { text: 'Ir a ajustes', onPress: abrirOptimizacionDeBateria }],
-      );
+      if (optimizada === true) {
+        gps.diagnostico.bateriaOptimizada = true;
+        // La hoja, sólo en la puerta: si retomó el turno solo, puede estar
+        // manejando, y ahí alcanza con la tarjeta
+        if (presenciaRef.current === 'fuera') setHojaTelefono('bateria');
+      }
+      mirarTelefono();
+      setPermisosPedidos(sesion.unitId);
     })();
   }, [sesion?.unitId]);
 
@@ -1218,6 +1325,17 @@ function Aplicacion() {
     },
   };
 
+  // Las hojas del teléfono (permiso, GPS, batería). Con el Perfil abierto las
+  // dibuja él: es un Modal y taparía a las de acá.
+  const cerrarHojaDelTelefono = divulgacion ? () => divulgacion.responder(false)
+    : hojaTelefono ? () => setHojaTelefono(null) : null;
+  const hojasDelTelefono = cerrarHojaDelTelefono && (
+    <HojasDelTelefono cual={divulgacion ? 'pedir' : hojaTelefono} onCerrar={cerrarHojaDelTelefono}
+      onSi={() => divulgacion && divulgacion.responder(true)}
+      onPrender={prenderGps}
+      onIr={() => { setHojaTelefono(null); abrirOptimizacionDeBateria(); }} />
+  );
+
   // Las dos pantallas viven a la vez dentro del carrusel. Antes se devolvía
   // una U otra, y por eso el deslizamiento se sentía tosco: no había nada
   // que se moviera con el dedo, solo un cambio de golpe al soltar. Además,
@@ -1273,6 +1391,9 @@ function Aplicacion() {
           if (r === 'sin-sos') setAviso('No hay ninguna emergencia tuya abierta para calificar');
           else if (r) setAviso('SOS ENVIADO. El tipo no salió: escribe por el chat si es ambulancia o grúa');
         }}
+        falta={falta} gpsListo={telefono.gps === null || telefono.permiso === null ? null : telefono.gps && telefono.permiso}
+        onArreglar={arreglar}
+        ayudaSola={!!sesion && permisosPedidos === sesion.unitId && !hojaTelefono && !divulgacion && !verPerfil}
         onPerfil={() => setVerPerfil(true)} />
       <Chat {...comun}
         mensajes={hilo(mensajes, canal)}
@@ -1311,9 +1432,13 @@ function Aplicacion() {
     </Carrusel>
     {/* Fuera del carrusel: el perfil no es una página más, es un alto */}
     {verPerfil && (
-      <Perfil sesion={sesion} marca={marca} diag={diag} onCerrar={() => setVerPerfil(false)}
+      <Perfil sesion={sesion} diag={diag} telefono={telefono} falta={falta} onArreglar={arreglar} enRuta={presencia === 'ruta' || presencia === 'ausente'}
+        onVerUbicacion={() => setHojaTelefono('ubicacion')}
+        encima={hojasDelTelefono} onAtrasEncima={cerrarHojaDelTelefono}
+        onCerrar={() => setVerPerfil(false)}
         onCerrarTodo={() => { setVerPerfil(false); comun.onSalir(); }} />
     )}
+    {!verPerfil && hojasDelTelefono}
     {presentacion}
     </>
   );
@@ -1471,26 +1596,8 @@ function Entrar({ servidor, aviso, central, onEntrar, clienteRef }) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// La pantalla del sistema con la lista de apps y su optimización de batería.
-// No se pide el permiso REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (Google Play lo
-// restringe): se lleva al chofer a la lista y él elige esta app. Si el
-// fabricante no tiene esa pantalla, la de la app misma, donde Batería está a
-// un toque.
-// ¿Hay algo del GPS que el chofer tenga que ver? El servicio no corre,
-// Android le va a cortar la red, hay posiciones esperando, un envío colgado,
-// nada salió en el último minuto, o el servidor no las usa.
-function hayProblemaDeGps(diag, ahora = Date.now()) {
-  if (!diag) return false;
-  return diag.servicio !== 'corriendo'
-    || diag.bateriaOptimizada === true
-    || diag.enEspera > 0
-    || !!diag.motivoNoUsadas
-    || (!!diag.enVueloDesde && ahora - diag.enVueloDesde > 20_000)
-    || (!!diag.ultimoEnvio && ahora - diag.ultimoEnvio > 60_000);
-}
-
-// Lo que está haciendo el GPS, renglón por renglón. Se dibuja arriba de la
-// ruta cuando hay un problema y siempre en Perfil.
+// Lo que está haciendo el GPS, renglón por renglón. Sólo en Perfil ▸ Soporte
+// técnico: al que maneja se le dice en una frase (`avisoDeGps`, faltas.js).
 function DiagnosticoGps({ diag }) {
   const { s, C } = usarTema();
   return (<>
@@ -1554,6 +1661,25 @@ function DiagnosticoGps({ diag }) {
   </>);
 }
 
+function HojasDelTelefono({ cual, onCerrar, onSi, onPrender, onIr }) {
+  const { C } = usarTema();
+  const quieto = usarMenosMovimiento();
+  const abajo = margenBarra(useSafeAreaInsets()).paddingBottom;
+  React.useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { onCerrar(); return true; });
+    return () => sub.remove();
+  }, [onCerrar]);
+  const comun = { C, quieto, abajo };
+  if (cual === 'gps') return <HojaGps {...comun} onPrender={onPrender} onCerrar={onCerrar} />;
+  if (cual === 'bateria') return <HojaBateria {...comun} onIr={onIr} onCerrar={onCerrar} />;
+  return <HojaUbicacion {...comun} pedir={cual === 'pedir'} onSi={onSi} onNo={onCerrar} />;
+}
+
+// La pantalla del sistema con la lista de apps y su optimización de batería.
+// No se pide el permiso REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (Google Play lo
+// restringe): se lleva al chofer a la lista y él elige esta app. Si el
+// fabricante no tiene esa pantalla, la de la app misma, donde Batería está a
+// un toque.
 function abrirOptimizacionDeBateria() {
   Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS')
     .catch(() => Linking.openSettings().catch(() => {}));
@@ -1572,11 +1698,12 @@ function avisoDeSesionCerrada(e) {
   return !texto || /sesi[oó]n/i.test(texto) ? SESION_YA_NO_VALE : texto;
 }
 
-function ElegirCombi({ combis, miCombi, onElegir }) {
+function ElegirCombi({ combis, miCombi, onElegir, corta, onConfirmando }) {
   const { s, C } = usarTema();
   const [confirmar, setConfirmar] = React.useState(null);
   const [error, setError] = React.useState(null);
   const [eligiendo, setEligiendo] = React.useState(false);
+  React.useEffect(() => { if (confirmar || error) onConfirmando?.(); }, [confirmar, error]);
   const elegir = async (c, confirmado = false) => {
     if (c.vehicleId === miCombi || eligiendo) return;
     if (c.estado === 'ocupada' && !confirmado) { setConfirmar(c); return; }
@@ -1586,41 +1713,44 @@ function ElegirCombi({ combis, miCombi, onElegir }) {
     if (motivo) setError(motivo); else setConfirmar(null);
   };
   return (
-    <View style={{ marginBottom: 12 }}>
-      <Text style={s.combiRotulo}>¿EN QUÉ COMBI SALES?</Text>
-      {/* Con alto máximo: con cinco o seis combis la lista empujaba el
-          deslizador de SALIR A RUTA fuera de la pantalla */}
-      <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled>
+    <View>
+      {!corta && <Text style={s.combiRotulo}>¿En qué combi sales?</Text>}
+      {/* Lado a lado y corriéndose: con cinco o seis combis, una lista hacia
+          abajo empujaba el reloj fuera de la pantalla */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEnabled={combis.length > 2}
+        accessibilityRole="radiogroup" accessibilityLabel="¿En qué combi sales?"
+        contentContainerStyle={{ flexGrow: 1, gap: 10 }}>
       {combis.map(c => {
         const elegida = c.vehicleId === miCombi;
         return (
           <Pressable key={c.vehicleId} onPress={() => elegir(c)} disabled={eligiendo}
-            style={[s.combiFila, elegida && s.combiFilaElegida]}>
-            <Text style={s.combiCodigo}>{c.vehicleId}</Text>
+            accessibilityRole="radio" accessibilityState={{ checked: elegida }}
+            style={[s.combiFila, elegida && s.combiFilaElegida, corta && { paddingVertical: 4 }]}>
             <View style={{ flex: 1 }}>
+              <Text style={s.combiCodigo}>{c.vehicleId}</Text>
               {!!c.label && <Text style={s.combiPlaca}>{c.label}</Text>}
-              <Text style={[s.combiEstado, c.estado === 'ocupada' && { color: C.ambarTexto }]}>
+              <Text numberOfLines={corta ? 1 : 2} style={[s.combiEstado, c.estado === 'ocupada' && { color: C.ambarTexto }]}>
                 {/* El nombre, más fuerte que el resto: es lo que se busca
                     con la vista (pedido del probador, H21) */}
                 {c.estado === 'ocupada'
-                  ? <>la maneja <Text style={s.combiQuien}>{c.quien}</Text></>
-                  : c.estado === 'tuya' ? 'la tienes tú' : 'libre'}
+                  ? <>La maneja <Text style={s.combiQuien}>{c.quien}</Text></>
+                  : c.estado === 'tuya' ? 'La tienes tú' : 'Libre'}
               </Text>
             </View>
-            {elegida && <Text style={s.combiElegida}>ELEGIDA</Text>}
+            <Bolita C={C} puesta={elegida} />
           </Pressable>
         );
       })}
       </ScrollView>
       {confirmar && (
-        <View style={s.combiConfirmar}>
+        <View style={[s.combiConfirmar, { marginTop: 10 }]}>
           <Text style={s.combiConfirmarTexto}>
             {confirmar.vehicleId} la está manejando {confirmar.quien}. Si es un relevo, al salir a
             ruta la tomas tú y a {confirmar.quien} se le avisa.
           </Text>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
             <Pressable onPress={() => elegir(confirmar, true)} style={s.combiRelevo} disabled={eligiendo}>
-              <Text style={s.combiRelevoTexto}>ES UN RELEVO</Text>
+              <Text style={s.combiRelevoTexto}>Es un relevo</Text>
             </Pressable>
             <Pressable onPress={() => setConfirmar(null)} style={s.combiCancelar}>
               <Text style={s.combiCancelarTexto}>Cancelar</Text>
@@ -1643,11 +1773,63 @@ const DESHACER_AUSENTE_MS = 5000;
 
 function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto, sosVisto, onSosVistoCerrar,
                 sosSinRed, central, onSosSinRedCerrar, miNombre, avisoApp, diag, pantalla, noLeidos, marca,
-                presencia, confirmada, onPresencia, onIr, onSalir, onSos,
+                presencia: presenciaDeVerdad, confirmada, onPresencia, onIr, onSos,
                 tipificarSos, onTipoSos, onPerfil, yo, onTrafico, rol,
                 faltaPuerta, onNoManejo, combis, miCombi, onElegirCombi, avisoCombi,
-                onSalirARuta, pedirRelevo, onConfirmarRelevo, onCancelarRelevo }) {
+                onSalirARuta, pedirRelevo, onConfirmarRelevo, onCancelarRelevo,
+                falta, gpsListo, onArreglar, ayudaSola }) {
   const { s, C } = usarTema();
+  const quieto = usarMenosMovimiento();
+  const { alto } = useVentana();
+  // ── El reloj marcador ───────────────────────────────────────────────
+  // Desde que se lo aprieta hasta que sella la tarjeta, la puerta sigue a la
+  // vista aunque la salida YA esté declarada: la animación no la demora. El
+  // GPS arranca por detrás en el mismo momento que antes.
+  const [marcando, setMarcando] = React.useState(false);
+  // Un teléfono chico: se ahorra alto para que el reloj, o la brecha,
+  // entren enteros sin correr la pantalla
+  const corta = alto < 760;
+  const presencia = marcando && presenciaDeVerdad === 'ruta' ? 'fuera' : presenciaDeVerdad;
+  const marcarSalida = async () => {
+    setMarcando(true);
+    let salio = false;
+    try { salio = (await onSalirARuta()) === true; }
+    // No salió (falta un permiso, el GPS, o hay que confirmar el relevo).
+    // Se mira lo que contestó y no `presencia`: la promesa puede volver
+    // antes de que la pantalla se haya redibujado.
+    finally { if (!salio) setMarcando(false); }
+    return salio;
+  };
+  // Lo sacaron de ruta justo mientras sellaba: la puerta vuelve a empezar
+  const veniaDe = React.useRef(presenciaDeVerdad);
+  React.useEffect(() => {
+    if (veniaDe.current === 'ruta' && presenciaDeVerdad !== 'ruta') setMarcando(false);
+    veniaDe.current = presenciaDeVerdad;
+  }, [presenciaDeVerdad]);
+  const raiz = React.useRef(null), rollo = React.useRef(null), contenido = React.useRef(null);
+  // Lo que hay que contestar aparece arriba de todo: que se vea
+  const hayPregunta = !!pedirRelevo || faltaPuerta != null;
+  React.useEffect(() => { if (hayPregunta) rollo.current?.scrollTo({ y: 0, animated: false }); }, [hayPregunta]);
+  // La tarjeta del permiso ya lo dice, con su botón
+  const avisoRepetido = falta === 'permiso' && /^Falta el permiso/.test(aviso || '');
+  // ── La ayuda («?») ──────────────────────────────────────────────────
+  const [ayuda, setAyuda] = React.useState(null);   // 'puerta' | 'ruta' | null
+  const { marca: senalar, nodos } = usarMarcas();
+  // Si cambia la pantalla por debajo, lo que señalaba ya no está
+  React.useEffect(() => { setAyuda(null); }, [presencia, pantalla, faltaPuerta != null, !!sosSinRed, !!sosVisto, !!tipificarSos]);
+  const primeraVez = ayudaSola && presencia === 'fuera' && rol !== 'collector' && pantalla === 'ruta' && faltaPuerta == null;
+  React.useEffect(() => {
+    if (!primeraVez) return;
+    let vivo = true;
+    const t = setTimeout(async () => {
+      // Si no se puede leer, no se muestra: mejor ninguna que una cada vez
+      const vista = await SecureStore.getItemAsync(LLAVE_AYUDA).catch(() => 'no se sabe');
+      if (!vivo || vista) return;
+      SecureStore.setItemAsync(LLAVE_AYUDA, '1').catch(() => {});
+      setAyuda('puerta');
+    }, 600);
+    return () => { vivo = false; clearTimeout(t); };
+  }, [primeraVez]);
   // ── Tráfico: lo que el servidor midió de MÍ, y lo que yo dije ───────
   // `yo.parado` es el hecho (N minutos sin avanzar por la ruta, lo mide el
   // servidor); `yo.trafico` es mi palabra. Cuando aparece el hecho y todavía
@@ -1699,50 +1881,43 @@ function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto,
   // arma así la baja (700 ms) y ATENDIDO (1200 ms) (auditoría de UI, N2).
   const armadoEn = React.useRef(0);
 
-  // «Salir» cierra la sesión: pide un segundo toque, como SALIR DE RUTA
-  // (pedido del probador, ronda 3, H25). El primero lo cambia a «¿SALIR?»
-  // por 4 s; el segundo, pasado medio segundo, sale.
-  const [armarSalir, setArmarSalir] = React.useState(0);
-  React.useEffect(() => {
-    if (!armarSalir) return;
-    const t = setTimeout(() => setArmarSalir(0), 4000);
-    return () => clearTimeout(t);
-  }, [armarSalir]);
-  const tocarSalir = () => {
-    if (!armarSalir) { setArmarSalir(Date.now()); return; }
-    if (Date.now() - armarSalir < ARMA_SALIR_MS) return;
-    setArmarSalir(0);
-    onSalir();
-  };
-  // «Perfil» y «Salir» eran sólo texto de 14 px: el dedo no siempre le
-  // acertaba y nada decía si el toque había entrado (H26). Ahora tienen
-  // margen para el dedo y se aclaran al apretarlos.
-  const apretado = ({ pressed }) => [s.botonCabecera, pressed && { opacity: 0.45 }];
   // En la puerta el GPS no está prendido todavía, así que no llegan brechas
   // y la cuenta de siempre decía «○ SIN SEÑAL» a los 10 s: parecía que el
-  // sistema estaba caído (sexta ronda, 10/12). Ahí dice «GPS APAGADO», en
-  // gris, que es lo que pasa. SIN SEÑAL queda para cuando falla de verdad
-  // (en ruta), y SIN CONEXIÓN para cuando no se llega al servidor.
+  // sistema estaba caído (sexta ronda, 10/12). Ahí no dice nada: si el GPS
+  // está listo lo dice el reloj, y si falta algo, su tarjeta. SIN SEÑAL queda
+  // para cuando falla de verdad (en ruta), y SIN CONEXIÓN para cuando no se
+  // llega al servidor.
   const enLaPuertaSinGps = presencia === 'fuera' && rol !== 'collector';
   const chip = enLaPuertaSinGps
-    ? (conectado ? { texto: '○ GPS APAGADO', color: C.tenue } : { texto: '○ SIN CONEXIÓN', color: C.ambarTexto })
-    : hud.viejo ? { texto: `○ SIN SEÑAL · ${hud.hace}`, color: C.ambarTexto }
-    : conectado ? { texto: '● EN VIVO', color: C.verdeTexto }
-    : { texto: '○ SIN CONEXIÓN', color: C.ambarTexto };
+    ? (conectado ? null : { texto: '○ Sin conexión', color: C.ambarTexto })
+    : hud.viejo ? { texto: `○ Sin señal · ${hud.hace}`, color: C.ambarTexto }
+    : conectado ? { texto: '● En vivo', color: C.verdeTexto }
+    : { texto: '○ Sin conexión', color: C.ambarTexto };
+  const nombre = String(miNombre || '').trim();
   const cabecera = (
     <View style={s.barra}>
-      <Marca marca={marca} />
-      <Text style={[s.chip, { color: chip.color }]}>{chip.texto}</Text>
-      {onPerfil && <Pressable onPress={onPerfil} hitSlop={10} style={apretado}><Text style={s.salir}>Perfil</Text></Pressable>}
-      <Pressable onPress={tocarSalir} hitSlop={10} style={apretado}>
-        <Text style={[s.salir, !!armarSalir && { color: C.ambarTexto }]}>{armarSalir ? '¿SALIR?' : 'Salir'}</Text>
-      </Pressable>
+      <Marca marca={marca} tam={40} />
+      {chip ? <Text style={[s.chip, { color: chip.color }]}>{chip.texto}</Text> : null}
+      <View style={{ flex: 1 }} />
+      <Redondo C={C} letra="?" etiqueta="Ayuda de esta pantalla" onPress={() => setAyuda(presencia === 'fuera' && rol !== 'collector' ? 'puerta' : 'ruta')} />
+      <View ref={senalar('perfil')} collapsable={false}>
+        <Redondo C={C} letra={(nombre[0] || '·').toUpperCase()} lleno etiqueta="Perfil" onPress={onPerfil} />
+      </View>
     </View>
   );
+  const capaDeAyuda = (pasos) => ayuda && (
+    <Ayuda C={C} pasos={pasos} nodos={nodos} raiz={raiz} scroll={rollo} contenido={contenido} quieto={quieto} onCerrar={() => setAyuda(null)} />
+  );
+  // Lo del SOS va siempre abajo, en el mismo lugar en las tres caras
+  const pieSos = (<>
+    {sosSinRed && <SosSinRed fallo={sosSinRed} central={central} combi={miCombi} nombre={miNombre} onCerrar={onSosSinRedCerrar} />}
+    {sosVisto && <SosVisto visto={sosVisto} onCerrar={onSosVistoCerrar} />}
+    {tipificarSos && <TipoSos onElegir={onTipoSos} />}
+  </>);
 
   // ── FUERA: la puerta. Recién entrado (o ya retirado): no se emite señal,
   // el mapa está vedado, el chat queda abierto. Salir a ruta es un gesto
-  // deliberado — el mismo deslizar del SOS, para que no pase por accidente.
+  // deliberado: mantener apretado el reloj, para que no pase por accidente.
   //
   // El COBRADOR no pasa por la puerta. Está siempre «fuera» (no emite: la
   // posición de la combi la manda el chofer), y por eso quedaba encerrado
@@ -1750,99 +1925,84 @@ function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto,
   // el mapa y el SOS» y el manual dice que ve lo mismo que su chofer. Ve el
   // HUD de su combi, de acompañante, sin los botones del turno (revisión
   // del manual, 17/11).
+  const avisoGps = avisoDeGps(diag);
   const acompanante = rol === 'collector';
   if (presencia === 'fuera' && !acompanante) {
+    const hora = new Date().getHours();
+    const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
+    const mia = (combis || []).find(c => c.vehicleId === miCombi);
     return (
-      <View style={[s.pantalla, margen]}>
+      <View ref={raiz} collapsable={false} style={[s.pantalla, margen]}>
         <BarraDeEstado />
         {cabecera}
-        <View style={s.centro}>
-          <Text style={[s.ladoEtiqueta, { color: C.brillante }]}>¿SALES A RUTA?</Text>
-          {/* Esta pantalla es además la "divulgación destacada" que Google
-              Play exige ANTES de pedir el permiso de ubicación en segundo
-              plano: dice QUÉ se recopila (tu ubicación), CUÁNDO (también
-              con la pantalla apagada) y PARA QUÉ (la brecha y el mapa de
-              tu cooperativa). El permiso se pide recién al deslizar. No
-              recortar esas tres partes: sin ellas, la app se rechaza en
-              la revisión de la tienda. */}
-          <Text style={[s.instruccion, { marginTop: 14 }]}>
-            Al salir, tu combi aparece en el mapa de tu cooperativa y tu
-            teléfono emite tu ubicación durante el turno — también con la
-            pantalla apagada o la app en segundo plano — para medir la
-            brecha con las otras combis. Tu vuelta y tu brecha arrancan
-            recién cuando pises el trazado — marcar desde tu casa no
-            confunde a nadie.
-          </Text>
-          <Text style={[s.diagnostico, { marginTop: 18 }]}>
-            Mientras tanto el chat queda abierto y no se emite nada. Al
-            salir de ruta, la ubicación se apaga. Si con la app abierta te
-            ve manejando sin haber salido, te avisa y sale sola al minuto.
-          </Text>
+        {/* Con scroll: en un teléfono chico, o con la letra grande, lo que
+            no entra se corre en vez de encimarse. */}
+        <ScrollView key="puerta" ref={rollo} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+        <View ref={contenido} collapsable={false} style={s.puertaCuerpo}>
+          {falta ? <Falta C={C} falta={falta} onArreglar={onArreglar} corta={corta} />
+            : alto >= 700 && !!nombre && faltaPuerta == null && !pedirRelevo && (
+              <Text style={s.saludo} numberOfLines={1}>{saludo}, <Text style={{ color: C.blanco, fontWeight: '700' }}>{nombre.split(/\s+/)[0]}</Text></Text>
+            )}
           {/* «Te sacamos de ruta» cae justo en esta pantalla, y no se veía */}
-          {aviso && <Text style={s.avisoBarra}>{aviso}</Text>}
-        </View>
-        {/* ¿En qué combi sales? Con más de una habilitada. Elegir una que
-            maneja otro pide confirmar, nombrándolo: es un relevo, y se hace
-            a propósito, no por un dedo que se corrió. */}
-        {/* Mientras cuenta el vigía, no: con varias combis el aviso quedaba
-            debajo de la lista, fuera de la pantalla de un teléfono chico. */}
-        {(combis || []).length > 1 && faltaPuerta == null && !pedirRelevo && (
-          <ElegirCombi combis={combis} miCombi={miCombi} onElegir={onElegirCombi} />
-        )}
-        {/* Con UNA sola combi no hay lista, pero si la maneja otro hay que
-            decirlo antes de deslizar: salir en ella es un relevo (H16). */}
-        {(combis || []).length <= 1 && faltaPuerta == null && !pedirRelevo && (() => {
-          const mia = (combis || []).find(c => c.vehicleId === miCombi);
-          return mia && mia.estado === 'ocupada' ? (
-            <Text style={[s.combiEstado, { color: C.ambarTexto, marginBottom: 12 }]}>
-              {mia.vehicleId}: la maneja <Text style={s.combiQuien}>{mia.quien}</Text>
-            </Text>
-          ) : null;
-        })()}
-        {/* Deslizó en una combi que maneja otro: se confirma acá, nombrándolo,
-            con o sin lista. Cancelar lo deja en la puerta. */}
-        {pedirRelevo && rol !== 'collector' && (
-          <View style={[s.combiConfirmar, { marginBottom: 12 }]}>
-            <Text style={s.combiConfirmarTexto}>
-              {pedirRelevo.vehicleId} la está manejando <Text style={s.combiQuien}>{pedirRelevo.quien}</Text>. Si
-              es un relevo, la tomas tú y a {pedirRelevo.quien} se le avisa.
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-              <Pressable onPress={onConfirmarRelevo} style={s.combiRelevo}>
-                <Text style={s.combiRelevoTexto}>ES UN RELEVO</Text>
-              </Pressable>
-              <Pressable onPress={onCancelarRelevo} style={s.combiCancelar}>
-                <Text style={s.combiCancelarTexto}>Cancelar</Text>
+          {!!aviso && !avisoRepetido && <Text style={[s.avisoBarra, { marginTop: 0 }]}>{aviso}</Text>}
+          {avisoApp && avisoApp.grave && <Text style={[s.avisoBarra, { color: C.rojoTexto, marginTop: 0 }]}>{avisoApp.texto}</Text>}
+          {/* ¿Ya estás manejando? (el vigía de la puerta). Fuerte y arriba del
+              reloj que se olvidó: no es un aviso que se vaya solo — se va
+              saliendo, o diciendo que no. */}
+          {faltaPuerta != null && (
+            <View style={s.vigiaPuerta} accessibilityLiveRegion="assertive">
+              <Text style={s.vigiaTitulo}>¿Ya estás manejando?</Text>
+              <Text style={s.vigiaTexto}>
+                Tu combi no está en el mapa. Sales a ruta solo en {Math.ceil(faltaPuerta / 1000)} s.
+              </Text>
+              <Pressable onPress={onNoManejo} style={s.vigiaBoton} hitSlop={8}>
+                <Text style={s.vigiaBotonTexto}>No estoy manejando</Text>
               </Pressable>
             </View>
+          )}
+          {/* Marcó en una combi que maneja otro: se confirma acá, nombrándolo,
+              con o sin lista. Cancelar lo deja en la puerta. */}
+          {pedirRelevo && (
+            <View style={s.combiConfirmar}>
+              <Text style={s.combiConfirmarTexto}>
+                {pedirRelevo.vehicleId} la está manejando <Text style={s.combiQuien}>{pedirRelevo.quien}</Text>. Si
+                es un relevo, la tomas tú y a {pedirRelevo.quien} se le avisa.
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                <Pressable onPress={onConfirmarRelevo} style={s.combiRelevo}>
+                  <Text style={s.combiRelevoTexto}>Es un relevo</Text>
+                </Pressable>
+                <Pressable onPress={onCancelarRelevo} style={s.combiCancelar}>
+                  <Text style={s.combiCancelarTexto}>Cancelar</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+          {/* El reloj ES el botón de salir a ruta (reloj.js) */}
+          <View ref={senalar('reloj')} collapsable={false} style={{ flexGrow: 1, flexShrink: 1 }}>
+            <RelojMarcador C={C} combi={miCombi || 'Sin combi'} gpsListo={gpsListo} quieto={quieto}
+              salio={marcando && presenciaDeVerdad === 'ruta'}
+              onDisparar={marcarSalida} onSellado={() => setMarcando(false)} />
           </View>
-        )}
-        {/* ¿Ya estás manejando? (el vigía de la puerta). Fuerte y arriba del
-            deslizador que se olvidó: no es un aviso que se vaya solo — se va
-            saliendo, o diciendo que no. Salir sigue siendo deslizar. */}
-        {faltaPuerta != null && rol !== 'collector' && (
-          <View style={s.vigiaPuerta}>
-            <Text style={s.vigiaTitulo}>¿YA ESTÁS MANEJANDO?</Text>
-            <Text style={s.vigiaTexto}>
-              Tu combi no está en el mapa. Sales a ruta solo en {Math.ceil(faltaPuerta / 1000)} s.
+          {/* ¿En qué combi sales? Con más de una habilitada. Elegir una que
+              maneja otro pide confirmar, nombrándolo: es un relevo, y se hace
+              a propósito, no por un dedo que se corrió. */}
+          {/* Mientras cuenta el vigía, no: con varias combis el aviso quedaba
+              debajo de la lista, fuera de la pantalla de un teléfono chico. */}
+          {(combis || []).length > 1 && faltaPuerta == null && !pedirRelevo && (
+            <View ref={senalar('combis')} collapsable={false} pointerEvents={marcando ? 'none' : 'auto'}>
+              <ElegirCombi corta={corta} onConfirmando={() => setTimeout(() => rollo.current?.scrollToEnd({ animated: !quieto }), 60)} combis={combis} miCombi={miCombi} onElegir={onElegirCombi} />
+            </View>
+          )}
+          {/* Con UNA sola combi no hay lista, pero si la maneja otro hay que
+              decirlo antes de marcar: salir en ella es un relevo (H16). */}
+          {(combis || []).length <= 1 && faltaPuerta == null && !pedirRelevo && mia && mia.estado === 'ocupada' && (
+            <Text style={[s.combiEstado, { color: C.ambarTexto, textAlign: 'center' }]}>
+              {mia.vehicleId}: la maneja <Text style={s.combiQuien}>{mia.quien}</Text>
             </Text>
-            <Pressable onPress={onNoManejo} style={s.vigiaBoton} hitSlop={8}>
-              <Text style={s.vigiaBotonTexto}>NO ESTOY MANEJANDO</Text>
-            </Pressable>
-          </View>
-        )}
-        {/* El cobrador no emite: la unidad la lleva el chofer, y el servidor
-            le contesta 403 a cada posición. Antes podía deslizar igual y
-            quedaba con el GPS alto y un 403 cada 3 s todo el turno (A4). */}
-        {rol === 'collector' ? (
-          <Text style={[s.diagnostico, { marginBottom: 12 }]}>
-            La ubicación la emite el teléfono del chofer. Tú tienes el chat, el
-            mapa y el SOS.
-          </Text>
-        ) : (
-          <Deslizable texto="DESLIZA PARA SALIR A RUTA  →" textoBoton="IR"
-            colorListo={C.verde} onDisparar={onSalirARuta} />
-        )}
+          )}
+        </View>
+        </ScrollView>
         {/* El SOS tiene que ESTAR en la puerta, para el cobrador y para el
             chofer. El cobrador siempre está «fuera» (barrido del 22/9), y el
             chofer pasa por acá en los momentos de más riesgo: las 5 de la
@@ -1851,11 +2011,12 @@ function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto,
             abajo, en el mismo lugar que en ruta y en ausente: la mano lo
             busca siempre ahí. Sin GPS prendido sale sin coordenadas; el
             servidor le pone las de la combi si son frescas. */}
-        {sosSinRed && <SosSinRed fallo={sosSinRed} central={central} combi={miCombi} nombre={miNombre} onCerrar={onSosSinRedCerrar} />}
-        {sosVisto && <SosVisto visto={sosVisto} onCerrar={onSosVistoCerrar} />}
-        {tipificarSos && <TipoSos onElegir={onTipoSos} />}
-        <SosDeslizable onDisparar={onSos} />
+        {pieSos}
+        <View ref={senalar('sos')} collapsable={false}>
+          <SosDeslizable onDisparar={onSos} />
+        </View>
         <Barra pantalla={pantalla} noLeidos={noLeidos} onIr={onIr} />
+        {capaDeAyuda(PASOS.puerta)}
       </View>
     );
   }
@@ -1864,126 +2025,39 @@ function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto,
   // Despacho sepa dónde está la combi) pero fuera de la cadena de brechas.
   if (presencia === 'ausente') {
     return (
-      <View style={[s.pantalla, margen]}>
+      <View ref={raiz} collapsable={false} style={[s.pantalla, margen]}>
         <BarraDeEstado />
         {cabecera}
-        <View style={s.centro}>
-          <Text style={[s.ladoEtiqueta, { color: C.ambarTexto }]}>AUSENTE</Text>
-          <Text style={[s.instruccion, { marginTop: 14 }]}>
-            Estás fuera de la cadena: nadie se mide contra ti y tu vuelta
-            quedó descartada. Despacho te sigue viendo en el mapa, quieto.
-            Si arrancas de nuevo, vuelves a ruta solo. Pasadas 2 horas, te
-            sacamos de ruta.
-          </Text>
-          <Pressable onPress={() => onPresencia('ruta')} style={[s.botonAncho, { backgroundColor: C.llenoVerde }]}>
-            <Text style={s.botonAnchoTexto}>VOLVER A RUTA</Text>
-          </Pressable>
-          <Text style={s.diagnostico}>
-            Al volver, entras a la cadena cuando el GPS te vea sobre el trazado.
-          </Text>
+        <ScrollView key="ausente" ref={rollo} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+        <View ref={contenido} collapsable={false} style={[s.centro, { flexGrow: 1, flexShrink: 0, gap: 12, paddingVertical: 12 }]}>
+          {falta && <Falta C={C} falta={falta} onArreglar={onArreglar} corta={corta} />}
+          <View ref={senalar('ausente')} collapsable={false} style={s.tarjeta}>
+            <Text style={s.sinSenalTitulo}>Estás ausente</Text>
+            <Text style={s.sinSenalTexto}>
+              Nadie se mide contra ti y tu vuelta quedó descartada. Despacho te sigue viendo en el mapa.
+            </Text>
+            <Text style={[s.instruccion, { color: C.tenue }]}>
+              Si arrancas, vuelves a ruta solo. Pasadas 2 horas, te sacamos de ruta.
+            </Text>
+          </View>
+          <Boton C={C} tono="principal" texto="Volver a ruta" onPress={() => onPresencia('ruta')} style={{ minHeight: 58 }} />
           {aviso && <Text style={s.avisoBarra}>{aviso}</Text>}
         </View>
-        {sosSinRed && <SosSinRed fallo={sosSinRed} central={central} combi={miCombi} nombre={miNombre} onCerrar={onSosSinRedCerrar} />}
-        {sosVisto && <SosVisto visto={sosVisto} onCerrar={onSosVistoCerrar} />}
-        {tipificarSos && <TipoSos onElegir={onTipoSos} />}
-        <SosDeslizable onDisparar={onSos} />
+        </ScrollView>
+        {pieSos}
+        <View ref={senalar('sos')} collapsable={false}>
+          <SosDeslizable onDisparar={onSos} />
+        </View>
         <Barra pantalla={pantalla} noLeidos={noLeidos} onIr={onIr} />
+        {capaDeAyuda(PASOS.ausente)}
       </View>
     );
   }
 
-  return (
-    <View style={[s.pantalla, margen]}>
-      <BarraDeEstado />
-      {cabecera}
-
-      {/* El aviso se muestra HAYA O NO rol de GPS. Antes era `!reporta &&
-          aviso`, y el de permisos quedaba oculto justo en el peor caso: el
-          servidor te da el rol por el WebSocket (reporta=true) mientras el
-          servicio de ubicación ni arrancó por falta de permiso — la única
-          pista visible era la línea roja del servicio. */}
-      {aviso && <Text style={s.avisoBarra}>{aviso}</Text>}
-
-      {/* Salió solo (el vigía de la puerta): que lo sepa, hasta que lo toque */}
-      {!!avisoSalida && (
-        <Pressable onPress={onAvisoSalidaVisto} style={s.vigiaPuerta}>
-          <Text style={s.vigiaTitulo}>SALISTE A RUTA SOLO</Text>
-          <Text style={s.vigiaTexto}>
-            Te vimos manejando sin haber deslizado SALIR A RUTA. Despacho lo ve en la actividad. Toca para cerrar.
-          </Text>
-        </Pressable>
-      )}
-
-      {/* «Hay una versión nueva» / «ésta ya no sirve»: lo dice el servidor
-          con el login (P5). Se queda a la vista; no es un toast. */}
-      {avisoApp && (
-        <Text style={[s.avisoBarra, avisoApp.grave && { color: C.rojoTexto }]}>{avisoApp.texto}</Text>
-      )}
-
-      {/* Declarado en ruta pero el GPS todavía no lo vio sobre el trazado:
-          se dice, para que "no tengo brecha" no parezca una falla. */}
-      {!confirmada && !acompanante && (
-        <Text style={[s.avisoBarra, { color: C.ambarTexto }]}>
-          YENDO A LA RUTA — tu brecha y tu vuelta arrancan al pisar el trazado
-        </Text>
-      )}
-      {acompanante && (
-        <Text style={[s.diagnostico, { marginTop: 6 }]}>
-          ACOMPAÑANTE · la posición de la combi la manda el teléfono del chofer
-        </Text>
-      )}
-
-      {/* El diagnóstico del GPS, arriba del HUD SÓLO si hay algo que avisar
-          (auditoría de UI, A5). Estuvo siempre a la vista «mientras se mide
-          en la calle»; con todo andando eran dos renglones de números que el
-          chofer no usa. Completo, está en Perfil. */}
-      {!acompanante && hayProblemaDeGps(diag) && <DiagnosticoGps diag={diag} />}
-
-      {/* Un minuto sin datos: el número se retira. Queda la última brecha,
-          como dato y no como instrucción (auditoría de UI, N1). */}
-      {acompanante && avisoCombi && !hud.viejo ? (
-        <View style={s.centro}>
-          <Text style={s.sinSenalTitulo}>{avisoCombi.titulo}</Text>
-          <Text style={s.sinSenalTexto}>{avisoCombi.texto}</Text>
-        </View>
-      ) : hud.perdido ? (
-        <View style={s.centro}>
-          <Text style={s.sinSenalTitulo}>SIN SEÑAL</Text>
-          <Text style={s.sinSenalTexto}>
-            No veo a las otras combis desde hace {hud.hace}. Ve con cuidado: siguen en ruta.
-          </Text>
-          <View style={s.divisor} />
-          <Text style={s.ladoUnidad}>
-            Última brecha: {[hud.atras.display ? `${hud.atras.display} atrás` : null, hud.adelante.display ? `${hud.adelante.display} adelante` : null].filter(Boolean).join(' · ') || 'ninguna'}
-          </Text>
-        </View>
-      ) : (
-      <View style={s.centro}>
-        <View style={s.filaRotulo}>
-          <Text style={[s.ladoEtiqueta, { color }]}>{p.etiqueta}</Text>
-          <Text style={s.ladoUnidad}>{p.rotulo}</Text>
-        </View>
-        {/* Un lado sin número no dibuja dígitos: el guión en tipografía de
-            titular se lee como un dato, y no lo es. El rótulo ya lo dice. */}
-        {p.display && <Text style={[s.digitos, { color }]}>{p.display}</Text>}
-        <Text style={s.instruccion}>{hud.instruccion}</Text>
-
-        <View style={s.divisor} />
-
-        <View style={s.filaRotulo}>
-          <Text style={s.ladoEtiquetaSec}>{sec.etiqueta}</Text>
-          <Text style={s.ladoUnidad}>{sec.rotulo}</Text>
-        </View>
-        {sec.display && (
-          <Text style={[s.digitosSec, { color: colorEstado(C)[sec.estado] }]}>{sec.display}</Text>
-        )}
-      </View>
-      )}
-
-      {/* Tráfico, de un toque. Tres caras: nada (avisar), el servidor me vio
-          parado y pregunta (confirmar), y ya avisé (se apaga solo al andar;
-          tocar retira). El de atrás lo ve en su brecha y deja de recibir
-          "apura" hacia acá. */}
+  // Tráfico, ausente y salir: fijas abajo; en un teléfono chico van al
+  // final de lo que se corre, para no taparle la brecha
+  const accionesDeTurno = (
+      <View ref={senalar('turno')} collapsable={false}>
       {!acompanante && (<>
       <Pressable onPress={() => onTrafico(!enTrafico)}
         style={[s.botonTrafico,
@@ -1991,10 +2065,10 @@ function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto,
                 !enTrafico && parado && { borderColor: C.ambar }]}>
         <Text style={[s.botonPresenciaTexto, (enTrafico || parado) && { color: enTrafico ? C.sobreLleno : C.ambarTexto }]}>
           {enTrafico
-            ? `EN TRÁFICO · ${minTrabado} MIN · se apaga solo al andar`
+            ? `En tráfico · ${minTrabado} min · se apaga solo al andar`
             : parado
-              ? `¿ESTÁS EN TRÁFICO? · parado hace ${minTrabado} min · toca para avisar`
-              : 'ESTOY EN TRÁFICO'}
+              ? `¿Estás en tráfico? Parado hace ${minTrabado} min. Toca para avisar`
+              : 'Estoy en tráfico'}
         </Text>
       </Pressable>
 
@@ -2002,15 +2076,15 @@ function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto,
           (ausente) y terminar (salir de ruta, con confirmación de 2 toques). */}
       {ausenteEn ? (
         <View style={[s.filaPresencia, s.deshacerAusente]} accessibilityLiveRegion="polite">
-          <Text style={s.deshacerAusenteTexto}>Pasas a AUSENTE en {faltaAusente} s</Text>
+          <Text style={s.deshacerAusenteTexto}>Pasas a ausente en {faltaAusente} s</Text>
           <Pressable onPress={() => setAusenteEn(null)} style={s.deshacerAusenteBoton} hitSlop={6}>
-            <Text style={s.deshacerAusenteBotonTexto}>DESHACER</Text>
+            <Text style={s.deshacerAusenteBotonTexto}>Deshacer</Text>
           </Pressable>
         </View>
       ) : (
       <View style={s.filaPresencia}>
         <Pressable onPress={() => setAusenteEn(Date.now())} style={[s.botonPresencia, { borderColor: C.ambar }]}>
-          <Text style={[s.botonPresenciaTexto, { color: C.ambarTexto }]}>AUSENTE</Text>
+          <Text style={[s.botonPresenciaTexto, { color: C.ambarTexto }]}>Ausente</Text>
         </Pressable>
         <Pressable onPress={() => {
           if (!confirmarSalida) { armadoEn.current = Date.now(); setConfirmarSalida(true); return; }
@@ -2019,20 +2093,118 @@ function Ruta({ hud, conectado, reporta, aviso, avisoSalida, onAvisoSalidaVisto,
           onPresencia('fuera');
         }} style={[s.botonPresencia, confirmarSalida && { backgroundColor: C.llenoRojo, borderColor: C.llenoRojo }]}>
           <Text style={[s.botonPresenciaTexto, confirmarSalida && { color: C.sobreRojo }]}>
-            {confirmarSalida ? '¿SEGURO? TOCA DE NUEVO' : 'SALIR DE RUTA'}
+            {confirmarSalida ? '¿Seguro? Toca de nuevo' : 'Salir de ruta'}
           </Text>
         </Pressable>
       </View>
       )}
       </>)}
+      </View>
+  );
+  return (
+    <View ref={raiz} collapsable={false} style={[s.pantalla, margen]}>
+      <BarraDeEstado />
+      {cabecera}
 
-      {sosSinRed && <SosSinRed fallo={sosSinRed} central={central} combi={miCombi} nombre={miNombre} onCerrar={onSosSinRedCerrar} />}
+      <ScrollView key="ruta" ref={rollo} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <View ref={contenido} collapsable={false} style={s.rutaCuerpo}>
+      {/* Lo que falta prender, con su botón: se queda hasta que se arregla */}
+      {falta && <Falta C={C} falta={falta} onArreglar={onArreglar} corta={corta} />}
+      {/* El aviso se muestra HAYA O NO rol de GPS. Antes era `!reporta &&
+          aviso`, y el de permisos quedaba oculto justo en el peor caso: el
+          servidor te da el rol por el WebSocket (reporta=true) mientras el
+          servicio de ubicación ni arrancó por falta de permiso — la única
+          pista visible era la línea roja del servicio. */}
+      {!!aviso && !avisoRepetido && <Text style={[s.avisoBarra, { marginTop: 0 }]}>{aviso}</Text>}
 
-      {sosVisto && <SosVisto visto={sosVisto} onCerrar={onSosVistoCerrar} />}
+      {/* Salió solo (el vigía de la puerta): que lo sepa, hasta que lo toque */}
+      {!!avisoSalida && (
+        <Pressable onPress={onAvisoSalidaVisto} style={s.vigiaPuerta}>
+          <Text style={s.vigiaTitulo}>Saliste a ruta solo</Text>
+          <Text style={s.vigiaTexto}>
+            Te vimos manejando sin haber marcado SALIR A RUTA. Despacho lo ve en la actividad. Toca para cerrar.
+          </Text>
+        </Pressable>
+      )}
 
-      {tipificarSos && <TipoSos onElegir={onTipoSos} />}
-      <SosDeslizable onDisparar={onSos} />
+      {/* «Hay una versión nueva» / «ésta ya no sirve»: lo dice el servidor
+          con el login (P5). Se queda a la vista; no es un toast. */}
+      {avisoApp && (
+        <Text style={[s.avisoBarra, { marginTop: 0 }, avisoApp.grave && { color: C.rojoTexto }]}>{avisoApp.texto}</Text>
+      )}
+
+      {/* Declarado en ruta pero el GPS todavía no lo vio sobre el trazado:
+          se dice, para que "no tengo brecha" no parezca una falla. */}
+      {!confirmada && !acompanante && (
+        <Text style={[s.avisoBarra, { marginTop: 0 }]}>
+          Yendo a la ruta: tu brecha y tu vuelta arrancan al pisar el trazado.
+        </Text>
+      )}
+      {acompanante && (
+        <Text style={[s.combiEstado, { fontWeight: '400' }]}>
+          ACOMPAÑANTE · la posición de la combi la manda el teléfono del chofer
+        </Text>
+      )}
+
+      {/* Lo que pasa con el GPS, en UNA frase y sólo si hay algo que decir
+          (auditoría de UI, A5; en palabras desde el 22/12). Los números están
+          en Perfil ▸ Soporte técnico. */}
+      {!acompanante && !falta && !!avisoGps && <Text style={[s.avisoBarra, { marginTop: 0 }]}>{avisoGps}</Text>}
+
+      {/* Un minuto sin datos: el número se retira. Queda la última brecha,
+          como dato y no como instrucción (auditoría de UI, N1). */}
+      {acompanante && avisoCombi && !hud.viejo ? (
+        <View ref={senalar('brecha')} collapsable={false} style={s.brecha}>
+          <Text style={s.sinSenalTitulo}>{avisoCombi.titulo}</Text>
+          <Text style={s.sinSenalTexto}>{avisoCombi.texto}</Text>
+        </View>
+      ) : hud.perdido ? (
+        <View ref={senalar('brecha')} collapsable={false} style={s.brecha}>
+          <Text style={s.sinSenalTitulo}>Sin señal</Text>
+          <Text style={s.sinSenalTexto}>
+            No veo a las otras combis desde hace {hud.hace}. Ve con cuidado: siguen en ruta.
+          </Text>
+          <Text style={[s.ladoUnidad, { marginTop: 16 }]}>
+            Última brecha: {[hud.atras.display ? `${hud.atras.display} atrás` : null, hud.adelante.display ? `${hud.adelante.display} adelante` : null].filter(Boolean).join(' · ') || 'ninguna'}
+          </Text>
+        </View>
+      ) : (<>
+      <View ref={senalar('brecha')} collapsable={false} style={s.brecha}>
+        <View style={s.filaRotulo}>
+          <Text style={[s.ladoEtiqueta, { color }]}>{p.etiqueta}</Text>
+          <Text style={s.ladoUnidad}>{p.rotulo}</Text>
+        </View>
+        {/* Un lado sin número no dibuja dígitos: el guión en tipografía de
+            titular se lee como un dato, y no lo es. El rótulo ya lo dice. */}
+        {p.display && <Text style={[s.digitos, { color }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>{p.display}</Text>}
+        <Text style={s.insRuta}>{hud.instruccion}</Text>
+      </View>
+      <View ref={senalar('otra')} collapsable={false} style={s.otra}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.ladoEtiquetaSec}>{sec.etiqueta}</Text>
+          <Text style={s.ladoUnidad}>{sec.rotulo}</Text>
+        </View>
+        {sec.display && (
+          <Text maxFontSizeMultiplier={1} style={[s.digitosSec, { color: colorEstado(C)[sec.estado] }]}>{sec.display}</Text>
+        )}
+      </View>
+      </>)}
+      {corta && accionesDeTurno}
+      </View>
+      </ScrollView>
+
+      {/* Tráfico, de un toque. Tres caras: nada (avisar), el servidor me vio
+          parado y pregunta (confirmar), y ya avisé (se apaga solo al andar;
+          tocar retira). El de atrás lo ve en su brecha y deja de recibir
+          "apura" hacia acá. */}
+      {!corta && accionesDeTurno}
+
+      {pieSos}
+      <View ref={senalar('sos')} collapsable={false}>
+        <SosDeslizable onDisparar={onSos} />
+      </View>
       <Barra pantalla={pantalla} noLeidos={noLeidos} onIr={onIr} />
+      {capaDeAyuda(acompanante ? PASOS.acompanante : PASOS.ruta)}
     </View>
   );
 }
@@ -2064,11 +2236,11 @@ function TipoSos({ onElegir }) {
 
 // Los tres modos de aviso de `sonidos.js`, como se leen en Perfil. Los
 // zumbidos se cuentan con palabras: es lo que hay que aprenderse.
-const MODOS_DE_AVISO = [['sonido', 'SONIDO'], ['zumbido', 'ZUMBIDO'], ['apagado', 'APAGADO']];
+const MODOS_DE_AVISO = [['sonido', 'Sonido'], ['zumbido', 'Zumbido'], ['apagado', 'Apagado']];
 const QUE_HACE_EL_MODO = {
-  sonido: 'Suena un tono distinto para cada aviso, con el volumen de la música. El de Despacho, además, vibra.',
-  zumbido: 'No suena nada: solo vibra. Apura, tres golpes cortos. Afloja, uno largo. Despacho, dos golpes. Sin señal, tres largos.',
-  apagado: 'No suena ni vibra: los avisos solo se ven en la pantalla y en las notificaciones. El SOS vibra siempre.',
+  sonido: 'Un tono distinto para cada aviso, con el volumen de la música.',
+  zumbido: 'Solo vibra. Apura, tres cortos; afloja, uno largo; Despacho, dos; sin señal, tres largos.',
+  apagado: 'Solo se ven en la pantalla y en las notificaciones. El SOS vibra siempre.',
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -2077,9 +2249,30 @@ const QUE_HACE_EL_MODO = {
 // vueltas, mismas horas, misma vara— pedido a /perfil, que solo contesta
 // lo del que pregunta. El alias se edita acá porque es cómo lo llaman en
 // la ruta; el nombre no, porque con ese se liquidan las horas.
-function Perfil({ sesion, marca, diag, onCerrar, onCerrarTodo }) {
-  const { s, C } = usarTema();
-  const margen = margenes(useSafeAreaInsets(), { conBarra: false });
+//
+// Desde el 22/12 es una pantalla corta: cómo te fue, tus turnos, y una fila
+// por ajuste que abre su hoja. Los números técnicos no se borraron: están en
+// «Soporte técnico», para dictárselos a quien ayude.
+function Perfil({ sesion, diag, telefono, falta, onArreglar, onVerUbicacion, encima, onAtrasEncima, enRuta, onCerrar, onCerrarTodo }) {
+  const { s, C, modo, fijarTema } = usarTema();
+  const insets = useSafeAreaInsets();
+  const margen = margenes(insets, { conBarra: false });
+  const quieto = usarMenosMovimiento();
+  const teclado = useTeclado(insets.bottom);
+  const esChofer = sesion.role !== 'collector';
+  // La hoja abierta, y el día elegido de los turnos ('aaaa-m-d')
+  const [hoja, setHoja] = React.useState(null);
+  const [dia, setDia] = React.useState(null);
+  const [confirmarSalir, setConfirmarSalir] = React.useState(false);
+  React.useEffect(() => {
+    if (!confirmarSalir) return;
+    const t = setTimeout(() => setConfirmarSalir(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmarSalir]);
+  // La ayuda de esta pantalla
+  const [ayuda, setAyuda] = React.useState(false);
+  const { marca: senalar, nodos } = usarMarcas();
+  const raiz = React.useRef(null), rollo = React.useRef(null), contenido = React.useRef(null);
   const [datos, setDatos] = React.useState(null);
   const [error, setError] = React.useState(null);
   const [alias, setAlias] = React.useState('');
@@ -2205,30 +2398,29 @@ function Perfil({ sesion, marca, diag, onCerrar, onCerrarTodo }) {
   };
 
   const m = datos?.metricas;
-  const D = `${dias} DÍAS`;
-  const combi = datos?.vehiculo?.vehicleId || 'LA COMBI';
-  const tarjetas = m ? [
+  const combi = datos?.vehiculo?.vehicleId || 'la combi';
+  const numeros = m ? [
     // Las vueltas son de la COMBI, la maneje quien la maneje; las «tuyas»
     // son las que se cerraron contigo arriba, con la misma regla que usa el
     // gerente. Antes decía «vueltas» a secas, y el que tomó la combi
     // anteayer veía siete días de vueltas de otro al lado de SUS horas (P2).
-    [`VUELTAS DE ${combi}`, String(m.vueltas)],
-    ['TUYAS', m.vueltasPropias == null ? '—' : String(m.vueltasPropias)],
-    ['HOY', String(m.vueltasHoy)],
+    [`Vueltas de ${combi}`, String(m.vueltas)],
+    ['Tuyas', m.vueltasPropias == null ? '—' : String(m.vueltasPropias)],
+    ['Vueltas de hoy', String(m.vueltasHoy)],
     // Las medias vueltas. Una VUELTA es el circuito entero (ida y retorno);
     // el que hizo la ida y no volvió no cerraba ninguna y su trabajo no
     // aparecía en ningún lado — quedaban las horas y nada que dijera qué
     // hizo con ellas. Ahora las mitades se cuentan por separado.
-    [`IDAS · ${D}`, String(m.idas ?? 0)],
-    [`RETORNOS · ${D}`, String(m.retornos ?? 0)],
-    [`HORAS · ${D}`, hm(m.horasSec)],
-    ['HORAS HOY', hm(m.horasHoySec)],
-    ['BRECHA PROM.', mmss(m.brechaProm)],
+    ['Idas', String(m.idas ?? 0)],
+    ['Retornos', String(m.retornos ?? 0)],
+    ['Tus horas', hm(m.horasSec)],
+    ['Tus horas de hoy', hm(m.horasHoySec)],
+    ['Brecha promedio', mmss(m.brechaProm)],
     // La vara contra la que se juzga (P4): «68 %» sin saber si eran 8 o
     // 12 minutos no le sirve a nadie
-    ['OBJETIVO', mmss(m.objetivoSec)],
+    ['Objetivo', mmss(m.objetivoSec)],
     // Sin vueltas con vara guardada no hay porcentaje que inventar
-    ['EN OBJETIVO', m.cumplimiento == null ? '—' : `${m.cumplimiento} %`],
+    ['A buena distancia', m.cumplimiento == null ? '—' : `${m.cumplimiento} %`],
   ] : [];
 
   // Lo que Despacho puede reclamarle, a la vista (P3). Lo de la COMBI en la
@@ -2238,9 +2430,9 @@ function Perfil({ sesion, marca, diag, onCerrar, onCerrarTodo }) {
   const miSemana = sn && dv && pr ? [
     ['Vueltas contigo arriba', String(pr.vueltas)],
     ['Salidas de ruta de la combi', `${dv.veces}${dv.veces ? ` · la más lejos, ${dv.maxM} m` : ''}`],
-    ['   de ésas, en tu turno', String(pr.desvios)],
+    ['De ésas, en tu turno', String(pr.desvios)],
     ['Cortes de señal', `${sn.cortes}${sn.cortes ? ` · el más largo ${mmss(sn.corteMaxSec)}` : ''}`],
-    ['   sin datos (no se recuperó nada)', String(sn.sinDatos)],
+    ['Cortes sin recuperar nada', String(sn.sinDatos)],
     ['Ausencias declaradas', `${sn.ausencias}${sn.ausencias ? ` · ${hm(sn.ausenteSec)}` : ''}`],
     ['Entradas con la ruta empezada', String(sn.entradasTardias)],
     ['Avisos de tráfico', `${sn.avisosTrafico}${sn.avisosSinParada ? ` · ${sn.avisosSinParada} sin parada medida` : ''}`],
@@ -2254,472 +2446,444 @@ function Perfil({ sesion, marca, diag, onCerrar, onCerrarTodo }) {
   // «Hay una nueva» / «ésta ya no sirve», con lo que contestó el perfil
   const avisoApp = avisoDeApp(datos && datos.app, APP);
 
-  // El grabador de recorridos (3.4): manejar la vuelta y que el trazado salga
-  // de la calle, no del ojo sobre el mapa.
-  //
-  // Va en una constante y no suelto en el JSX porque se dibuja en DOS
-  // lugares: en el perfil entero y en el perfil SIN CONEXIÓN. El grabador no
-  // necesita red —graba contra el GPS y guarda en el teléfono— y antes, con
-  // el `fetch` del perfil fallado, la pantalla entera se reducía a «No se
-  // pudo cargar» y el chofer se quedaba justo sin la única herramienta que
-  // ahí sí le servía (REVISION-2026-09-10.md, P10).
-  // Cómo avisa el teléfono (9/12; los tres modos, 21/12): con sonido, que es
-  // como viene, sólo vibrando, o nada. Está junto al grabador porque, como
-  // él, no necesita al servidor. Sólo el chofer: el cobrador no manda el GPS,
-  // que es por donde llegan. Los botones de abajo avisan como el modo
-  // elegido, para sentirlo tal como va a ser en ruta.
+  // Cómo avisa el teléfono: con sonido, sólo vibrando o nada (sonidos.js)
   const [modoAviso, setModoAviso] = React.useState('sonido');
   React.useEffect(() => { modoAvisos().then(setModoAviso).catch(() => {}); }, []);
-  const bloqueAvisos = sesion.role === 'collector' ? null : (<>
-            <View style={s.divisor} />
-            <Text style={s.perfilSeccion}>AVISOS EN RUTA</Text>
-            <Text style={s.diagnostico}>
-              Aunque la pantalla esté apagada, el teléfono te avisa cuando la
-              brecha entra en rojo y hay que apurar o aflojar, cuando Despacho
-              te escribe y cuando se queda sin señal. Elige cómo:
+  // Los días de la ventana, del más viejo a hoy. Un turno que empezó antes
+  // (y terminó adentro) suma su día: sin él, la lista no daría las horas.
+  const claveDia = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const turnosPorDia = {};
+  if (datos) (datos.turnos || []).forEach(t => { (turnosPorDia[claveDia(t.startedAt)] ||= []).push(t); });
+  const listaDias = [];
+  if (datos) {
+    const hoy = new Date();
+    for (let i = dias - 1; i >= 0; i--) listaDias.push(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - i, 12).getTime());
+    const puestos = new Set(listaDias.map(claveDia));
+    (datos.turnos || []).forEach(t => {
+      if (puestos.has(claveDia(t.startedAt))) return;
+      puestos.add(claveDia(t.startedAt));
+      listaDias.unshift(t.startedAt);
+    });
+    listaDias.sort((a, b) => a - b);
+  }
+  // El elegido, si sigue en la ventana; si no, hoy
+  const diaPuesto = listaDias.some(t => claveDia(t) === dia) ? dia : claveDia(Date.now());
+  const turnosDelDia = turnosPorDia[diaPuesto] || [];
+  const rolloDias = React.useRef(null);
+
+  const abrir = (cual) => { setAviso(null); setConfirmarBaja(null); setConfirmarCerrarTodo(false); setClaveDe(null); setHoja(cual); };
+  const versionDe = `${APP.version || '?'} (${APP.versionCode || '?'})`;
+
+  const telefonoListo = telefono && telefono.gps && telefono.permiso && telefono.bateria;
+  const palabra = (v, si, no) => (v == null ? '…' : v ? si : no);
+
+  // Cada hoja con su título y lo que lleva adentro. Las que no necesitan al
+  // servidor (avisos, GPS, pantalla, grabador, soporte) se abren igual SIN
+  // conexión: el grabador sirve justo cuando no hay señal
+  // (REVISION-2026-09-10.md, P10).
+  const HOJAS = {
+    // Cómo avisa el teléfono (9/12; los tres modos, 21/12). Los botones de
+    // abajo avisan como el modo elegido, para sentirlo tal como va a ser en
+    // ruta. Sólo el chofer: el cobrador no manda el GPS, que es por donde
+    // llegan.
+    avisos: () => ['Avisos en ruta', <>
+      <Parrafo C={C}>Aunque la pantalla esté apagada, te avisa si hay que apurar o aflojar, si Despacho escribe o si te quedas sin señal.</Parrafo>
+      <View style={{ gap: 10 }} accessibilityRole="radiogroup">
+        {MODOS_DE_AVISO.map(([id, texto]) => (
+          <Opcion key={id} C={C} texto={texto} detalle={QUE_HACE_EL_MODO[id]} puesta={modoAviso === id}
+            onPress={() => { setModoAviso(id); fijarModoAvisos(id); }} />
+        ))}
+      </View>
+      {modoAviso !== 'apagado' && (<>
+        <Text style={s.rotulo}>Prueba cada uno</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {[['apura', 'Apura'], ['afloja', 'Afloja'], ['despacho', 'Despacho'], ['sinsenal', 'Sin señal']].map(([id, texto]) => (
+            <Boton key={id} C={C} texto={texto} style={{ flexGrow: 1, flexBasis: '45%' }} onPress={() => avisar(id, { probar: true })} />
+          ))}
+        </View>
+      </>)}
+    </>],
+    telefono: () => ['GPS y batería', <>
+      <View>
+        <Dato C={C} nombre="GPS del teléfono" valor={palabra(telefono.gps, 'Prendido', 'Apagado')} mal={telefono.gps === false} />
+        <Dato C={C} nombre="Permiso de ubicación" valor={palabra(telefono.permiso, 'Todo el tiempo', 'Falta')} mal={telefono.permiso === false} />
+        <Dato C={C} nombre="Batería" valor={palabra(telefono.bateria, 'Sin restricciones', 'Limitada')} mal={telefono.bateria === false} />
+      </View>
+      {telefono.permiso === false && <Boton C={C} tono="principal" texto="Dar el permiso" onPress={() => onArreglar('permiso')} />}
+      {telefono.gps === false && <Boton C={C} tono="principal" texto="Prender el GPS" onPress={() => onArreglar('gps')} />}
+      {telefono.bateria === false && <Boton C={C} texto="Quitar el límite de batería" onPress={() => onArreglar('bateria')} />}
+      <Boton C={C} texto="Cómo se usa tu ubicación" onPress={onVerUbicacion} />
+    </>],
+    pantalla: () => ['Pantalla', (
+      <View style={{ gap: 10 }} accessibilityRole="radiogroup">
+        {[['auto', 'Automática', 'Cambia sola según la hora'], ['dia', 'Día', 'Clara, para leer con sol'], ['noche', 'Noche', 'Oscura y cálida, no encandila']].map(([id, texto, detalle]) => (
+          <Opcion key={id} C={C} texto={texto} detalle={detalle} puesta={modo === id} onPress={() => fijarTema(id)} />
+        ))}
+      </View>
+    )],
+    // El grabador de recorridos (3.4): manejar la vuelta y que el trazado
+    // salga de la calle, no del ojo sobre el mapa.
+    grabar: () => ['Grabar un recorrido', <>
+      <Parrafo C={C}>
+        Sal a ruta y maneja la vuelta entera: la app guarda por dónde pasas. Al terminar se lo envías a Despacho.
+        Hasta que lo envíes está solo en este teléfono: si desinstalas la app, se pierde.
+      </Parrafo>
+      {!grabacion && (
+        <Boton C={C} tono="principal" texto="Empezar a grabar"
+          onPress={() => gps.empezarGrabacion().then(() => setGrabacion({ puntos: 0, largoM: 0 }))} />
+      )}
+      {grabacion && (<>
+        <View>
+          <Dato C={C} nombre={grabacion.parada ? 'Grabación parada, sin enviar'
+            : grabacion.pedida ? 'Grabando (la pidió Despacho)' : 'Grabando'}
+            valor={`${((grabacion.largoM || 0) / 1000).toFixed(1)} km`} />
+        </View>
+        <Boton C={C} tono="principal" disabled={mandandoGrabacion} onPress={terminarYMandar}
+          texto={mandandoGrabacion ? 'Enviando…' : grabacion.parada ? 'Enviar' : 'Terminar y enviar'} />
+        <Boton C={C} texto="Descartar la grabación" onPress={() => gps.descartarGrabacion().then(() => setGrabacion(null))} />
+      </>)}
+    </>],
+    // Lo que antes estaba a la vista del que maneja. No le sirve a él: le
+    // sirve a quien lo ayuda, y ahí tiene que estar entero.
+    soporte: () => ['Soporte técnico', <>
+      <Parrafo C={C}>Si algo falla, díctale estos datos o mándale una captura a quien te ayude.</Parrafo>
+      {/* Qué APK es éste, y si hay uno nuevo (P5) */}
+      <Text selectable style={s.diagnostico}>
+        Versión {APP.version || '?'} ({APP.versionCode || '?'})
+        {APP.actualizacion ? ` · actualizada ${APP.actualizacion.slice(6, 8)}/${APP.actualizacion.slice(4, 6)} ${APP.actualizacion.slice(9, 11)}:${APP.actualizacion.slice(11, 13)}` : ''}
+        {datos && datos.app && datos.app.versionCodeActual ? ` · la que se reparte es la ${datos.app.versionCodeActual}` : ''}
+        {'\n'}{SERVIDOR}
+        {'\n'}Usuario {sesion.unitId}
+      </Text>
+      {diag && <View><DiagnosticoGps diag={diag} /></View>}
+      {grabacion && <Text style={s.diagnostico}>Grabación: {grabacion.puntos} puntos</Text>}
+    </>],
+    ...(datos ? {
+      // Se le dice al chofer lo mismo que ve Despacho. Esconderlo sería la
+      // versión amable de mentir, y además le saca la posibilidad de
+      // explicarlo si hay algo que explicar.
+      despacho: () => ['Lo que Despacho ve de ti', <>
+        <Text style={s.rotulo}>{dias === 7 ? 'Mi semana' : `Mis ${dias} días`}</Text>
+        <Parrafo C={C}>
+          Los mismos números que tiene Despacho. Lo de {combi} es de la combi; lo que dice «en tu turno» o «tuyos» es solo tuyo.
+        </Parrafo>
+        <View>{miSemana.map(([nombre, valor]) => <Dato key={nombre} C={C} nombre={nombre} valor={valor} />)}</View>
+      </>],
+      numeros: () => ['Todos tus números', <>
+        <Text style={s.rotulo}>Últimos {dias} días</Text>
+        <View>{numeros.map(([nombre, valor]) => <Dato key={nombre} C={C} nombre={nombre} valor={valor} />)}</View>
+        {m && m.cumplimiento != null && (
+          <Parrafo C={C}>
+            A buena distancia: dentro del ±{Math.round((datos.toleranciaCumple || 0.15) * 100)} % del objetivo que regía
+            en cada vuelta. Se pudieron juzgar {m.juzgables}.
+          </Parrafo>
+        )}
+        {/* La vara de hoy, y si se movió en la ventana: con el objetivo
+            automático cambia con las unidades en ruta, y el chofer tiene
+            que poder saber contra qué se lo midió cada día (P4). */}
+        {m && m.objetivoSec != null && (
+          <Parrafo C={C}>
+            El objetivo de hoy en tu ruta es {mmss(m.objetivoSec)} de brecha
+            {m.objetivoModo === 'auto' ? ' (automático, según cuántas combis hay en ruta)'
+              : m.objetivoModo === 'esperando' ? ' (automático, todavía sin datos: rige el fijado)'
+              : ' (lo fijó Despacho)'}
+            {m.varaMin != null && m.varaMax != null && m.varaMin !== m.varaMax
+              ? `. En estos ${dias} días se movió entre ${mmss(m.varaMin)} y ${mmss(m.varaMax)}` : ''}.
+          </Parrafo>
+        )}
+        {m && m.vueltasPropias != null && m.vueltas !== m.vueltasPropias && (
+          <Parrafo C={C}>
+            Las vueltas son de {combi}, la maneje quien la maneje. «Tuyas» son las
+            {datos.persona.role === 'collector' ? ' que se cerraron contigo arriba' : ' que se cerraron contigo al volante'}:
+            las otras {m.vueltas - m.vueltasPropias} son de otro turno.
+          </Parrafo>
+        )}
+        {m && (m.idas > 0 || m.retornos > 0) && m.idas !== m.retornos && (
+          <Parrafo C={C}>Una vuelta es el circuito entero. Las idas y los retornos se cuentan aparte.</Parrafo>
+        )}
+        {/* Se nombra el HECHO y las dos causas posibles, no una sola: la
+            medición también se parte por quedarse sin señal, y acusar al
+            chofer de haberse metido cuando estuvo en un cerro es la clase
+            de error que se descubre cuando ya perdió la confianza. */}
+        {m && m.parciales > 0 && (
+          <Parrafo C={C}>
+            {m.parciales} vuelta{m.parciales === 1 ? '' : 's'} no se midi{m.parciales === 1 ? 'ó' : 'eron'} entera{m.parciales === 1 ? '' : 's'}:
+            entraste con la ruta empezada o estuviste sin señal un rato largo. No cuentan para el promedio ni para el objetivo.
+          </Parrafo>
+        )}
+      </>],
+      // El alias: cómo te llaman en la ruta. Vacío = tu nombre.
+      alias: () => ['Cómo te llaman', <>
+        <Parrafo C={C}>Es el nombre que ven los demás en la ruta. Si lo dejas vacío, se muestra el tuyo.</Parrafo>
+        <TextInput style={s.campo} value={alias} onChangeText={setAlias} accessibilityLabel="Alias en la ruta"
+          placeholder={datos.persona.name} placeholderTextColor={C.tenue} maxLength={30} />
+        <Boton C={C} tono="principal" texto="Guardar" onPress={async () => {
+          const fue = await post('/perfil/alias', { alias }, 'Alias guardado: Despacho ya te ve así');
+          if (fue) setDatos(d => ({ ...d, persona: { ...d.persona, alias: alias.trim() || null } }));
+        }} />
+      </>],
+      // Los cobradores de la combi. Al chofer se los deja gestionar; al
+      // cobrador se le muestra con quién anda y nada más — los botones que
+      // el servidor le negaría no se dibujan.
+      cobradores: () => [datos.puedeGestionar ? 'Cobradores de tu combi' : 'Arriba de esta combi', <>
+        {!datos.puedeGestionar && datos.chofer && (
+          <Parrafo C={C}>Vas con {datos.chofer.alias || datos.chofer.name}. Tus horas son tuyas y se cuentan aparte.</Parrafo>
+        )}
+        {datos.puedeGestionar && (
+          <Parrafo C={C}>
+            Cada uno entra con SU usuario: así las horas de cada uno son suyas. Para agregar uno nuevo, pídeselo a Despacho.
+          </Parrafo>
+        )}
+        {(datos.cobradores || []).length === 0 && (
+          <Text style={s.cobradorNombre}>
+            {datos.puedeGestionar ? 'Tu combi no tiene cobradores.' : 'No hay otro cobrador en esta combi.'}
+          </Text>
+        )}
+        {(datos.cobradores || []).map((c, i) => (
+          <View key={c.unitId || `${c.name}-${i}`} style={s.cobradorFila}>
+            <Text style={s.cobradorNombre}>
+              {c.alias || c.name}{c.enLinea ? ' · en línea' : ''}
             </Text>
-            <View style={s.cobradorBotones} accessibilityRole="radiogroup">
-              {MODOS_DE_AVISO.map(([id, texto]) => {
-                const puesto = modoAviso === id;
-                return (
-                  <Pressable key={id} style={[s.modoAviso, puesto && { backgroundColor: C.brillante, borderColor: C.brillante }]}
-                    onPress={() => { setModoAviso(id); fijarModoAvisos(id); }}
-                    accessibilityRole="radio" accessibilityState={{ checked: puesto }}>
-                    <Text style={[s.cobradorBotonTexto, { color: puesto ? C.sobreBrillante : C.tenue }]}>{texto}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Text style={s.diagnostico}>{QUE_HACE_EL_MODO[modoAviso]}</Text>
-            {modoAviso !== 'apagado' && (<>
-              <Text style={[s.diagnostico, { marginTop: 10 }]}>
-                {modoAviso === 'zumbido' ? 'Siente cómo vibra cada uno:' : 'Escucha cómo suena cada uno:'}
+            {/* Las horas y el usuario de login de los otros cobradores
+                sólo se los da el servidor al chofer (P6): al cobrador le
+                llega quién es y si está en línea, nada más. */}
+            {c.horasSec != null && (
+              <Text style={s.cobradorDato}>
+                {c.name} · entra como {c.unitId} · {hm(c.horasSec)} en {dias} días
               </Text>
-              <View style={[s.cobradorBotones, { flexWrap: 'wrap' }]}>
-                {[['apura', 'APURA'], ['afloja', 'AFLOJA'], ['despacho', 'DESPACHO'], ['sinsenal', 'SIN SEÑAL']].map(([id, texto]) => (
-                  <Pressable key={id} style={[s.cobradorBoton, { minWidth: '45%' }]} onPress={() => avisar(id, { probar: true })}>
-                    <Text style={[s.cobradorBotonTexto, { color: C.brillante }]}>▶ {texto}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </>)}
-  </>);
-  const bloqueGrabador = (<>
-            {bloqueAvisos}
-            {diag && (<>
-              <View style={s.divisor} />
-              <Text style={s.perfilSeccion}>EL GPS</Text>
-              <DiagnosticoGps diag={diag} />
-            </>)}
-            <View style={s.divisor} />
-            <Text style={s.perfilSeccion}>GRABADOR DE RECORRIDO</Text>
-            <Text style={s.diagnostico}>
-              Con la salida a ruta activa, maneja la vuelta entera: se guarda
-              un punto cada 30 metros (parar en un semáforo no ensucia). Al
-              terminar se envía, y Despacho lo importa desde su trazador.
-              {'\n'}Hasta que se envía vive SOLO en este teléfono: si
-              desinstalas la app, se pierde.
-            </Text>
-            {!grabacion && (
-              <Pressable style={[s.botonAncho, {
-                backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea, marginTop: 12,
-              }]} onPress={() => gps.empezarGrabacion().then(() => setGrabacion({ puntos: 0, largoM: 0 }))}>
-                <Text style={[s.botonAnchoTexto, { color: C.brillante }]}>GRABAR RECORRIDO</Text>
-              </Pressable>
             )}
-            {grabacion && (<>
-              <Text style={[s.diagnostico, { marginTop: 12 }]}>
-                {grabacion.parada ? 'Grabación parada (sin enviar)'
-                  : grabacion.pedida ? '● Grabando (la pidió Despacho)' : '● Grabando'}
-                {` · ${grabacion.puntos} punto${grabacion.puntos === 1 ? '' : 's'}`}
-                {` · ${((grabacion.largoM || 0) / 1000).toFixed(1)} km`}
-              </Text>
-              <Pressable disabled={mandandoGrabacion}
-                style={[s.botonAncho, { backgroundColor: C.llenoVerde, marginTop: 10 }]}
-                onPress={terminarYMandar}>
-                <Text style={s.botonAnchoTexto}>
-                  {mandandoGrabacion ? 'ENVIANDO…' : grabacion.parada ? 'ENVIAR' : 'TERMINAR Y ENVIAR'}
-                </Text>
-              </Pressable>
-              <Pressable onPress={() => gps.descartarGrabacion().then(() => setGrabacion(null))}
-                style={s.tipoSosCerrar}>
-                <Text style={s.tipoSosCerrarTexto}>Descartar la grabación</Text>
-              </Pressable>
+            {datos.puedeGestionar && c.unitId !== datos.persona.unitId && (<>
+              <View style={s.cobradorBotones}>
+                <Boton C={C} texto="Cambiar clave" style={{ flex: 1 }}
+                  onPress={() => { setClaveDe(claveDe === c.unitId ? null : c.unitId); setClaveNuevaCob(''); }} />
+                <Boton C={C} texto={confirmarBaja === c.unitId ? '¿Seguro? Toca de nuevo' : 'Dar de baja'} style={{ flex: 1 }}
+                  tono={confirmarBaja === c.unitId ? 'peligro' : undefined}
+                  onPress={async () => {
+                    if (confirmarBaja !== c.unitId) { setConfirmarBaja(c.unitId); return; }
+                    setConfirmarBaja(null);
+                    if (await borrar(`/perfil/cobradores/${encodeURIComponent(c.unitId)}`,
+                                     `${c.alias || c.name} ya no va en tu combi`)) cargar();
+                  }} />
+              </View>
+              {claveDe === c.unitId && (<>
+                <TextInput style={[s.campo, { marginTop: 10 }]}
+                  value={claveNuevaCob} onChangeText={(v) => setClaveNuevaCob(sinEspacios(v))}
+                  placeholder="Contraseña nueva (mínimo 6)" placeholderTextColor={C.tenue} secureTextEntry />
+                <Boton C={C} tono="principal" texto="Guardar su clave" style={{ marginTop: 10 }}
+                  onPress={async () => {
+                    const fue = await post(`/perfil/cobradores/${encodeURIComponent(c.unitId)}/clave`,
+                      { nueva: claveNuevaCob },
+                      `Clave cambiada. ${c.alias || c.name} tiene que entrar de nuevo.`);
+                    if (fue) { setClaveDe(null); setClaveNuevaCob(''); }
+                  }} />
+              </>)}
             </>)}
+          </View>
+        ))}
+      </>],
+      // La contraseña: con la actual en la mano
+      clave: () => ['Contraseña y sesiones', <>
+        <TextInput style={s.campo} value={claveActual} onChangeText={(v) => setClaveActual(sinEspacios(v))}
+          placeholder="Contraseña actual" placeholderTextColor={C.tenue} secureTextEntry />
+        <TextInput style={s.campo} value={claveNueva} onChangeText={(v) => setClaveNueva(sinEspacios(v))}
+          placeholder="Contraseña nueva (mínimo 6)" placeholderTextColor={C.tenue} secureTextEntry />
+        <Boton C={C} tono="principal" texto="Cambiar contraseña" onPress={async () => {
+          const fue = await post('/perfil/clave', { actual: claveActual, nueva: claveNueva },
+            'Contraseña cambiada. Esta sesión sigue abierta.');
+          if (fue) { setClaveActual(''); setClaveNueva(''); }
+        }} />
+        <Text style={s.rotulo}>Si perdiste un teléfono</Text>
+        {/* Cerrar TODAS las sesiones. El servidor lo soporta desde que
+            existe el cambio de clave —es el remedio para el teléfono
+            perdido o prestado— y la app sólo llamaba al logout simple, que
+            cierra ésta y ninguna más (REVISION-2026-09-10.md, P11).
+            Lo que da acceso no es la contraseña: es el TOKEN, que vive 30
+            días. Pide confirmación de dos toques porque también cierra
+            ESTA sesión: el chofer vuelve al login y tiene que entrar de
+            nuevo — que es exactamente lo que quiere el que perdió el
+            teléfono, y una molestia seria para el que lo tocó sin querer. */}
+        <Boton C={C} tono={confirmarCerrarTodo ? 'peligro' : undefined}
+          texto={confirmarCerrarTodo ? '¿Seguro? También cierra esta. Toca de nuevo' : 'Cerrar sesión en todos los teléfonos'}
+          onPress={async () => {
+            if (!confirmarCerrarTodo) { setConfirmarCerrarTodo(true); return; }
+            setConfirmarCerrarTodo(false);
+            const fue = await post('/auth/logout', { todas: true }, null);
+            // Si salió, esta sesión también murió: se sale del todo, que es
+            // lo honesto — quedarse en una pantalla con un token muerto
+            // muestra números viejos como si fueran de ahora.
+            if (fue) onCerrarTodo();
+          }} />
+      </>],
+    } : {}),
+  };
+  const [tituloHoja, cuerpoHoja] = hoja && HOJAS[hoja] ? HOJAS[hoja]() : [null, null];
+
+  // Los ajustes que no piden nada al servidor
+  const filasDelTelefono = [
+    esChofer && <Fila key="avisos" C={C} icono="campana" texto="Avisos en ruta" onPress={() => abrir('avisos')}
+      valor={(MODOS_DE_AVISO.find(([id]) => id === modoAviso) || [])[1]} />,
+    esChofer && <Fila key="telefono" C={C} icono="gps" texto="GPS y batería" onPress={() => abrir('telefono')}
+      valor={falta ? 'Falta algo' : telefonoListo ? 'Listos' : ''} mal={!!falta} />,
+    <Fila key="pantalla" C={C} icono="sol" texto="Pantalla" onPress={() => abrir('pantalla')}
+      valor={modo === 'dia' ? 'Día' : modo === 'noche' ? 'Noche' : 'Automática'} />,
+  ].filter(Boolean);
+  const pie = (<>
+    <Lista C={C}>
+      <Fila C={C} icono="grabar" texto="Grabar un recorrido" detalle="Cuando Despacho te lo pida" onPress={() => abrir('grabar')}
+        valor={grabacion ? (grabacion.parada ? 'Sin enviar' : 'Grabando') : ''} />
+      <Fila C={C} icono="soporte" texto="Soporte técnico" detalle={`Versión ${versionDe}`} onPress={() => abrir('soporte')} />
+    </Lista>
+    <Boton C={C} tono={confirmarSalir ? 'peligro' : undefined}
+      texto={!confirmarSalir ? 'Cerrar sesión' : enRuta ? '¿Seguro? También sales de ruta. Toca de nuevo' : '¿Seguro? Toca de nuevo'}
+      onPress={() => { if (confirmarSalir) onCerrarTodo(); else setConfirmarSalir(true); }} />
   </>);
+  const nombre = datos ? (datos.persona.alias || datos.persona.name) : (sesion.alias || sesion.name || sesion.unitId || '');
 
   return (
-    <Modal animationType="slide" onRequestClose={onCerrar}>
-      <View style={[s.pantalla, margen]}>
+    <Modal animationType="slide" onRequestClose={() => {
+      // «Atrás» cierra lo de más arriba, de a uno
+      if (encima && onAtrasEncima) onAtrasEncima();
+      else if (ayuda) setAyuda(false);
+      else if (hoja) setHoja(null);
+      else onCerrar();
+    }}>
+      <View ref={raiz} collapsable={false} style={[s.pantalla, margen]}>
         <View style={s.barra}>
-          <Marca marca={marca} />
+          <Redondo C={C} icono="atras" etiqueta="Volver" onPress={onCerrar} />
           <View style={{ flex: 1 }} />
-          {/* Como Perfil y Salir: margen para el dedo y respuesta al apretar
-              (ronda 4, paso 7.3) */}
-          <Pressable onPress={onCerrar} hitSlop={10}
-            style={({ pressed }) => [s.botonCabecera, pressed && { opacity: 0.45 }]}>
-            <Text style={s.salir}>Cerrar</Text>
-          </Pressable>
+          {!!datos && <Redondo C={C} letra="?" etiqueta="Ayuda de esta pantalla" onPress={() => setAyuda(true)} />}
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 30 }}>
-          {error && <Text style={s.avisoBarra}>{error}</Text>}
-          {!datos && !error && <ActivityIndicator style={{ marginTop: 40 }} />}
-          {/* Sin conexión el perfil no es «no se pudo cargar» y listo: los
-              números, el alias y los cobradores necesitan al servidor, pero
-              el GRABADOR no —graba contra el GPS y guarda en el teléfono— y
-              es lo único de acá que sirve justo cuando no hay señal
-              (REVISION-2026-09-10.md, P10). */}
+        <ScrollView ref={rollo} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 30 }}>
+        <View ref={contenido} collapsable={false} style={{ gap: 16 }}>
+          <View>
+            <Text accessibilityRole="header" style={s.perfilNombre}>{nombre}</Text>
+            {!!datos && (
+              <Text style={[s.combiEstado, { fontSize: 16, lineHeight: 22 }]}>
+                {[datos.persona.alias ? datos.persona.name : null, datos.persona.role === 'collector' ? 'Cobrador' : null,
+                  datos.vehiculo.vehicleId, datos.ruta.name].filter(Boolean).join(' · ')}
+              </Text>
+            )}
+          </View>
+          {falta && <Falta C={C} falta={falta} onArreglar={onArreglar} />}
+          {!!aviso && !hoja && <Text accessibilityLiveRegion="polite" style={[s.avisoBarra, { marginTop: 0 }]}>{aviso}</Text>}
+          {!datos && !error && <ActivityIndicator style={{ marginVertical: 30 }} color={C.brillante} />}
           {!datos && error && (<>
-            <Text style={[s.ladoEtiqueta, { color: C.brillante, marginTop: 16 }]}>
-              {(sesion.alias || sesion.name || sesion.unitId || '').toUpperCase()}
-            </Text>
-            <Text style={s.diagnostico}>
-              Tus números, tu alias y tus cobradores se piden al servidor y
-              ahora no se puede. Lo de abajo funciona igual.
-            </Text>
-            <Pressable style={[s.botonAncho, {
-              backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea, marginTop: 12,
-            }]} onPress={() => { setError(null); cargar(); }}>
-              <Text style={[s.botonAnchoTexto, { color: C.brillante }]}>REINTENTAR</Text>
-            </Pressable>
-            {bloqueGrabador}
+            <View style={s.tarjeta}>
+              <Text style={s.cobradorNombre}>No se pudieron pedir tus números</Text>
+              <Text style={[s.combiEstado, { marginVertical: 8 }]}>{error}. Lo de abajo funciona igual.</Text>
+              <Boton C={C} texto="Reintentar" onPress={() => { setError(null); cargar(); }} />
+            </View>
           </>)}
           {datos && (<>
-            <Text style={[s.ladoEtiqueta, { color: C.brillante, marginTop: 16 }]}>
-              {(datos.persona.alias || datos.persona.name).toUpperCase()}
-            </Text>
-            <Text style={s.diagnostico}>
-              {datos.persona.name}
-              {datos.persona.role === 'collector' ? ' · cobrador' : ''}
-              {datos.vehiculo.vehicleId ? ` · ${datos.vehiculo.vehicleId}` : ''}
-              {datos.vehiculo.label ? ` (${datos.vehiculo.label})` : ''}
-              {datos.ruta.name ? ` · ${datos.ruta.name}` : ''}
-            </Text>
-
-            {/* La ventana: la semana o el mes, que es como se liquida (P7) */}
-            <View style={s.cobradorBotones}>
-              {[7, 30].map(n => (
-                <Pressable key={n} onPress={() => setDias(n)}
-                  style={[s.cobradorBoton, dias === n && { borderColor: C.brillante }]}>
-                  <Text style={[s.cobradorBotonTexto, { color: dias === n ? C.brillante : C.tenue }]}>
-                    ÚLTIMOS {n} DÍAS
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-
-            {/* Cómo me fue: los mismos números que mira el gerente */}
-            <View style={s.perfilGrilla}>
-              {tarjetas.map(([etiqueta, valor]) => (
-                <View key={etiqueta} style={s.perfilTarjeta}>
-                  <Text style={s.perfilEtiqueta}>{etiqueta}</Text>
-                  <Text style={s.perfilValor}>{valor}</Text>
-                </View>
-              ))}
-            </View>
-            {m && m.cumplimiento != null && (
-              <Text style={s.diagnostico}>
-                En objetivo: dentro del ±{Math.round((datos.toleranciaCumple || 0.15) * 100)} % de la
-                vara que regía en cada vuelta ({m.juzgables} juzgable{m.juzgables === 1 ? '' : 's'}).
-              </Text>
-            )}
-            {/* La vara de hoy, y si se movió en la ventana: con el objetivo
-                automático cambia con las unidades en ruta, y el chofer tiene
-                que poder saber contra qué se lo midió cada día (P4). */}
-            {m && m.objetivoSec != null && (
-              <Text style={s.diagnostico}>
-                La vara de hoy en tu ruta es {mmss(m.objetivoSec)} de brecha
-                {m.objetivoModo === 'auto' ? ' (automática, según cuántas unidades hay en ruta)'
-                  : m.objetivoModo === 'esperando' ? ' (automática, todavía sin datos: rige la fijada)'
-                  : ' (la fijó Despacho)'}
-                {m.varaMin != null && m.varaMax != null && m.varaMin !== m.varaMax
-                  ? `. En estos ${dias} días se movió entre ${mmss(m.varaMin)} y ${mmss(m.varaMax)}` : ''}.
-              </Text>
-            )}
-            {m && m.vueltasPropias != null && m.vueltas !== m.vueltasPropias && (
-              <Text style={s.diagnostico}>
-                Las vueltas son de {combi}, la maneje quien la maneje. «Tuyas» son las
-                {datos.persona.role === 'collector' ? ' que se cerraron contigo arriba' : ' que se cerraron contigo al volante'}:
-                las otras {m.vueltas - m.vueltasPropias} son de otro turno.
-              </Text>
-            )}
-            {/* Una VUELTA es salir y volver. Las idas y los retornos son las
-                mitades: si hiciste la ida y no volviste, la ida está contada
-                igual. */}
-            {m && (m.idas > 0 || m.retornos > 0) && m.idas !== m.retornos && (
-              <Text style={s.diagnostico}>
-                Una vuelta es el circuito entero. Las idas y los retornos se cuentan
-                aparte: {m.idas} ida{m.idas === 1 ? '' : 's'} y {m.retornos} retorno
-                {m.retornos === 1 ? '' : 's'} en {dias} días.
-              </Text>
-            )}
-            {/* Se le dice al chofer lo mismo que ve Despacho. Esconderlo sería
-                la versión amable de mentir, y además le saca la posibilidad de
-                explicarlo si hay algo que explicar.
-                Se nombra el HECHO y las dos causas posibles, no una sola: la
-                medición también se parte por quedarse sin señal, y acusar al
-                chofer de haberse metido cuando estuvo en un cerro es la clase
-                de error que se descubre cuando ya perdió la confianza. */}
-            {m && m.parciales > 0 && (
-              <Text style={s.diagnostico}>
-                {m.parciales} vuelta{m.parciales === 1 ? '' : 's'} no se
-                midi{m.parciales === 1 ? 'ó' : 'eron'} entera{m.parciales === 1 ? '' : 's'}: la
-                medición arrancó con la ruta ya avanzada, sea porque entraste en el medio o
-                porque estuviste sin señal un rato largo. No cuentan para el promedio ni
-                para el objetivo.
-              </Text>
-            )}
-
-            {/* Lo mismo que ve Despacho de esta combi, con la misma cuenta
-                (P3). Si le reclaman un corte o una salida, acá está. */}
-            {miSemana.length > 0 && (<>
-              <View style={s.divisor} />
-              <Text style={s.perfilSeccion}>{dias === 7 ? 'MI SEMANA' : `MIS ${dias} DÍAS`}</Text>
-              <Text style={s.diagnostico}>
-                Lo que Despacho ve de {combi} en estos {dias} días, con la misma cuenta.
-                Lo de la combi es de la combi; lo que dice «en tu turno» o «tuyos» es solo tuyo.
-              </Text>
-              {miSemana.map(([etiqueta, valor]) => (
-                <View key={etiqueta} style={s.semanaFila}>
-                  <Text style={[s.cobradorDato, { flex: 1, marginTop: 0 }]}>{etiqueta}</Text>
-                  <Text style={s.semanaValor}>{valor}</Text>
-                </View>
-              ))}
-            </>)}
-
-            {/* Los turnos uno por uno: es con lo que se coteja una
-                liquidación. La suma es lo que dice HORAS, y es el mismo
-                número que tiene Despacho en TURNOS y en el CSV. */}
-            {(datos.turnos || []).length > 0 && (<>
-              <View style={s.divisor} />
-              <Text style={s.perfilSeccion}>TUS TURNOS · {D}</Text>
-              <Text style={s.diagnostico}>
-                Cada turno con lo que dura dentro de estos {dias} días. La suma es HORAS,
-                y es el mismo número que tiene Despacho.
-              </Text>
-              {datos.turnos.map(t => (
-                <View key={t.id} style={s.semanaFila}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.cobradorNombre}>
-                      {fechaCorta(t.startedAt)} · {horaCorta(t.startedAt)}–{t.endedAt ? horaCorta(t.endedAt) : 'sigue abierto'}
-                    </Text>
-                    <Text style={s.cobradorDato}>
-                      {t.vehicleId}{t.role === 'collector' ? ' · de cobrador' : ''} · {t.vueltas} vuelta{t.vueltas === 1 ? '' : 's'}
-                    </Text>
-                  </View>
-                  <Text style={s.semanaValor}>{hm(t.duracionSec)}</Text>
-                </View>
-              ))}
-            </>)}
-
-            {aviso && <Text style={[s.avisoBarra, { marginTop: 14 }]}>{aviso}</Text>}
-
-            {/* El alias: cómo te llaman en la ruta. Vacío = tu nombre. */}
-            <View style={s.divisor} />
-            <Text style={s.perfilSeccion}>ALIAS</Text>
-            <Text style={s.diagnostico}>Como te llaman en la ruta. Vacío, se muestra tu nombre.</Text>
-            <TextInput style={s.campo} value={alias} onChangeText={setAlias}
-              placeholder={datos.persona.name} placeholderTextColor={C.tenue} maxLength={30} />
-            <Pressable style={[s.botonAncho, { backgroundColor: C.llenoVerde, marginTop: 12 }]}
-              onPress={async () => {
-                const fue = await post('/perfil/alias', { alias }, 'Alias guardado — Despacho ya te ve así');
-                if (fue) setDatos(d => ({ ...d, persona: { ...d.persona, alias: alias.trim() || null } }));
-              }}>
-              <Text style={s.botonAnchoTexto}>GUARDAR ALIAS</Text>
-            </Pressable>
-
-            {/* Los cobradores de la combi. Al chofer se los deja gestionar;
-                al cobrador se le muestra con quién anda y nada más — los
-                botones que el servidor le negaría no se dibujan. */}
-            <View style={s.divisor} />
-            <Text style={s.perfilSeccion}>
-              {datos.puedeGestionar ? 'COBRADORES DE TU COMBI' : 'ARRIBA DE ESTA COMBI'}
-            </Text>
-            {!datos.puedeGestionar && datos.chofer && (
-              <Text style={s.diagnostico}>
-                Vas con {datos.chofer.alias || datos.chofer.name}. Tus horas son
-                tuyas y se cuentan aparte de las de él.
-              </Text>
-            )}
-            {datos.puedeGestionar && (
-              <Text style={s.diagnostico}>
-                Cada uno entra con SU usuario: así las horas de cada uno son
-                suyas. Puedes cambiarles la clave y sacarlos de tu combi.
-                Para AGREGAR uno nuevo, pídeselo a Despacho o a la gerencia:
-                el alta lleva el nombre real con el que se liquidan las horas.
-              </Text>
-            )}
-
-            {(datos.cobradores || []).length === 0 && (
-              <Text style={[s.diagnostico, { marginTop: 10 }]}>
-                {datos.puedeGestionar
-                  ? 'No hay ningún cobrador cargado en tu combi. Lo carga Despacho o la gerencia.'
-                  : 'No hay otro cobrador cargado en esta combi.'}
-              </Text>
-            )}
-
-            {(datos.cobradores || []).map((c, i) => (
-              <View key={c.unitId || `${c.name}-${i}`} style={s.cobradorFila}>
-                <Text style={s.cobradorNombre}>
-                  {c.alias || c.name}{c.enLinea ? ' · en línea' : ''}
-                </Text>
-                {/* Las horas y el usuario de login de los otros cobradores
-                    sólo se los da el servidor al chofer (P6): al cobrador le
-                    llega quién es y si está en línea, nada más. */}
-                {c.horasSec != null && (
-                  <Text style={s.cobradorDato}>
-                    {c.name} · entra como {c.unitId} · {hm(c.horasSec)} en {dias} días
-                  </Text>
-                )}
-
-                {datos.puedeGestionar && c.unitId !== datos.persona.unitId && (<>
-                  <View style={s.cobradorBotones}>
-                    <Pressable style={s.cobradorBoton}
-                      onPress={() => { setClaveDe(claveDe === c.unitId ? null : c.unitId); setClaveNuevaCob(''); }}>
-                      <Text style={[s.cobradorBotonTexto, { color: C.brillante }]}>CLAVE</Text>
-                    </Pressable>
-                    <Pressable style={s.cobradorBoton}
-                      onPress={async () => {
-                        if (confirmarBaja !== c.unitId) { setConfirmarBaja(c.unitId); return; }
-                        setConfirmarBaja(null);
-                        if (await borrar(`/perfil/cobradores/${encodeURIComponent(c.unitId)}`,
-                                         `${c.alias || c.name} ya no va en tu combi`)) cargar();
-                      }}>
-                      <Text style={[s.cobradorBotonTexto, { color: C.rojoTexto }]}>
-                        {confirmarBaja === c.unitId ? '¿SEGURO? TOCA DE NUEVO' : 'DAR DE BAJA'}
-                      </Text>
-                    </Pressable>
-                  </View>
-
-                  {claveDe === c.unitId && (<>
-                    <TextInput style={[s.campo, { marginTop: 10 }]}
-                      value={claveNuevaCob} onChangeText={(v) => setClaveNuevaCob(sinEspacios(v))}
-                      placeholder="Contraseña nueva (mínimo 6)" placeholderTextColor={C.tenue} secureTextEntry />
-                    <Pressable style={[s.botonAncho, { backgroundColor: C.brillante, marginTop: 10 }]}
-                      onPress={async () => {
-                        const fue = await post(`/perfil/cobradores/${encodeURIComponent(c.unitId)}/clave`,
-                          { nueva: claveNuevaCob },
-                          `Clave cambiada. ${c.alias || c.name} tiene que entrar de nuevo.`);
-                        if (fue) { setClaveDe(null); setClaveNuevaCob(''); }
-                      }}>
-                      <Text style={[s.botonAnchoTexto, { color: C.sobreBrillante }]}>CAMBIAR SU CLAVE</Text>
-                    </Pressable>
-                  </>)}
-                </>)}
-              </View>
-            ))}
-
-            {/* La contraseña: con la actual en la mano */}
-            <View style={s.divisor} />
-            <Text style={s.perfilSeccion}>CAMBIAR CONTRASEÑA</Text>
-            <TextInput style={s.campo} value={claveActual} onChangeText={(v) => setClaveActual(sinEspacios(v))}
-              placeholder="Contraseña actual" placeholderTextColor={C.tenue} secureTextEntry />
-            <TextInput style={[s.campo, { marginTop: 10 }]} value={claveNueva} onChangeText={(v) => setClaveNueva(sinEspacios(v))}
-              placeholder="Contraseña nueva (mínimo 6)" placeholderTextColor={C.tenue} secureTextEntry />
-            <Pressable style={[s.botonAncho, { backgroundColor: C.brillante, marginTop: 12 }]}
-              onPress={async () => {
-                const fue = await post('/perfil/clave', { actual: claveActual, nueva: claveNueva },
-                  'Contraseña cambiada. Esta sesión sigue abierta.');
-                if (fue) { setClaveActual(''); setClaveNueva(''); }
-              }}>
-              <Text style={[s.botonAnchoTexto, { color: C.sobreBrillante }]}>CAMBIAR</Text>
-            </Pressable>
-
-            {/* Cerrar TODAS las sesiones. El servidor lo soporta desde que
-                existe el cambio de clave —es el remedio para el teléfono
-                perdido o prestado— y la app sólo llamaba al logout simple, que
-                cierra ésta y ninguna más (REVISION-2026-09-10.md, P11).
-                Lo que da acceso no es la contraseña: es el TOKEN, que vive 30
-                días. Pide confirmación de dos toques porque también cierra
-                ESTA sesión: el chofer vuelve al login y tiene que entrar de
-                nuevo — que es exactamente lo que quiere el que perdió el
-                teléfono, y una molestia seria para el que lo tocó sin querer. */}
-            <Pressable style={[s.botonAncho, {
-              backgroundColor: C.panel, borderWidth: 1,
-              borderColor: confirmarCerrarTodo ? C.rojo : C.linea, marginTop: 10,
-            }]} onPress={async () => {
-              if (!confirmarCerrarTodo) { setConfirmarCerrarTodo(true); return; }
-              setConfirmarCerrarTodo(false);
-              const fue = await post('/auth/logout', { todas: true }, null);
-              // Si salió, esta sesión también murió: se sale del todo, que es
-              // lo honesto — quedarse en una pantalla con un token muerto
-              // muestra números viejos como si fueran de ahora.
-              if (fue) onCerrarTodo();
-            }}>
-              <Text style={[s.botonAnchoTexto, { color: confirmarCerrarTodo ? C.rojo : C.tenue }]}>
-                {confirmarCerrarTodo
-                  ? '¿SEGURO? TAMBIÉN CIERRA ESTA — TOCA DE NUEVO'
-                  : 'CERRAR TODAS MIS SESIONES'}
-              </Text>
-            </Pressable>
-
-            {bloqueGrabador}
-
-            {/* Qué APK es éste, y si hay uno nuevo (P5). Antes no se dibujaba
-                en ningún lado, justo cuando cada APK cambia lo que manda. */}
-            <View style={s.divisor} />
-            <Text style={s.perfilSeccion}>LA APP</Text>
-            <Text style={s.diagnostico}>
-              Versión {APP.version || '?'} ({APP.versionCode || '?'})
-              {APP.actualizacion ? ` · actualizada ${APP.actualizacion.slice(6, 8)}/${APP.actualizacion.slice(4, 6)} ${APP.actualizacion.slice(9, 11)}:${APP.actualizacion.slice(11, 13)}` : ''}
-              {datos.app && datos.app.versionCodeActual ? ` · la que se reparte es la ${datos.app.versionCodeActual}` : ''}
-              {'\n'}{SERVIDOR}
-            </Text>
             {avisoApp && (
               <Text style={[s.avisoBarra, avisoApp.grave && { color: C.rojoTexto }]}>{avisoApp.texto}</Text>
             )}
+            <View ref={senalar('resumen')} collapsable={false} style={s.resumen}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Text style={[s.resumenTexto, { flex: 1 }]}>Trabajaste</Text>
+                {/* La ventana: la semana o el mes, que es como se liquida (P7) */}
+                {[7, 30].map(n => (
+                  <Pressable key={n} onPress={() => setDias(n)} accessibilityRole="button" accessibilityState={{ selected: dias === n }}
+                    style={[s.resumenVentana, dias === n && { backgroundColor: C.sobreBrillante }]}>
+                    <Text style={[s.resumenTexto, dias === n && { color: C.brillante, fontWeight: '700' }]}>{n} días</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Text style={s.resumenGrande} numberOfLines={1} adjustsFontSizeToFit>{hm(m.horasSec)}</Text>
+              <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.resumenNumero}>{m.vueltasPropias ?? m.vueltas} vueltas</Text>
+                  <Text style={s.resumenTexto}>{m.vueltasPropias == null ? `de ${combi}` : esChofer ? 'contigo al volante' : 'contigo arriba'}</Text>
+                </View>
+                {m.cumplimiento != null && (
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.resumenNumero}>{m.cumplimiento} %</Text>
+                    <Text style={s.resumenTexto}>a buena distancia{'\n'}{combi}</Text>
+                  </View>
+                )}
+              </View>
+              <Pressable onPress={() => abrir('numeros')} accessibilityRole="button" style={s.resumenMas}>
+                <Text style={[s.resumenTexto, { fontWeight: '700' }]}>Ver todos los números</Text>
+                <Icono nombre="abrir" tam={16} color={C.sobreBrillante} />
+              </Pressable>
+            </View>
+
+            {/* Los turnos uno por uno: es con lo que se coteja una
+                liquidación. La suma es lo que dice «Trabajaste», y es el
+                mismo número que tiene Despacho en TURNOS y en el CSV. */}
+            <View ref={senalar('turnos')} collapsable={false} style={{ gap: 10 }}>
+              <Text style={s.rotulo}>Tus turnos</Text>
+              <ScrollView ref={rolloDias} horizontal showsHorizontalScrollIndicator={false}
+                onContentSizeChange={() => rolloDias.current?.scrollToEnd({ animated: false })}
+                contentContainerStyle={{ flexGrow: 1, gap: 4 }}>
+                {listaDias.map(t => {
+                  const clave = claveDia(t), d = new Date(t), puesto = clave === diaPuesto, hubo = !!turnosPorDia[clave];
+                  const tinta = puesto ? { color: C.sobreBrillante } : null;
+                  return (
+                    <Pressable key={clave} onPress={() => setDia(clave)} accessibilityRole="button" accessibilityState={{ selected: puesto }}
+                      accessibilityLabel={`${fechaCorta(t)}, ${hubo ? `${turnosPorDia[clave].length} turno${turnosPorDia[clave].length === 1 ? '' : 's'}` : 'sin turno'}`}
+                      style={[s.dia, puesto && { backgroundColor: C.brillante }]}>
+                      <Text maxFontSizeMultiplier={1.3} style={[s.diaTexto, tinta]}>{['do', 'lu', 'ma', 'mi', 'ju', 'vi', 'sá'][d.getDay()]}</Text>
+                      <Text maxFontSizeMultiplier={1.3} style={[s.diaNumero, tinta]}>{d.getDate()}</Text>
+                      <View style={[s.diaPunto, hubo && { backgroundColor: puesto ? C.sobreBrillante : C.verdeTexto }]} />
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+              {turnosDelDia.length === 0 ? (
+                <View style={s.turno}><Text style={[s.combiEstado, { flex: 1 }]}>Ese día no saliste a ruta</Text></View>
+              ) : turnosDelDia.map(t => (
+                <View key={t.id} style={s.turno}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.cobradorNombre}>
+                      {horaCorta(t.startedAt)} a {t.endedAt ? horaCorta(t.endedAt) : 'ahora'}
+                    </Text>
+                    <Text style={s.cobradorDato}>
+                      {t.vueltas} vuelta{t.vueltas === 1 ? '' : 's'} · {t.vehicleId}{t.role === 'collector' ? ' · de cobrador' : ''}
+                    </Text>
+                  </View>
+                  <Text style={s.turnoHoras}>{hm(t.duracionSec)}</Text>
+                </View>
+              ))}
+            </View>
+
+            {/* Lo mismo que ve Despacho de esta combi, con la misma cuenta
+                (P3). Si le reclaman un corte o una salida, acá está. */}
+            {miSemana.length > 0 && (
+              <View ref={senalar('despacho')} collapsable={false}>
+                <Lista C={C}>
+                  <Fila C={C} icono="ojo" texto="Lo que Despacho ve de ti" onPress={() => abrir('despacho')}
+                    detalle={`${sn.cortes} corte${sn.cortes === 1 ? '' : 's'} de señal en ${dias} días`} />
+                </Lista>
+              </View>
+            )}
           </>)}
+
+          <View ref={senalar('ajustes')} collapsable={false} style={{ gap: 10 }}>
+            <Text style={s.rotulo}>Ajustes</Text>
+            <Lista C={C}>
+              {filasDelTelefono}
+              {datos && <Fila C={C} icono="lapiz" texto="Cómo te llaman" valor={datos.persona.alias || ''} onPress={() => abrir('alias')} />}
+              {datos && <Fila C={C} icono="gente" texto={esChofer ? 'Cobradores' : 'Quién va contigo'} onPress={() => abrir('cobradores')}
+                valor={(datos.cobradores || []).length ? String(datos.cobradores.length) : 'Ninguno'} />}
+              {datos && <Fila C={C} icono="candado" texto="Contraseña y sesiones" onPress={() => abrir('clave')} />}
+            </Lista>
+          </View>
+          {pie}
+        </View>
         </ScrollView>
+        {cuerpoHoja && (
+          <Hoja key={hoja} C={C} titulo={tituloHoja} quieto={quieto} abajo={insets.bottom + teclado} onCerrar={() => setHoja(null)}>
+            {cuerpoHoja}
+            {!!aviso && <Text accessibilityLiveRegion="polite" style={[s.avisoBarra, { marginTop: 0 }]}>{aviso}</Text>}
+          </Hoja>
+        )}
+        {ayuda && (
+          <Ayuda C={C} pasos={PASOS.perfil} nodos={nodos} raiz={raiz} scroll={rollo} contenido={contenido} quieto={quieto} onCerrar={() => setAyuda(false)} />
+        )}
+        {encima}
       </View>
     </Modal>
-  );
-}
-
-// El deslizar genérico: la misma mecánica que el SOS (nadie te roba el dedo,
-// hay que llegar casi al final) para el gesto de salir a ruta — deliberado,
-// no un toque al pasar.
-function Deslizable({ texto, textoBoton, colorListo, onDisparar }) {
-  const { s } = usarTema();
-  const [ancho, setAncho] = React.useState(0);
-  const x = React.useRef(new Animated.Value(0)).current;
-  const recorrido = Math.max(0, ancho - 78);
-  // Después de disparar, el botón vuelve solo al inicio. Antes se quedaba al
-  // final porque la pantalla cambiaba enseguida; desde que salir en una
-  // combi ajena pide confirmar el relevo, la pantalla se queda, y al tocar
-  // Cancelar el botón seguía pegado en «IR» (ronda 3, paso 6.5, H27).
-  const volver = React.useRef(null);
-  React.useEffect(() => () => clearTimeout(volver.current), []);
-
-  const pan = React.useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderMove: (_, g) => {
-      x.setValue(Math.max(0, Math.min(g.dx, recorrido)));
-    },
-    onPanResponderRelease: (_, g) => {
-      if (recorrido > 0 && g.dx >= recorrido * 0.85) {
-        vibrarSiSePuede(120);
-        Animated.timing(x, { toValue: recorrido, duration: 120, useNativeDriver: false }).start();
-        onDisparar?.();
-        clearTimeout(volver.current);
-        volver.current = setTimeout(() => {
-          Animated.spring(x, { toValue: 0, useNativeDriver: false }).start();
-        }, 900);
-      } else {
-        Animated.spring(x, { toValue: 0, useNativeDriver: false }).start();
-      }
-    },
-  }), [recorrido]);
-
-  return (
-    <View style={s.sosPista} onLayout={e => setAncho(e.nativeEvent.layout.width)}>
-      <Text style={s.sosTexto}>{texto}</Text>
-      <Animated.View {...pan.panHandlers}
-        style={[s.sosBoton, { backgroundColor: colorListo }, { transform: [{ translateX: x }] }]}>
-        <Text style={s.sosBotonTexto}>{textoBoton}</Text>
-      </Animated.View>
-    </View>
   );
 }
 
@@ -2959,19 +3123,6 @@ function Marca({ marca, tam = 26 }) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// Día / noche / automático. El automático va primero porque es el que hay que
-// preferir: el chofer no debería tener que acordarse justo cuando se está
-// haciendo de noche y tiene las dos manos ocupadas. El manual existe porque
-// un túnel, una tormenta o un parabrisas polarizado no los sabe el reloj.
-function BotonTema() {
-  const { s, modo, alternar } = usarTema();
-  return (
-    <Pressable onPress={alternar} hitSlop={10}>
-      <Text style={s.chipTema}>{ETIQUETA[modo]}</Text>
-    </Pressable>
-  );
-}
-
 // ═══════════════════════════════════════════════════════════════
 // El botón de pánico. Se DESLIZA y no se toca: un botón de emergencia que
 // se dispara con un roce es peor que no tenerlo — el celular va en un
@@ -3110,7 +3261,7 @@ function SosDeslizable({ onDisparar }) {
         {fase === 'enviando' ? 'ENVIANDO…'
           : fase === 'enviada' ? 'ALERTA ENVIADA'
           : fase === 'fallo' ? 'NO SALIÓ — REPETÍ'
-          : 'DESLIZA PARA SOS  →'}
+          : 'Desliza si hay emergencia'}
       </Text>
       <Animated.View {...pan.panHandlers}
         style={[s.sosBoton, { transform: [{ translateX: x }] },
@@ -3131,16 +3282,20 @@ function Barra({ pantalla, noLeidos, onIr }) {
   // `margenes.js` — un elemento que se toca necesita más aire que un texto.
   return (
     <View style={[s.barraAbajo, margenBarra(useSafeAreaInsets())]}>
-      {/* El tema se cambia desde acá y no desde la pantalla de la brecha:
-          esta barra está en las TRES, y si se hace de noche mientras el
-          chofer mira el mapa tiene que poder apagarlo sin volver. */}
-      <BotonTema />
-      {[['mapa', 'MAPA', 0], ['ruta', 'RUTA', 0], ['chat', 'CHAT', total]].map(([id, texto, badge]) => (
-        <Pressable key={id} onPress={() => onIr(id)} style={s.tab}>
-          <Text style={[s.tabTexto, pantalla === id && { color: C.brillante }]}>{texto}</Text>
-          {badge > 0 && <View style={s.badge}><Text style={s.badgeTexto}>{badge}</Text></View>}
-        </Pressable>
-      ))}
+      {[['mapa', 'Mapa', 0], ['ruta', 'Ruta', 0], ['chat', 'Chat', total]].map(([id, texto, badge]) => {
+        const puesta = pantalla === id;
+        return (
+          <Pressable key={id} onPress={() => onIr(id)} style={s.tab} accessibilityRole="tab" accessibilityState={{ selected: puesta }}
+            accessibilityLabel={badge > 0 ? `${texto}, ${badge} sin leer` : texto}>
+            <View>
+              <Icono nombre={id} color={puesta ? C.brillante : C.tenue} />
+              {badge > 0 && <View style={s.badge}><Text maxFontSizeMultiplier={1} style={s.badgeTexto}>{badge > 99 ? '99+' : badge}</Text></View>}
+            </View>
+            <Text maxFontSizeMultiplier={1.2} style={[s.tabTexto, puesta && { color: C.blanco }]}>{texto}</Text>
+            <View style={[s.tabRaya, puesta && { backgroundColor: C.brillante }]} />
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -3459,14 +3614,12 @@ function crearEstilos(C) { return StyleSheet.create({
   emergenciaSinSesion: { borderWidth: 2, borderColor: C.rojo, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 10, alignItems: 'center', marginTop: 22 },
   emergenciaSinSesionTexto: { color: C.rojoTexto, fontSize: 14, fontWeight: '900', letterSpacing: 0.5, textAlign: 'center' },
 
-  barra: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  chip: { fontFamily: 'monospace', fontSize: 12, letterSpacing: 1, fontWeight: '700' },
-  salir: { color: C.tenue, fontSize: 14, fontWeight: '700' },
-  botonCabecera: { paddingVertical: 8, paddingHorizontal: 6 },
-  avisoBarra: { color: C.ambarTexto, fontSize: 13, marginTop: 10 },
+  barra: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  chip: { fontSize: 14, fontWeight: '700' },
+  avisoBarra: { color: C.ambarTexto, fontSize: 15, lineHeight: 20, marginTop: 10 },
   // El vigía de la puerta: ámbar lleno con tinta de fondo, lo más fuerte
   // que hay sin ser el rojo de la emergencia
-  vigiaPuerta: { backgroundColor: C.llenoAmbar, borderRadius: 14, padding: 14, marginBottom: 12 },
+  vigiaPuerta: { backgroundColor: C.llenoAmbar, borderRadius: 18, padding: 14 },
   sosVisto: { backgroundColor: C.llenoVerde, borderRadius: 14, padding: 14, marginHorizontal: 16, marginBottom: 10 },
   // El SOS sin internet: fondo de la pantalla con el borde del SOS, y los
   // botones grandes en rojo (es la emergencia, el único uso del rojo)
@@ -3487,30 +3640,59 @@ function crearEstilos(C) { return StyleSheet.create({
     marginTop: 10, borderWidth: 2, borderColor: C.sobreLleno, borderRadius: 10,
     paddingVertical: 11, alignItems: 'center',
   },
-  vigiaBotonTexto: { color: C.sobreLleno, fontSize: 13, fontWeight: '900', letterSpacing: 1 },
+  vigiaBotonTexto: { color: C.sobreLleno, fontSize: 16, fontWeight: '700' },
   // ¿En qué combi sales?
-  combiRotulo: { color: C.cielo, fontSize: 13, fontWeight: '700', letterSpacing: 0.3, marginBottom: 8 },
+  combiRotulo: { color: C.blanco, fontSize: 15, fontWeight: '700', marginBottom: 8 },
   combiFila: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8,
-    backgroundColor: C.panel, borderWidth: 1, borderColor: C.borde, borderRadius: 12,
-    paddingHorizontal: 12, paddingVertical: 10,
+    flexGrow: 1, flexBasis: 146, flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: C.panel, borderWidth: 1, borderColor: C.borde, borderRadius: 16,
+    paddingHorizontal: 13, paddingVertical: 9,
   },
-  combiFilaElegida: { borderWidth: 2, borderColor: C.brillante, paddingHorizontal: 11, paddingVertical: 9 },
-  combiCodigo: { color: C.blanco, fontSize: 20, fontWeight: '900' },
+  combiFilaElegida: { borderWidth: 2, borderColor: C.brillante, paddingHorizontal: 12, paddingVertical: 8 },
+  combiCodigo: { color: C.blanco, fontSize: 18, fontWeight: '700' },
   combiPlaca: { color: C.cielo, fontSize: 12, letterSpacing: 0.5, fontFamily: 'monospace' },
-  combiEstado: { color: C.tenue, fontSize: 13, fontWeight: '700' },
+  combiEstado: { color: C.tenue, fontSize: 14 },
   combiQuien: { fontSize: 14, fontWeight: '900' },
-  combiElegida: { color: C.cielo, fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
   combiConfirmar: { backgroundColor: C.panel, borderWidth: 2, borderColor: C.ambar, borderRadius: 12, padding: 12 },
-  combiConfirmarTexto: { color: C.blanco, fontSize: 14, lineHeight: 19 },
+  combiConfirmarTexto: { color: C.blanco, fontSize: 16, lineHeight: 22 },
   combiRelevo: { flex: 1, backgroundColor: C.llenoAmbar, borderRadius: 10, paddingVertical: 11, alignItems: 'center' },
-  combiRelevoTexto: { color: C.sobreLleno, fontSize: 13, fontWeight: '900', letterSpacing: 0.5 },
+  combiRelevoTexto: { color: C.sobreLleno, fontSize: 16, fontWeight: '700' },
   combiCancelar: { flex: 1, borderWidth: 1, borderColor: C.borde, borderRadius: 10, paddingVertical: 11, alignItems: 'center' },
-  combiCancelarTexto: { color: C.cielo, fontSize: 13, fontWeight: '700' },
+  combiCancelarTexto: { color: C.cielo, fontSize: 16, fontWeight: '700' },
   diagnostico: { color: C.tenue, fontSize: 12, fontFamily: 'monospace', marginTop: 8 },
 
   centro: { flex: 1, justifyContent: 'center' },
-  sinSenalTitulo: { fontSize: 30, fontWeight: '900', letterSpacing: 1, color: C.ambarTexto },
+  rotulo: { color: C.blanco, fontSize: 18, fontWeight: '700' },
+  perfilNombre: { color: C.blanco, fontSize: 30, lineHeight: 36, fontWeight: '700' },
+  resumen: { backgroundColor: C.brillante, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 14 },
+  resumenTexto: { color: C.sobreBrillante, fontSize: 14, lineHeight: 19 },
+  resumenVentana: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 12 },
+  resumenGrande: { color: C.sobreBrillante, fontSize: 40, lineHeight: 46, fontWeight: '700' },
+  resumenNumero: { color: C.sobreBrillante, fontSize: 22, lineHeight: 28, fontWeight: '700' },
+  resumenMas: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginTop: 6 },
+  dia: { flexGrow: 1, minWidth: 44, alignItems: 'center', paddingVertical: 8, borderRadius: 14 },
+  diaTexto: { color: C.tenue, fontSize: 14 },
+  diaNumero: { color: C.blanco, fontSize: 17, fontWeight: '700' },
+  diaPunto: { width: 5, height: 5, borderRadius: 3, marginTop: 3 },
+  turno: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 66, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 10,
+    backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea,
+  },
+  turnoHoras: { color: C.blanco, fontSize: 20, fontWeight: '700' },
+  puertaCuerpo: { flexGrow: 1, gap: 10, paddingBottom: 2 },
+  rutaCuerpo: { flexGrow: 1, gap: 10 },
+  saludo: { color: C.tenue, fontSize: 22 },
+  tarjeta: { backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea, borderRadius: 22, padding: 18 },
+  brecha: {
+    flexGrow: 1, justifyContent: 'center', borderRadius: 22, paddingHorizontal: 12, paddingVertical: 10,
+    backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea,
+  },
+  insRuta: { fontSize: 20, fontWeight: '600', color: C.blanco, lineHeight: 26, marginTop: 4 },
+  otra: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 6, minHeight: 58,
+    backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea,
+  },
+  sinSenalTitulo: { fontSize: 26, fontWeight: '700', color: C.ambarTexto },
   sinSenalTexto: { fontSize: 17, color: C.blanco, marginTop: 10, lineHeight: 25 },
   filaRotulo: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   ladoEtiqueta: { fontSize: 19, fontWeight: '900', letterSpacing: 1 },
@@ -3519,20 +3701,19 @@ function crearEstilos(C) { return StyleSheet.create({
   digitos: { fontSize: 108, fontWeight: '900', letterSpacing: -5, lineHeight: 118 },
   digitosSec: { fontSize: 58, fontWeight: '900', letterSpacing: -2 },
   instruccion: { fontSize: 16, color: C.ins, marginTop: 10, lineHeight: 24 },
-  divisor: { height: 1, backgroundColor: C.linea, marginVertical: 24 },
 
   // ── SOS ──────────────────────────────────────────────────────
   sosPista: {
-    height: 62, borderRadius: 16, backgroundColor: C.panel,
+    height: 62, borderRadius: 20, backgroundColor: C.panel,
     borderWidth: 1, borderColor: C.borde,
     justifyContent: 'center', marginTop: 10, overflow: 'hidden',
   },
   sosTexto: {
-    position: 'absolute', alignSelf: 'center',
-    color: C.tenue, fontSize: 15, fontWeight: '700', letterSpacing: 1,
+    position: 'absolute', left: 90, right: 12,
+    color: C.tenue, fontSize: 15, fontWeight: '600',
   },
   sosBoton: {
-    width: 70, height: 54, margin: 4, borderRadius: 12,
+    width: 70, height: 54, margin: 3, borderRadius: 15,
     backgroundColor: C.llenoRojo, alignItems: 'center', justifyContent: 'center',
   },
   sosBotonTexto: { color: C.sobreRojo, fontSize: 18, fontWeight: '900', letterSpacing: 1 },
@@ -3560,60 +3741,37 @@ function crearEstilos(C) { return StyleSheet.create({
   tipoSosCerrarTexto: { color: C.tenue, fontSize: 12 },
 
   // ── Perfil ───────────────────────────────────────────────────
-  perfilGrilla: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 18 },
-  perfilTarjeta: {
-    flexBasis: '30%', flexGrow: 1, borderRadius: 12, padding: 12,
-    backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea,
-  },
-  perfilEtiqueta: { color: C.tenue, fontSize: 12, fontWeight: '800', letterSpacing: 0.3 },
-  perfilValor: { color: C.brillante, fontSize: 22, fontWeight: '900', marginTop: 4 },
-  perfilSeccion: { color: C.tenue, fontSize: 12, fontWeight: '900', letterSpacing: 1.5 },
   // Un cobrador de la combi: quién es arriba, sus horas y sus botones abajo
   cobradorFila: {
     borderRadius: 12, padding: 12, marginTop: 10,
     backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea,
   },
-  cobradorNombre: { color: C.brillante, fontSize: 15, fontWeight: '900' },
-  cobradorDato: { color: C.tenue, fontSize: 12, marginTop: 3 },
+  cobradorNombre: { color: C.blanco, fontSize: 17, fontWeight: '700' },
+  cobradorDato: { color: C.tenue, fontSize: 14, marginTop: 2 },
   cobradorBotones: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  cobradorBoton: {
-    flex: 1, height: 40, borderRadius: 10, borderWidth: 1, borderColor: C.borde,
-    backgroundColor: C.fondo, alignItems: 'center', justifyContent: 'center',
-  },
   // Los tres modos de aviso, en una fila. `minHeight` y no `height`: con la
   // letra del teléfono en grande el botón crece en vez de cortar el texto
-  modoAviso: {
-    flex: 1, minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: C.borde,
-    backgroundColor: C.fondo, alignItems: 'center', justifyContent: 'center',
-    paddingVertical: 8, paddingHorizontal: 4,
-  },
-  cobradorBotonTexto: { fontSize: 12, fontWeight: '900', letterSpacing: 0.8, textAlign: 'center' },
   // Mi semana / mis turnos: una fila por dato, el número a la derecha
-  semanaFila: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8,
-    borderBottomWidth: 1, borderBottomColor: C.linea,
-  },
-  semanaValor: { color: C.brillante, fontSize: 14, fontWeight: '900', fontFamily: 'monospace', textAlign: 'right' },
 
   // ── Presencia ────────────────────────────────────────────────
-  filaPresencia: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  filaPresencia: { flexDirection: 'row', gap: 10, marginTop: 10 },
   deshacerAusente: {
-    height: 46, borderRadius: 12, borderWidth: 2, borderColor: C.ambar, backgroundColor: C.panel,
+    height: 50, borderRadius: 16, borderWidth: 2, borderColor: C.ambar, backgroundColor: C.panel,
     alignItems: 'center', paddingLeft: 14, paddingRight: 4,
   },
   deshacerAusenteTexto: { flex: 1, color: C.ambarTexto, fontSize: 15, fontWeight: '700' },
   deshacerAusenteBoton: { height: 36, borderRadius: 10, backgroundColor: C.llenoAmbar, paddingHorizontal: 16, justifyContent: 'center' },
-  deshacerAusenteBotonTexto: { color: C.sobreLleno, fontSize: 15, fontWeight: '800', letterSpacing: 0.5 },
+  deshacerAusenteBotonTexto: { color: C.sobreLleno, fontSize: 16, fontWeight: '700' },
   botonTrafico: {
-    height: 46, borderRadius: 12, borderWidth: 1, borderColor: C.borde,
+    minHeight: 50, borderRadius: 16, borderWidth: 1, borderColor: C.borde,
     backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center',
-    marginTop: 12, paddingHorizontal: 12,
+    marginTop: 10, paddingHorizontal: 12, paddingVertical: 6,
   },
   botonPresencia: {
-    flex: 1, height: 46, borderRadius: 12, borderWidth: 1, borderColor: C.borde,
+    flex: 1, minHeight: 50, borderRadius: 16, borderWidth: 1, borderColor: C.borde, paddingHorizontal: 6,
     backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center',
   },
-  botonPresenciaTexto: { color: C.tenue, fontSize: 13, fontWeight: '900', letterSpacing: 1 },
+  botonPresenciaTexto: { color: C.blanco, fontSize: 16, fontWeight: '700', textAlign: 'center' },
   botonAncho: {
     height: 58, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
     marginTop: 26,
@@ -3661,11 +3819,6 @@ function crearEstilos(C) { return StyleSheet.create({
   ojoTexto: { color: C.cielo, fontSize: 12, fontWeight: '900', letterSpacing: 0.5 },
   // La clave a la vista, debajo del campo: en mono, para distinguir 0 de O
   claveVista: { color: C.blanco, fontSize: 18, fontFamily: 'monospace', marginTop: -6, marginBottom: 10, letterSpacing: 1 },
-  chipTema: {
-    fontFamily: 'monospace', fontSize: 12, letterSpacing: 1, color: C.tenue,
-    borderWidth: 1, borderColor: C.borde, borderRadius: 6,
-    paddingHorizontal: 7, paddingVertical: 3,
-  },
 
   // ── Foto ─────────────────────────────────────────────────────
   camara: {
@@ -3693,13 +3846,13 @@ function crearEstilos(C) { return StyleSheet.create({
 
   // ── Navegación ───────────────────────────────────────────────
   barraAbajo: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    borderTopWidth: 1, borderTopColor: C.linea,
-    marginTop: 12, paddingTop: 10,
+    flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.linea, marginTop: 10, paddingTop: 4,
   },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 8, flexDirection: 'row', justifyContent: 'center', gap: 8 },
-  tabTexto: { color: C.tenue, fontSize: 15, fontWeight: '900', letterSpacing: 2 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 4, gap: 2 },
+  tabTexto: { color: C.tenue, fontSize: 14, fontWeight: '600' },
+  tabRaya: { width: 34, height: 3, borderRadius: 3 },
   badge: {
+    position: 'absolute', left: 14, top: -4,
     minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5,
     backgroundColor: C.brillante, alignItems: 'center', justifyContent: 'center',
   },

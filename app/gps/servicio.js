@@ -934,6 +934,13 @@ export function pedirPermisos() {
   if (!pidiendoPermisos) pidiendoPermisos = pedirPermisosAhora().finally(() => { pidiendoPermisos = null; });
   return pidiendoPermisos;
 }
+// Lo que hay que mostrar ANTES de que Android pregunte: la divulgación que
+// exige Google Play (qué se usa, cuándo y para qué). Va acá y no en cada
+// pantalla porque la ubicación se pide desde varios lados (al entrar, al
+// salir a ruta, al retomar un turno) y ninguno se puede saltear el aviso.
+// Devuelve una promesa: true si la persona dijo «Continuar».
+let divulgar = null;
+export function divulgarAntesDePedir(fn) { divulgar = fn; }
 async function pedirPermisosAhora() {
   // Si ya están los dos, no se le pregunta nada a Android. Pedirlos igual
   // pasaba por la pantalla de la app, y con otro diálogo abierto (el de las
@@ -944,6 +951,7 @@ async function pedirPermisosAhora() {
     const [f, b] = await Promise.all([Location.getForegroundPermissionsAsync(), Location.getBackgroundPermissionsAsync()]);
     if (f.status === 'granted' && b.status === 'granted') return { ok: true };
   } catch {}
+  if (divulgar && !(await divulgar())) return { ok: false, cual: 'este teléfono', dijoQueNo: true };
   const frente = await Location.requestForegroundPermissionsAsync();
   if (frente.status !== 'granted') return { ok: false, cual: 'primer plano' };
   const fondo = await Location.requestBackgroundPermissionsAsync();
