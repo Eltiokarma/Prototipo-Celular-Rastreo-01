@@ -73,6 +73,15 @@ const DIA = {
   sobreLleno: '#FFFFFF', sobreRojo: '#FFFFFF', sobreBrillante: '#FFFFFF',
   burbujaPropia: '#DCEBFB', burbujaSos: '#FFE1E7',
   borde: '#5A7591',
+  // El reloj marcador de la puerta (reloj.js, 22/12): caja y techo de más
+  // claro a más oscuro, pantalla, tecla con su canto, y la tarjeta de papel
+  relojLuz: '#4A9BEE', relojCaja: '#1668C4', relojSombra: '#0D438A', relojFondo: '#08306A',
+  relojTecho: '#7DBBF7', relojTecho2: '#3E8FE3', relojLcd: '#0A1A2E', relojLcd2: '#16304A',
+  relojNum: '#F5F9FF', relojLcdTexto: '#A9C6E0', relojTecla: '#FFFFFF', relojTecla2: '#D7E6F5',
+  relojCanto: '#8FB0D0', relojLetra: '#0F56A8', relojAvance: '#A9D2FB',
+  relojPapel: '#FFFFFF', relojPapelTexto: '#0B2239', relojSello: '#C2001D',
+  // Lo que falta prender (GPS, permiso, batería), y el fondo de un ícono
+  faltaRojo: '#FFE1E7', faltaAmbar: '#FFF1CF', suave: '#DCEBFB',
 };
 
 // El MAPA sigue oscuro de día (ver app/mapa.js: con un mapa claro de calles
@@ -97,6 +106,12 @@ const NOCHE = {
   sobreLleno: '#05080C', sobreRojo: '#FFFFFF', sobreBrillante: '#05080C',
   burbujaPropia: '#2A2418', burbujaSos: '#3A1418',
   borde: '#6E6152',
+  relojLuz: '#27405A', relojCaja: '#182B40', relojSombra: '#0F1D2D', relojFondo: '#08111B',
+  relojTecho: '#35506C', relojTecho2: '#22384F', relojLcd: '#03060A', relojLcd2: '#0E141B',
+  relojNum: '#D89B3C', relojLcdTexto: '#A39483', relojTecla: '#D8CFC2', relojTecla2: '#B5AA9A',
+  relojCanto: '#6E6152', relojLetra: '#182B40', relojAvance: '#D89B3C',
+  relojPapel: '#B9AF9F', relojPapelTexto: '#05080C', relojSello: '#7E0B1D',
+  faltaRojo: '#2C1216', faltaAmbar: '#241C0C', suave: '#1C2731',
 };
 
 const PALETAS = { dia: DIA, noche: NOCHE };

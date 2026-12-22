@@ -192,6 +192,16 @@ const PARES_APK = [
   ['brecha vieja (tenue) / fondo',  t => t.tenue,      t => t.fondo, GRANDE],
   ['borde de control / fondo',      t => t.borde,      t => t.fondo, BORDE],
   ['borde de control / panel',      t => t.borde,      t => t.panel, BORDE],
+  // El reloj marcador (22/12): contra el extremo PEOR de cada degradado
+  ['reloj: la hora / pantalla',     t => t.relojNum,       t => t.relojLcd2, AA],
+  ['reloj: rótulos / pantalla',     t => t.relojLcdTexto,  t => t.relojLcd2, AA],
+  ['reloj: SALIR A RUTA / tecla',   t => t.relojLetra,     t => t.relojTecla2, AA],
+  ['reloj: SALIR A RUTA / avance',  t => t.relojLetra,     t => t.relojAvance, AA],
+  ['reloj: combi / tarjeta',        t => t.relojPapelTexto, t => t.relojPapel, AA],
+  ['reloj: sello / tarjeta',        t => t.relojSello,     t => t.relojPapel, AA],
+  ['falta algo (rojo)',             t => t.rojoTexto,      t => t.faltaRojo, AA],
+  ['falta algo (ámbar)',            t => t.ambarTexto,     t => t.faltaAmbar, AA],
+  ['texto / suave',                 t => t.blanco,         t => t.suave, AA],
 ];
 
 const bajoAA = [];   // lo que pasó su piso pero no llega a AA: se informa
