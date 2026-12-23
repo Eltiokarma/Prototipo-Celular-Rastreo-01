@@ -49,8 +49,9 @@ const FUENTES = {
 };
 export const SONIDOS = Object.keys(FUENTES);
 
-// El reloj marcador (23/12): lo que se oye al picar. No son avisos; son el
-// ruido de la máquina, así que no bajan la radio.
+// El reloj marcador (23/12): lo que se oye al picar. Se toca igual que los
+// avisos, que ya se oyeron en los dos teléfonos de prueba. La primera versión
+// iba sin pedirle a Android el foco del audio (`mixWithOthers`), y no se oyó.
 //   tecla  el clic al apoyar el dedo, y la cuerda que se va cargando los 0,7 s
 //          que hay que mantenerlo. Si se suelta antes, se corta ahí
 //   baja   el golpe, cuando la tarjeta entra
@@ -136,17 +137,19 @@ export async function vibrarSiSePuede(patron) {
 const reproductores = {};
 const reproductor = (cual) => reproductores[cual] ||
   (reproductores[cual] = createAudioPlayer(FUENTES[cual] || DEL_RELOJ[cual]));
-async function tocar(cual, interruptionMode = 'duckOthers', sigue = () => true) {
+// Devuelve el error, si hubo: el GPS lo ignora, y la prueba de Perfil lo dice
+async function tocar(cual, sigue = () => true) {
   try {
     // En cada sonido y no una vez: la nota de voz cambia el modo al grabar
     await setAudioModeAsync({
       playsInSilentMode: true, allowsRecording: true,
-      shouldPlayInBackground: true, interruptionMode,
+      shouldPlayInBackground: true, interruptionMode: 'duckOthers',
     });
     const r = reproductor(cual);
     await r.seekTo(0);
     if (sigue()) r.play();
-  } catch {}
+    return null;
+  } catch (e) { return e; }
 }
 
 // Al mostrarse la puerta: con los tres ya cargados, el clic sale con el dedo
@@ -162,12 +165,24 @@ export async function sonarReloj(cual) {
   const vez = cual === 'tecla' ? ++vezTecla : null;
   if (await modoAvisos() !== 'sonido') return;
   // Un toque muy corto puede soltarse antes de que llegue a sonar
-  await tocar(cual, 'mixWithOthers', () => vez === null || vez === vezTecla);
+  await tocar(cual, () => vez === null || vez === vezTecla);
 }
 // Se soltó la tecla, o ya picó: la cuerda deja de sonar
 export function callarTecla() {
   vezTecla++;
   try { reproductores.tecla?.pause(); } catch {}
+}
+
+// El botón de Perfil: la secuencia entera, con sus tiempos. Devuelve '' si el
+// teléfono la tocó, o por qué no: así se sabe si es el volumen u otra cosa.
+export async function probarReloj(esperar = (ms) => new Promise(r => setTimeout(r, ms))) {
+  for (const [cual, dura] of [['tecla', 700], ['baja', 350], ['sella', 150]]) {
+    const error = await tocar(cual);
+    if (error) return String(error.message || error);
+    await esperar(dura);
+  }
+  const { playing, isLoaded } = reproductor('sella');
+  return playing ? '' : isLoaded ? 'el teléfono no lo dejó empezar' : 'el archivo no cargó';
 }
 
 // Un aviso, como lo eligió el chofer. `probar`: los botones de Perfil, donde
