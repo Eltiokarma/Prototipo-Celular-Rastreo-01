@@ -20,7 +20,7 @@ import {
   View, Text, TextInput, Pressable, ActivityIndicator, AppState, StyleSheet,
   FlatList, PanResponder, Animated, Vibration,
   Image, Modal, Dimensions, Keyboard, BackHandler, ScrollView, Linking,
-  AccessibilityInfo,
+  AccessibilityInfo, Platform,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,7 +46,9 @@ import { useAudioRecorder, useAudioPlayer, RecordingPresets,
 import { tomarFoto, elegirFoto, comoTexto } from './foto';
 import { WebView } from 'react-native-webview';
 import * as gps from './gps/servicio';
-import { modoAvisos, fijarModoAvisos, avisar, vibrarSiSePuede } from './sonidos';
+import { modoAvisos, fijarModoAvisos, avisar, vibrarSiSePuede, probarReloj } from './sonidos';
+import * as IntentLauncher from 'expo-intent-launcher';
+import { abrirBateria } from './bateria';
 import * as Location from 'expo-location';
 import { crearVigiaPuerta, CALLADO_MS, relevoPorConfirmar } from './puerta';
 import { servicioMudo } from './vigilante';
@@ -1682,16 +1684,19 @@ function HojasDelTelefono({ cual, onCerrar, onSi, onPrender, onIr, onLista, yaFu
   return <HojaUbicacion {...comun} pedir={cual === 'pedir'} onSi={onSi} onNo={onCerrar} />;
 }
 
-// La batería se arregla en la ficha de ESTA app (Información de la app ▸
-// Batería ▸ Sin restricciones). Antes iba a la lista de todas las apps y había
-// que buscarla. No se pide REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, que sería un
-// solo toque: Google Play lo restringe.
+// La batería de ESTA app, directo (bateria.js)
 function abrirBateriaDeLaApp() {
-  Linking.openSettings().catch(abrirListaDeBateria);
+  const { Manufacturer, Brand } = Platform.constants || {};
+  abrirBateria({
+    marca: `${Manufacturer || ''} ${Brand || ''}`,
+    paquete: Application.applicationId, nombre: Application.applicationName,
+    lanzar: IntentLauncher.startActivityAsync,
+    abrirFicha: () => Linking.openSettings(), abrirLista: abrirListaDeBateria,
+  });
 }
 // El otro camino, por si en ese teléfono la ficha no alcanza: la lista
 function abrirListaDeBateria() {
-  Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS').catch(() => {});
+  return Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS').catch(() => {});
 }
 
 // La sesión que dejó de valer: la cerraron desde otro teléfono, cambió la
@@ -2466,6 +2471,9 @@ function Perfil({ sesion, diag, telefono, falta, onArreglar, onVerUbicacion, enc
   // Cómo avisa el teléfono: con sonido, sólo vibrando o nada (sonidos.js)
   const [modoAviso, setModoAviso] = React.useState('sonido');
   React.useEffect(() => { modoAvisos().then(setModoAviso).catch(() => {}); }, []);
+  // Lo que contestó el teléfono al probar el reloj: null, 'probando', ''
+  // (sonó) o el error
+  const [pruebaReloj, setPruebaReloj] = React.useState(null);
   // Los días de la ventana, del más viejo a hoy. Un turno que empezó antes
   // (y terminó adentro) suma su día: sin él, la lista no daría las horas.
   const claveDia = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -2518,6 +2526,18 @@ function Perfil({ sesion, diag, telefono, falta, onArreglar, onVerUbicacion, enc
             <Boton key={id} C={C} texto={texto} style={{ flexGrow: 1, flexBasis: '45%' }} onPress={() => avisar(id, { probar: true })} />
           ))}
         </View>
+        {modoAviso === 'sonido' && (
+          <Boton C={C} texto="Reloj marcador" onPress={() => {
+            if (pruebaReloj === 'probando') return;
+            setPruebaReloj('probando');
+            probarReloj().then(setPruebaReloj).catch(e => setPruebaReloj(String((e && e.message) || e)));
+          }} />
+        )}
+        {modoAviso === 'sonido' && pruebaReloj !== null && pruebaReloj !== 'probando' && (
+          <Parrafo C={C}>
+            {pruebaReloj === '' ? 'El teléfono lo tocó. Si no lo oíste, sube el volumen de la música.' : `No sonó: ${pruebaReloj}`}
+          </Parrafo>
+        )}
       </>)}
     </>],
     telefono: () => ['GPS y batería', <>

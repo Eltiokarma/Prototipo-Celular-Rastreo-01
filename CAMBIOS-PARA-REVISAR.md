@@ -3040,7 +3040,7 @@ pantalla), `sos-sin-red`, `sintaxis` y la regresión completa.
 **Qué.** Clic al apoyar el dedo y una cuerda que se carga mientras se mantiene
 (0,7 s; si se suelta, se corta), golpe cuando la tarjeta entra y crac al
 sellar. El crac sale sólo con la salida declarada: si algo la impide, no se
-oye. Suenan en modo «Sonido»; en «Zumbido» y «Apagado», no. No bajan la radio.
+oye. Suenan en modo «Sonido»; en «Zumbido» y «Apagado», no.
 
 **Archivos.** `app/sonidos.js`, `app/reloj.js`, `herramientas/sonidos.js`,
 `app/assets/sonidos/reloj-*.wav`.
@@ -3049,6 +3049,32 @@ oye. Suenan en modo «Sonido»; en «Zumbido» y «Apagado», no. No bajan la ra
 con el motor prendido. Va por el volumen multimedia.
 
 **Pruebas.** `sonidos` ampliada. **Manual:** no.
+
+## 60. El reloj que no se oía, y la batería directo (23/12). APK 0.3.7
+
+**Qué.**
+- **El reloj no sonó en el teléfono.** Los tres archivos sí van en la APK
+  (comprobado con `expo export:embed`). Se encontraron dos diferencias con los
+  avisos, que sí se oyeron, y se arreglaron las dos: tenía entre 10 y 16 dB
+  menos de energía (una punta corta y casi nada detrás), e iba con otro modo de
+  audio (`mixWithOthers`). **La causa no está confirmada en un teléfono**:
+  también daría eso el volumen de la música en cero o el modo Zumbido.
+- **Perfil → Avisos en ruta → «Reloj marcador»** toca la secuencia y dice si el
+  teléfono la tocó o qué falló. Antes el error se callaba.
+- **«Ir a ajustes» de la batería abre la pantalla de batería de la app**, no
+  la ficha: la de Xiaomi en Xiaomi, Redmi y Poco; la de Android en los demás; y
+  si ninguna existe, la ficha y la lista, como antes.
+
+**Pide APK nueva (0.3.7)**: abrir esas pantallas usa `expo-intent-launcher`,
+que es nativo.
+
+**Archivos.** `app/bateria.js` (nuevo), `app/App.js`, `app/hojas.js`,
+`app/sonidos.js`, `herramientas/sonidos.js`, `app/package.json`, `app/app.json`, `app/nativo.json`.
+
+**Mirar.** Las dos pantallas de batería no son direcciones públicas de Android:
+cada marca puede cambiarlas. Hay que verlo en el Poco y en el Redmi.
+
+**Pruebas.** `sonidos` y `nativas` ampliadas. **Manual:** no.
 
 ## Para el manual
 

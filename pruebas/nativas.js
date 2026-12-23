@@ -47,6 +47,8 @@ const ESPERADO = {
   'expo-file-system':  '~19.0.23',
   'expo-image-manipulator': '~14.0.8',
   'expo-image-picker': '~17.0.11',
+  // La pantalla de batería de la app (23/12): del bundledNativeModules.json de expo@54.0.36
+  'expo-intent-launcher': '~13.0.8',
   'expo-location':     '~19.0.8',
   'expo-secure-store': '~15.0.8',
   'expo-splash-screen': '~31.0.13',
@@ -247,7 +249,28 @@ console.log('\nLOS PERMISOS, AL ENTRAR (pruebas en teléfono, 27/11)');
   ok('con la batería optimizada, un aviso que lleva al ajuste',
      /Battery\.isBatteryOptimizationEnabledAsync\(\)/.test(efecto) && /setHojaTelefono\('bateria'\)/.test(efecto)
      && /onIr=\{\(\) => \{ setHojaTelefono\(null\); setBateriaIntentada\(true\); abrirBateriaDeLaApp\(\); \}\}/.test(app)
-     && /function abrirBateriaDeLaApp\(\) \{\s*Linking\.openSettings\(\)/.test(app));
+     && /function abrirBateriaDeLaApp\(\) \{[\s\S]{0,120}Platform\.constants[\s\S]{0,200}abrirBateria\(\{/.test(app)
+     && /AccessibilityInfo, Platform,\n\} from 'react-native'/.test(app.replace(/\r/g, '')));
+  var pruebaBateria = (async () => {
+    const { abrirBateria } = new Function(fs.readFileSync(RAIZ + '/app/bateria.js', 'utf8').replace(/^export /gm, '') + '\nreturn { abrirBateria };')();
+    // `tiene`: qué pantallas existen en ese teléfono
+    const abrir = async (marca, tiene) => {
+      const pedidas = [];
+      const probar = (q) => async (accion, op) => {
+        const cual = q || (op.packageName ? 'xiaomi' : 'android');
+        pedidas.push([cual, op]);
+        if (!tiene.includes(cual)) throw new Error('no existe');
+      };
+      const abrio = await abrirBateria({ marca, paquete: 'pe.x', nombre: 'Micros Tempo', lanzar: probar(), abrirFicha: probar('ficha'), abrirLista: probar('lista') });
+      return { abrio, orden: pedidas.map(p => p[0]).join(' '), pedidas };
+    };
+    const poco = await abrir('Xiaomi POCO', ['xiaomi', 'android', 'ficha']);
+    ok('en Xiaomi, Redmi y Poco abre su pantalla de batería, con esta app puesta', poco.orden === 'xiaomi' && poco.pedidas[0][1].extra.package_name === 'pe.x', poco);
+    const otro = await abrir('samsung samsung', ['android', 'ficha']);
+    ok('en los demás, la de Android, con esta app puesta', otro.orden === 'android' && otro.pedidas[0][1].data === 'package:pe.x', otro);
+    ok('si no existe ninguna, la ficha de la app como antes', (await abrir('Redmi', ['ficha', 'lista'])).orden === 'xiaomi android ficha');
+    ok('y si ni la ficha, la lista', (await abrir('motorola', ['lista'])).abrio === 'lista');
+  })();
   // Google Play: qué se usa, cuándo y para qué, ANTES de que Android pregunte
   ok('la divulgación va antes de pedir la ubicación, y decir que no corta el pedido',
      /if \(divulgar && !\(await divulgar\(\)\)\) return \{ ok: false[^\n]*\n  const frente = await Location\.requestForegroundPermissionsAsync/.test(servicio)
@@ -1085,7 +1108,7 @@ const pruebaTarea = (async () => {
     ok('falla vieja: ni «sin red» en el diagnóstico ni «SIN SEÑAL» en la bandeja de B', r.sinSenal === 0 && diagnostico.ultimoError === null, { s: r.sinSenal, e: diagnostico.ultimoError }); }
 })();
 
-Promise.all([pruebaPermisos.catch(e => { ok('la prueba de los permisos corrió', false, e.stack); }), pruebaNotif.catch(e => { ok('la prueba de notificaciones corrió', false, e.stack); }), pruebaPresencia.catch(e => { ok('la prueba de presencia corrió', false, e.stack); }), pruebaFilaGps.catch(e => { ok('la prueba de la fila del GPS corrió', false, e.stack); }), pruebaVigia.catch(e => { ok('la prueba del vigía corrió', false, e.stack); }), pruebaBrecha.catch(e => { ok('la prueba de la brecha corrió', false, e.stack); }), pruebaCliente.catch(e => { ok('la prueba del cliente corrió', false, e.stack); }), pruebaTarea.catch(e => { ok('la prueba de la tarea corrió', false, e.stack); })]).then(() => {
+Promise.all([pruebaBateria.catch(e => { ok('la prueba de la batería corrió', false, e.stack); }), pruebaPermisos.catch(e => { ok('la prueba de los permisos corrió', false, e.stack); }), pruebaNotif.catch(e => { ok('la prueba de notificaciones corrió', false, e.stack); }), pruebaPresencia.catch(e => { ok('la prueba de presencia corrió', false, e.stack); }), pruebaFilaGps.catch(e => { ok('la prueba de la fila del GPS corrió', false, e.stack); }), pruebaVigia.catch(e => { ok('la prueba del vigía corrió', false, e.stack); }), pruebaBrecha.catch(e => { ok('la prueba de la brecha corrió', false, e.stack); }), pruebaCliente.catch(e => { ok('la prueba del cliente corrió', false, e.stack); }), pruebaTarea.catch(e => { ok('la prueba de la tarea corrió', false, e.stack); })]).then(() => {
   console.log(fallas === 0 ? '\nTODO EN ORDEN' : `\n${fallas} FALLAS`);
   process.exit(fallas ? 1 : 0);
 });
