@@ -60,7 +60,7 @@ ok('el generador está en el repositorio', fs.existsSync(RAIZ + '/herramientas/s
 console.log('\nEL MÓDULO');
 const son = fs.readFileSync(RAIZ + '/app/sonidos.js', 'utf8');
 ok('se tocan con la app atrás', /shouldPlayInBackground: true/.test(son));
-ok('y bajan la radio un momento en vez de cortarla', /interruptionMode: 'duckOthers'/.test(son));
+ok('y bajan la radio un momento en vez de cortarla', /interruptionMode = 'duckOthers'/.test(son));
 ok('con expo-audio, que ya está en la APK (no hay que compilar)', /from 'expo-audio'/.test(son) &&
   /"expo-audio"/.test(fs.readFileSync(RAIZ + '/app/package.json', 'utf8')));
 ok('los cuatro, con su archivo', ['apura', 'afloja', 'despacho', 'sinsenal']
@@ -110,21 +110,21 @@ console.log('\nLAS OTRAS VIBRACIONES DE LA APP');
 // sonidos.js de verdad, con el teléfono simulado: qué suena y qué vibra
 const sinImports = (t) => t.replace(/^import .*$/gm, '').replace(/^export (async function|function|const|let)/gm, '$1');
 function telefono(disco = {}, { lento = false } = {}) {
-  const r = { disco: { ...disco }, tonos: [], zumbidos: [], ahora: 1_000_000, soltar: [] };
+  const r = { disco: { ...disco }, tonos: [], cortes: [], cargados: [], zumbidos: [], ahora: 1_000_000, soltar: [] };
   const env = {
     Vibration: { vibrate: (p) => r.zumbidos.push(p) },
-    createAudioPlayer: (f) => ({ seekTo: async () => {}, play: () => r.tonos.push(f) }),
-    setAudioModeAsync: async () => {},
+    createAudioPlayer: (f) => (r.cargados.push(f), { seekTo: async () => {}, play: () => r.tonos.push(f), pause: () => r.cortes.push(f) }),
+    setAudioModeAsync: async (m) => { r.radio = m.interruptionMode; },
     SecureStore: {
       getItemAsync: (k) => (lento ? new Promise(res => r.soltar.push(() => res(r.disco[k] ?? null)))
         : Promise.resolve(r.disco[k] ?? null)),
       setItemAsync: async (k, v) => { r.disco[k] = v; },
     },
-    require: (f) => f.replace(/^.*\/(\w+)\.wav$/, '$1'),
+    require: (f) => f.replace(/^.*\/([\w-]+)\.wav$/, '$1'),
     Date: class extends Date { static now() { return r.ahora; } },
   };
   const m = new Function(...Object.keys(env), sinImports(son) +
-    '\nreturn { modoAvisos, fijarModoAvisos, avisar, vibrarSiSePuede, restoDelZumbido, ZUMBIDOS, SONIDOS, modoGuardado };')(...Object.values(env));
+    '\nreturn { callarTecla, prepararReloj, sonarReloj, modoAvisos, fijarModoAvisos, avisar, vibrarSiSePuede, restoDelZumbido, ZUMBIDOS, SONIDOS, modoGuardado };')(...Object.values(env));
   return { ...m, r };
 }
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -148,6 +148,38 @@ const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   { const t = telefono({ avisos_modo: 'zumbido' });
     await t.vibrarSiSePuede(200); await t.fijarModoAvisos('sonido'); await t.vibrarSiSePuede(120);
     ok('las otras vibraciones siguen en sonido y en zumbido', igual(t.r.zumbidos, [200, 120]), t.r.zumbidos); }
+
+  console.log('\nEL RELOJ MARCADOR');
+  { const t = telefono();
+    await t.prepararReloj();
+    ok('al mostrarse la puerta se cargan los tres, sin sonar', igual(t.r.cargados, ['reloj-tecla', 'reloj-baja', 'reloj-sella']) && t.r.tonos.length === 0, t.r.cargados);
+    for (const s of ['tecla', 'baja', 'sella']) await t.sonarReloj(s);
+    ok('suenan clic, golpe y sello, sin cargarlos de nuevo', igual(t.r.tonos, ['reloj-tecla', 'reloj-baja', 'reloj-sella']) && t.r.cargados.length === 3, t.r.tonos);
+    ok('no bajan la radio, y un aviso después sí', t.r.radio === 'mixWithOthers' && (await t.avisar('apura'), t.r.radio === 'duckOthers'), t.r.radio);
+    for (const modo of ['zumbido', 'apagado']) {
+      const c = telefono({ avisos_modo: modo });
+      await c.prepararReloj(); await c.sonarReloj('sella');
+      ok(`en ${modo} el reloj no suena`, c.r.tonos.length === 0 && c.r.cargados.length === 0);
+    }
+    const reloj = fs.readFileSync(RAIZ + '/app/reloj.js', 'utf8');
+    ok('el crac va con el sello, que es la salida ya declarada', /setSello\(hhmm\(new Date\(\)\)\);\s*sonarReloj\('sella'\)/.test(reloj) && reloj.split("sonarReloj('sella')").length === 2);
+    for (const n of ['tecla', 'baja', 'sella']) {
+      const b = fs.readFileSync(DIR + `reloj-${n}.wav`), seg = b.readUInt32LE(40) / b.readUInt32LE(28);
+      let alto = 0, donde = 0;
+      for (let i = 44; i < b.length; i += 2) if (Math.abs(b.readInt16LE(i)) > alto) { alto = Math.abs(b.readInt16LE(i)); donde = (i - 44) / 2 / b.readUInt32LE(24); }
+      if (n === 'tecla') {
+        const mantener = Number(/const MANTENER_MS = (\d+)/.exec(reloj)[1]) / 1000;
+        const parte = (a, z) => { let m = 0; for (let t = Math.round(a * 22050); t < z * 22050; t++) m = Math.max(m, Math.abs(b.readInt16LE(44 + t * 2))); return m; };
+        ok('reloj-tecla: suena todo lo que se mantiene apretado', seg >= mantener && seg < mantener + 0.1 && [0, 1, 2, 3, 4, 5, 6].every(k => parte(k / 10, k / 10 + 0.1) > 3000), [seg, mantener]);
+        ok('y va subiendo', parte(0.55, 0.7) > 1.3 * parte(0.1, 0.25));
+      } else ok(`reloj-${n}: corto, y el golpe está al principio`, seg < 0.4 && donde < 0.06 && alto > 15000, [seg, donde, alto]);
+    }
+    { const s = telefono(); await s.prepararReloj();
+      const apretar = s.sonarReloj('tecla'); s.callarTecla(); await apretar;
+      ok('un toque que se suelta enseguida no deja la cuerda sonando', s.r.tonos.length === 0, s.r.tonos);
+      await s.sonarReloj('tecla'); s.callarTecla();
+      ok('y si ya sonaba, se corta', igual(s.r.tonos, ['reloj-tecla']) && s.r.cortes.at(-1) === 'reloj-tecla', s.r); }
+    ok('se corta al soltar, al picar y al irse de la pantalla', reloj.split('callarTecla()').length === 4); }
 
   console.log('\nLOS ZUMBIDOS SE DISTINGUEN SIN MIRAR');
   { const { ZUMBIDOS } = telefono();

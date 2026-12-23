@@ -3035,6 +3035,21 @@ pantalla), `sos-sin-red`, `sintaxis` y la regresión completa.
 
 **Pruebas.** `ritmo` y `caja` (nuevas); `sos-sin-red` ampliada. **Manual:** no.
 
+## 59. El reloj marcador suena (23/12)
+
+**Qué.** Clic al apoyar el dedo y una cuerda que se carga mientras se mantiene
+(0,7 s; si se suelta, se corta), golpe cuando la tarjeta entra y crac al
+sellar. El crac sale sólo con la salida declarada: si algo la impide, no se
+oye. Suenan en modo «Sonido»; en «Zumbido» y «Apagado», no. No bajan la radio.
+
+**Archivos.** `app/sonidos.js`, `app/reloj.js`, `herramientas/sonidos.js`,
+`app/assets/sonidos/reloj-*.wav`.
+
+**Mirar.** En el teléfono: que el clic salga junto con el dedo y que se oiga
+con el motor prendido. Va por el volumen multimedia.
+
+**Pruebas.** `sonidos` ampliada. **Manual:** no.
+
 ## Para el manual
 
 **Falta pasar el bloque 58 (22/12)**: el botón de emergencias, «Tu velocidad»,
