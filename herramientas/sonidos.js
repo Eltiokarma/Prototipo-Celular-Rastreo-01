@@ -60,8 +60,13 @@ function golpe({ ms, ruido, chasquido, modos }) {
   }
   return out;
 }
-// Pone cada golpe en su momento, y deja el más fuerte en `pico`
-function maquina(ms, pico, golpes) {
+// Pone cada golpe en su momento, y deja el más fuerte en `pico`. Un golpe es
+// una punta altísima y casi nada detrás: con la punta en el tope, el resto
+// quedaba hasta 14 dB por debajo de los avisos, y en el parlante del teléfono
+// no se oyó (23/12). `EMPUJE` achata la punta y sube el cuerpo.
+// `sube`: desde ese ms crece del 55 al 100 %, porque achatar emparejaba la cuerda.
+const EMPUJE = 4;
+function maquina(ms, pico, golpes, sube = null) {
   const out = new Float32Array(Math.round(TASA * ms / 1000));
   for (const [cuando, g] of golpes) {
     const desde = Math.round(TASA * cuando / 1000);
@@ -69,7 +74,8 @@ function maquina(ms, pico, golpes) {
   }
   const alto = out.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
   const nFin = Math.round(TASA * 0.02);
-  return out.map((v, i) => v / alto * pico * Math.min(1, (out.length - i) / nFin));
+  const rampa = (t) => (sube === null || t < sube ? 1 : 0.55 + 0.45 * (t - sube) / (ms - sube));
+  return out.map((v, i) => Math.tanh(v / alto * EMPUJE) / Math.tanh(EMPUJE) * pico * rampa(i / TASA * 1000) * Math.min(1, (out.length - i) / nFin));
 }
 function cuerda(desde, hasta) {
   const dientes = [];
@@ -128,11 +134,11 @@ const SONIDOS = {
   // y crac del sello, que son dos golpes pegados y un resto de resorte.
   // La tecla dura lo que hay que mantenerla (MANTENER_MS de app/reloj.js): tras
   // el clic, los dientes de una cuerda, cada vez más juntos, agudos y fuertes.
-  'reloj-tecla': maquina(720, 0.6, [
+  'reloj-tecla': maquina(720, 0.85, [
     [4, golpe({ ms: 60, ruido: 0.7, chasquido: 2.5, modos: [[2300, 0.5, 6], [1150, 0.4, 9]] })],
     ...cuerda(90, 690),
-  ]),
-  'reloj-baja': maquina(220, 0.8, [
+  ], 85),
+  'reloj-baja': maquina(220, 0.95, [
     [4, golpe({ ms: 180, ruido: 0.6, chasquido: 5, modos: [[430, 0.8, 32], [760, 0.5, 20], [1500, 0.25, 9]] })],
   ]),
   'reloj-sella': maquina(320, 0.95, [
