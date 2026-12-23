@@ -2205,6 +2205,119 @@ function SosAvisos({ fired, fallo, central, combi, nombre, onCerrarFallo }) {
   );
 }
 
+// ─── LAS HOJAS: emergencias y tu velocidad ────────────────────────
+// Lo mismo que en la app (22/12), con los mismos textos. Tapan la pantalla
+// entera y se cierran a mano: ninguna se va sola.
+function HojaWeb({ titulo, onCerrar, children, ...datos }) {
+  const cerrar = React.useRef(null);
+  React.useEffect(() => {
+    const antes = document.activeElement;
+    cerrar.current?.focus();
+    const tecla = (e) => { if (e.key === 'Escape') onCerrar(); };
+    window.addEventListener('keydown', tecla);
+    return () => { window.removeEventListener('keydown', tecla); antes?.focus?.(); };
+  }, []);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={titulo} data-noswipe="hoja" {...datos} style={{
+      position: 'absolute', inset: 0, zIndex: 60, background: HUD.bg, color: HUD.fg,
+      display: 'flex', flexDirection: 'column', boxSizing: 'border-box',
+      fontFamily: 'system-ui, -apple-system, "Helvetica Neue", sans-serif',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px 10px', borderBottom: `1px solid ${HUD.line}` }}>
+        <h2 style={{ flex: 1, margin: 0, fontFamily: '"Archivo Black", system-ui, sans-serif', fontWeight: 400, fontSize: 22 }}>{titulo}</h2>
+        <button ref={cerrar} onClick={onCerrar} style={{
+          height: 44, padding: '0 16px', borderRadius: 10, cursor: 'pointer', background: 'transparent',
+          border: `1px solid ${HUD.dim3}`, color: HUD.fg2, fontSize: 15, fontWeight: 700, fontFamily: 'inherit',
+        }}>Cerrar</button>
+      </div>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '14px 18px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>{children}</div>
+    </div>
+  );
+}
+const parrafoHoja = () => ({ margin: 0, fontSize: 15, lineHeight: 1.45, color: HUD.fg2 });
+
+// Enlaces `tel:`: abren el marcador con el número puesto y no necesitan
+// internet. Mismo orden que `telefonosDeEmergencia` de la app.
+function HojaEmergencias({ central, serenazgo, onCerrar }) {
+  const lista = [
+    ['106', 'SAMU', 'Ambulancia'], ['116', 'Bomberos', 'Accidentes y rescate'], ['105', 'Policía', null],
+    serenazgo && [serenazgo, 'Serenazgo', null], central && [central, 'Tu central', null],
+  ].filter(Boolean);
+  return (
+    <HojaWeb titulo="Emergencias" onCerrar={onCerrar} data-hoja-emergencias>
+      <p style={parrafoHoja()}>Toca un número y llama. No necesita internet.</p>
+      {lista.map(([n, quien, detalle]) => (
+        <a key={quien} href={`tel:${n}`} aria-label={`Llamar a ${quien}, ${n}`} style={{
+          display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, boxSizing: 'border-box', padding: '8px 16px',
+          borderRadius: 14, background: HUD.surface, border: `1px solid ${HUD.line}`, color: HUD.fg, textDecoration: 'none',
+        }}>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: 'block', fontSize: 18, fontWeight: 700 }}>{quien}</span>
+            {detalle && <span style={{ display: 'block', fontSize: 14, color: HUD.fg2 }}>{detalle}</span>}
+          </span>
+          <span style={{ fontSize: n.length > 4 ? 18 : 28, fontWeight: 800, color: HUD.red, textAlign: 'right' }}>{n}</span>
+        </a>
+      ))}
+      <p style={parrafoHoja()}>
+        Llamar no le avisa a Despacho: para eso, desliza el SOS.{central ? '' : ' Tu cooperativa todavía no cargó el teléfono de la central.'}
+      </p>
+    </HojaWeb>
+  );
+}
+
+// El auricular con el «!», el mismo trazo que la app
+function BotonEmergencias({ onClick, estilo }) {
+  return (
+    <button data-emergencias aria-label="Teléfonos de emergencia" title="Teléfonos de emergencia"
+      onClick={(e) => { e.stopPropagation(); onClick(); }}
+      onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}
+      style={{
+        width: 44, height: 44, padding: 0, flexShrink: 0, borderRadius: 22, cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: HUD.surface, border: `1px solid ${HUD.line}`, color: HUD.red, ...estilo,
+      }}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M5 5h3l2 5-2.4 1.6a11 11 0 005 5L14.2 14l5 2v3a2 2 0 01-2 2A14.2 14.2 0 013 7a2 2 0 012-2zM18 3v5M18 11.5v.01" />
+      </svg>
+    </button>
+  );
+}
+
+function HojaVelocidad({ v, dias, onCerrar }) {
+  const kmh = (n) => (n == null ? '—' : `${n} km/h`);
+  const hora = (t) => new Date(t).toLocaleString('es-PE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+  const rotulo = { margin: '6px 0 0', fontSize: 16, fontWeight: 800, color: HUD.fg };
+  const filas = (lista) => (
+    <div>{lista.map(([clave, nombre, valor]) => (
+      <div key={clave} style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: `1px solid ${HUD.line}`, fontSize: 15 }}>
+        <span style={{ flex: 1, color: HUD.fg2 }}>{nombre}</span>
+        <span style={{ fontWeight: 700, textAlign: 'right' }}>{valor}</span>
+      </div>
+    ))}</div>
+  );
+  return (
+    <HojaWeb titulo="Tu velocidad" onCerrar={onCerrar} data-hoja-velocidad>
+      <p style={parrafoHoja()}>
+        Esta lista solo la ves tú; Despacho ve en su mapa a cuánto vas en ese momento. Es lo que mide el GPS de tu teléfono y puede errar unos km/h. El límite que puso tu cooperativa es {v.limiteKmh} km/h.
+      </p>
+      <h3 style={rotulo}>Pasaste el límite</h3>
+      {v.excesos.length === 0 ? <p style={parrafoHoja()}>Ninguna vez en {dias} días.</p>
+        : filas(v.excesos.slice(0, 30).map(e => [e.startedAt, `${hora(e.startedAt)} · ${e.durationSec} s`, kmh(e.maxKmh)]))}
+      <p style={parrafoHoja()}>Cuenta cuando pasas el límite varias lecturas seguidas, por 10 segundos o más. Un salto suelto del GPS no cuenta.</p>
+      <h3 style={rotulo}>Por kilómetro, últimos 3 días</h3>
+      {v.tramos.length === 0 ? <p style={parrafoHoja()}>Todavía no hay recorrido medido.</p>
+        : filas(v.tramos.map(t => [`${t.leg}${t.km}`, `${t.leg === 'vuelta' ? 'Vuelta' : 'Ida'}, km ${t.km} a ${t.km + 1}`,
+            `${kmh(t.promedio)}${t.maxima == null ? '' : ` · máx. ${t.maxima}`}`]))}
+      <p style={parrafoHoja()}>El promedio cuenta los paraderos y los semáforos. El recorrido detallado se borra solo a las {v.horas} horas.</p>
+      {v.congeladas.length > 0 && (<>
+        <h3 style={rotulo}>Guardado por un SOS o un accidente</h3>
+        {filas(v.congeladas.map(c => [c.id, hora(c.cuando), c.vehicleId]))}
+        <p style={parrafoHoja()}>De esos momentos se guardan 30 minutos antes y 10 después. El sistema no deja cambiarlos. Puedes pedir tu copia en la central.</p>
+      </>)}
+    </HojaWeb>
+  );
+}
+
 // El estado de un SOS disparado desde una pantalla: el cartel de «enviada»
 // dura 2 s; el de «no salió» queda hasta que el chofer lo use o lo cierre,
 // y se va si un intento siguiente sale.
@@ -2227,7 +2340,17 @@ function usarSos(onSos) {
   return { fired, fallo, disparar, cerrarFallo: () => setFallo(false) };
 }
 
-function StartRouteScreen({ user, unidad, ruta, rutaId, lapNumber, onStart, onRest, onLogout, onAutoStart, token, onCombi, onSos, central, nombre, tweaks }) {
+function StartRouteScreen({ user, unidad, ruta, rutaId, lapNumber, onStart, onRest, onLogout, onAutoStart, token, onCombi, onSos, central, serenazgo, esChofer, nombre, tweaks }) {
+  // Las hojas: teléfonos de emergencia y, si la caja negra lo mide, su velocidad
+  const [hoja, setHoja] = React.useState(null);
+  const [velocidad, setVelocidad] = React.useState(null);
+  React.useEffect(() => {
+    setVelocidad(null);
+    if (!esChofer || !token || !window.RealtimeClient?.pedirPerfil) return;
+    let vivo = true;
+    window.RealtimeClient.pedirPerfil(token).then(p => { if (vivo) setVelocidad((p && p.velocidad) || null); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [token, esChofer]);
   // El SOS también en la puerta: el chofer pasa por acá a las 5 de la mañana
   // en el terminal, volviendo a la cochera, o cuando el vigía o Despacho lo
   // dejaron «fuera». No tenía (auditoría del 11/11).
@@ -2341,6 +2464,7 @@ function StartRouteScreen({ user, unidad, ruta, rutaId, lapNumber, onStart, onRe
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>{user}</div>
         </div>
+        <BotonEmergencias onClick={() => setHoja('emergencias')} />
         {onLogout && (
           <button onClick={onLogout} style={{
             background: 'transparent', border: `1px solid ${HUD.dim3}`,
@@ -2545,6 +2669,17 @@ function StartRouteScreen({ user, unidad, ruta, rutaId, lapNumber, onStart, onRe
         Entrar AUSENTE (comer, un repuesto)
       </button>
 
+      {/* La web no tiene Perfil: su velocidad se abre desde acá, parado. Sólo
+          si la cooperativa la mide y la persona lo aceptó. */}
+      {velocidad && (
+        <button data-tu-velocidad onClick={() => setHoja('velocidad')} style={{
+          width: '100%', minHeight: 48, marginTop: 10, padding: '10px 12px', borderRadius: 12, cursor: 'pointer',
+          background: 'transparent', border: `1px solid ${HUD.line}`, color: HUD.fg2, fontFamily: sans, fontSize: 15, fontWeight: 700,
+        }}>Tu velocidad · {velocidad.excesos.length
+          ? `pasaste el límite ${velocidad.excesos.length} ${velocidad.excesos.length === 1 ? 'vez' : 'veces'} en 7 días`
+          : 'dentro del límite en 7 días'}</button>
+      )}
+
       {/* SOS: abajo de todo, como en el HUD. El mismo deslizador. */}
       {onSos && (
         <div data-sos-puerta style={{ marginTop: 18 }}>
@@ -2554,6 +2689,8 @@ function StartRouteScreen({ user, unidad, ruta, rutaId, lapNumber, onStart, onRe
     </div>
       <SosAvisos fired={sos.fired} fallo={sos.fallo} central={central} combi={unidad} nombre={nombre}
         onCerrarFallo={sos.cerrarFallo} />
+      {hoja === 'emergencias' && <HojaEmergencias central={central} serenazgo={serenazgo} onCerrar={() => setHoja(null)} />}
+      {hoja === 'velocidad' && velocidad && <HojaVelocidad v={velocidad} dias={7} onCerrar={() => setHoja(null)} />}
     </div>
   );
 }
@@ -3134,7 +3271,7 @@ function usarAhoraSiEnvejece(recibido) {
   return ahora;
 }
 
-function Carousel({ tweaks, tema, onModo, otherUnits = [], gapMeta, routeId, combi, persona, nombre, central, connected, gpsRole, trazado, messages, onSendText, onSendVoice, onSos, presencia, onPresencia, totalOnRoute, miEstado, onTrafico }) {
+function Carousel({ tweaks, tema, onModo, otherUnits = [], gapMeta, routeId, combi, persona, nombre, central, serenazgo, connected, gpsRole, trazado, messages, onSendText, onSendVoice, onSos, presencia, onPresencia, totalOnRoute, miEstado, onTrafico }) {
   // mapMounted: true la primera vez que el usuario llega a la página del mapa.
   // Leaflet necesita un div visible para inicializarse — si lo montamos antes,
   // mide 0×0 y no renderiza nada.
@@ -3167,6 +3304,7 @@ function Carousel({ tweaks, tema, onModo, otherUnits = [], gapMeta, routeId, com
   const [emergencyFired, setEmergencyFired] = React.useState(false);
   // El SOS que NO salió: se dice, en rojo, en vez de mentir «enviada» (C3)
   const [sosFallo, setSosFallo] = React.useState(false);
+  const [emergencias, setEmergencias] = React.useState(false);
 
   React.useEffect(() => {
     if (emergencyFired) {
@@ -3375,10 +3513,13 @@ function Carousel({ tweaks, tema, onModo, otherUnits = [], gapMeta, routeId, com
           }}>{ETIQUETA_MODO[tweaks.mode] || 'DÍA'}</span>
         </button>
       )}
+      {/* Los teléfonos de emergencia, en las tres páginas como el tema */}
+      <BotonEmergencias onClick={() => setEmergencias(true)} estilo={{ position: 'absolute', top: 2, left: 8, zIndex: 10 }} />
+      {emergencias && <HojaEmergencias central={central} serenazgo={serenazgo} onCerrar={() => setEmergencias(false)} />}
       {/* Un ensayo prendido se ve: quien compara tiene que saber cuál mira */}
       {(tweaks.barraFija || tweaks.rotuloResalta) && (
         <span data-ensayo style={{
-          position: 'absolute', top: 7, left: 10, zIndex: 10, pointerEvents: 'none',
+          position: 'absolute', top: 46, left: 10, zIndex: 10, pointerEvents: 'none',
           fontFamily: 'system-ui, sans-serif', fontSize: 12, fontWeight: 700, color: HUD.dim2,
         }}>ENSAYO · {[tweaks.barraFija && 'barra', tweaks.rotuloResalta && 'rótulo'].filter(Boolean).join(' + ')}</span>
       )}
@@ -3639,19 +3780,24 @@ function Root() {
   // estado y no en `user`: el socket depende de `user` y se reconectaría.
   const [central, setCentral] = React.useState(null);
   React.useEffect(() => { setCentral(user?.central || null); }, [user?.central, user?.unitId]);
+  const [serenazgo, setSerenazgo] = React.useState(null);
+  React.useEffect(() => { setSerenazgo(user?.serenazgo || null); }, [user?.serenazgo, user?.unitId]);
   // Recordada aparte de la sesión: es la salida de emergencia del ingreso
   React.useEffect(() => {
     if (central) { try { localStorage.setItem('r14_central', central); } catch {} }
   }, [central]);
   React.useEffect(() => {
-    if (screen !== 'app' || !user?.token || !window.RealtimeClient?.pedirMarca) return;
+    // También en la puerta: ahí está el botón de emergencias
+    if (screen === 'login' || !user?.token || !window.RealtimeClient?.pedirMarca) return;
     window.RealtimeClient.pedirMarca(user.token).then(m => {
       const c = (m && m.marca && m.marca.central) || null;
+      const z = (m && m.marca && m.marca.serenazgo) || null;
       setCentral(c);
+      setSerenazgo(z);
       // Y en la sesión guardada, para la próxima vez sin internet
       try {
         const g = JSON.parse(localStorage.getItem('r14_session') || 'null');
-        if (g && g.unitId === user.unitId && g.central !== c) localStorage.setItem('r14_session', JSON.stringify({ ...g, central: c }));
+        if (g && g.unitId === user.unitId && (g.central !== c || g.serenazgo !== z)) localStorage.setItem('r14_session', JSON.stringify({ ...g, central: c, serenazgo: z }));
       } catch {}
     }).catch(() => {});
   }, [screen, user?.token]);
@@ -3768,7 +3914,7 @@ function Root() {
         // login: si no, sin internet el SOS mostraba el número viejo
         // (revisión integral del 04/11)
         const g = JSON.parse(localStorage.getItem('r14_session') || 'null');
-        const guardar = g && g.unitId === nuevo.unitId && 'central' in g ? { ...nuevo, central: g.central } : nuevo;
+        const guardar = g && g.unitId === nuevo.unitId && 'central' in g ? { ...nuevo, central: g.central, serenazgo: g.serenazgo ?? null } : nuevo;
         if (nuevo.token) localStorage.setItem('r14_session', JSON.stringify(guardar));
       } catch {}
       return nuevo;
@@ -4158,6 +4304,8 @@ function Root() {
       onCombi={cambiarCombi}
       onSos={fireSos}
       central={central}
+      serenazgo={serenazgo}
+      esChofer={user?.role !== 'collector'}
       nombre={user?.driverName || null}
       tweaks={tweaks}
     />;
@@ -4169,6 +4317,7 @@ function Root() {
       persona={user?.unitId || null}
       nombre={user?.driverName || null}
       central={central}
+      serenazgo={serenazgo}
       onModo={(modo) => setTweaks(t => ({ ...t, mode: modo }))}
       otherUnits={otherUnits}
       gapMeta={gapMeta}

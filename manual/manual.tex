@@ -150,12 +150,12 @@
   \begin{tcolorbox}[enhanced,width=0.86\linewidth,colback=fondo,colframe=fondo,boxrule=0pt,
     leftrule=3pt,colframe=marca,arc=2pt,left=10pt,right=10pt,top=8pt,bottom=8pt]
     {\bfseries\color{marca}NUEVO EN ESTA EDICIÓN}\par\vspace{4pt}
-    {\raggedright\color{tinta2}Los avisos con la pantalla apagada, con sonido o solo con zumbido · el teléfono
-    avisa cuando Despacho escribe · la misma cuenta en dos teléfonos · Despacho
-    nota cada privado nuevo · y todo lo de la app 0.3.5.}
+    {\raggedright\color{tinta2}El reloj marcador para salir a ruta · los teléfonos de
+    emergencia a un toque · tu velocidad, solo para ti · el Perfil ordenado por
+    filas · y en Gestión, el ritmo de la ruta y la caja negra.}
   \end{tcolorbox}
   \vfill
-  {\color{tinta2}\bfseries Edición de diciembre de 2026 · app Android 0.3.5}\par\vspace{3pt}
+  {\color{tinta2}\bfseries Edición del 23 de diciembre de 2026 · app Android 0.3.8}\par\vspace{3pt}
   {\color{tenue}soporte@microstempo.com}
 \end{titlepage}
 \restoregeometry
@@ -192,8 +192,8 @@ Los nombres de los botones van \boton{ASÍ}, tal como se leen en pantalla.
 \chapter*{Qué hay de nuevo en esta edición}
 \addcontentsline{toc}{chapter}{Qué hay de nuevo en esta edición}
 
-Si ya usabas Micros Tempo, esto es lo que cambió desde la edición de
-noviembre. Cada línea dice dónde está explicado.
+Si ya usabas Micros Tempo, esto es lo que cambió desde noviembre, con lo más
+nuevo primero. Cada línea dice dónde está explicado.
 
 \begin{center}
 \renewcommand{\arraystretch}{1.35}
@@ -201,12 +201,18 @@ noviembre. Cada línea dice dónde está explicado.
 \toprule
 \rowcolor{fondo} Para & Qué cambió & Página \\
 \midrule
-Chofer & \textbf{Avisos en ruta}: con la pantalla apagada, un tono distinto para \emph{apura}, \emph{afloja}, \emph{Despacho escribió} y \emph{sin señal}. En Perfil se elige \boton{SONIDO}, \boton{ZUMBIDO} (solo vibra) o \boton{APAGADO}. & \pageref{sec:sonidos} \\
+Chofer & \textbf{El reloj marcador}: en la app Android se sale a ruta manteniendo apretado un reloj, que sella tu tarjeta con la hora. & \pageref{sec:reloj} \\
+Chofer & \textbf{Teléfonos de emergencia}: policía, ambulancia, bomberos, serenazgo y tu central, a un toque, en la app y en la web. & \pageref{sec:telefonos} \\
+Chofer & \textbf{Tu velocidad}: si la cooperativa la mide y tú lo aceptaste, la ves tú y nadie más. & \pageref{sec:velocidad} \\
+Chofer & \textbf{Perfil}, ordenado por filas, y una ayuda \boton{?} que explica cada pantalla. & \pageref{sec:perfil} \\
+Chofer & \textbf{Avisos en ruta}: con la pantalla apagada, un tono distinto para \emph{apura}, \emph{afloja}, \emph{Despacho escribió} y \emph{sin señal}. En Perfil se elige \boton{Sonido}, \boton{Zumbido} (solo vibra) o \boton{Apagado}. & \pageref{sec:sonidos} \\
 Chofer & \textbf{El teléfono avisa cuando Despacho escribe}, aunque la app esté atrás o la pantalla apagada. Tocar el aviso abre ese chat. & \pageref{sec:avisodespacho} \\
 Chofer & \textbf{La misma cuenta en dos teléfonos}: manda el GPS el último que salió a ruta; el otro dice \rotulo{GPS en otro aparato}. & \pageref{sec:dosaparatos} \\
-Chofer & En la puerta, la cabecera dice \rotulo{GPS apagado} (o \rotulo{sin conexión}), no \rotulo{sin señal}. \boton{Salir} pide dos toques. El relevo se confirma también con una sola combi. & \pageref{sec:puerta} \\
-Chofer & Las notificaciones llevan el reloj del logo, y el GPS no pierde el ritmo cuando Android relanza la app (app 0.3.5). & \pageref{sec:android} \\
+Chofer & \boton{Salir} pide dos toques. El relevo se confirma también con una sola combi. & \pageref{sec:puerta} \\
+Chofer & Las notificaciones llevan el reloj del logo, y el GPS no pierde el ritmo cuando Android relanza la app. & \pageref{sec:android} \\
 Chofer & Las contraseñas no llevan espacios: los campos los sacan solos. & \pageref{sec:entrar} \\
+Despacho & \textbf{Ritmo de la ruta}: cuánto toma la vuelta según la hora y dónde se pierde más tiempo. & \pageref{sec:ritmo} \\
+Gerencia & \textbf{Velocidad y caja negra}: qué guarda, qué pasa después de un SOS y quién puede verlo. & \pageref{sec:caja} \\
 Despacho & \textbf{Un privado nuevo no pasa desapercibido}: \boton{$\leftarrow$ Grupo} y \boton{Mapa en vivo} cuentan lo sin leer, la pestaña dice \emph{(2)} y, con el panel tapado, sale una notificación. & \pageref{sec:privados} \\
 Despacho & \boton{Escribir} al chofer que entró y no salió a ruta, y volver a abrir un privado ya leído. & \pageref{sec:privados} \\
 Despacho & La tarjeta avisa \rotulo{cuenta abierta en 2 aparatos}. & \pageref{sec:tarjeta} \\
@@ -408,20 +414,47 @@ y la ruta, y dos opciones:
     es para cuando de verdad se va a estar parado.
 \end{itemize}
 
-Arriba a la derecha, \boton{Salir} cierra la sesión. Para que no se toque
-sin querer, pide \textbf{dos toques}: el primero lo cambia a \boton{¿SALIR?}
-por cuatro segundos, y el segundo cierra.
+En la web, arriba a la derecha, \boton{Salir} cierra la sesión. Para que no se
+toque sin querer, pide \textbf{dos toques}: el primero lo cambia a
+\boton{¿SALIR?} por cuatro segundos, y el segundo cierra. En la app Android,
+cerrar sesión está en \boton{Perfil}. Si arriba dice \enambar{Sin conexión}, el
+teléfono no llega al servidor: revisa los datos.
 
-En la app Android, la cabecera de la puerta dice \rotulo{$\circ$\ GPS apagado}, en
-gris: es lo normal, porque en la puerta el teléfono no manda su ubicación
-(no quiere decir que el sistema esté caído). Si dice \enambar{$\circ$\ SIN
-CONEXIÓN}, es que el teléfono no llega al servidor: revisar los datos.
+Al lado está el botón de los \textbf{teléfonos de emergencia} (sección
+\ref{sec:telefonos}).
 
 Abajo de todo está el
 \textbf{SOS}, en el mismo lugar que en ruta: las 5 de la mañana en el
 terminal o la vuelta a la cochera también son momentos de riesgo. En la
 puerta el teléfono no manda su ubicación, así que la alerta sale sin ella; si
 la combi está en el mapa (la maneja otro), va con la posición de la combi.
+
+\subsection{En la app Android: el reloj marcador}
+\label{sec:reloj}
+
+En la app no hay botón de salida, hay un \textbf{reloj marcador}, como el de la
+pared de una oficina. Se \textbf{mantiene apretado} menos de un segundo: el
+reloj suena, sella tu tarjeta con la hora y la combi, y entras a ruta. Si
+sueltas antes, dice \rotulo{Mantén apretado un poco más} y no pasa nada: así
+no sales a ruta por rozar la pantalla. Abajo están las combis que puedes
+manejar y el SOS.
+
+\begin{itemize}
+  \item \textbf{Sin GPS no se sale.} Si el GPS está apagado, la app abre
+    \emph{Prende el GPS para salir}, con el botón que lo prende.
+  \item \textbf{Lo que le falta al teléfono} sale en una tarjeta: el permiso de
+    ubicación, el GPS o el límite de batería. Cada una trae el botón que lleva
+    directo al ajuste. Cuando está todo listo, la tarjeta desaparece.
+  \item \textbf{La ayuda} \boton{?} señala cada parte de la pantalla y dice para
+    qué sirve. Sale sola la primera vez que entras a la puerta y después
+    solo si la tocas. Nunca se abre sola en ruta.
+  \item El reloj suena con el volumen de la música y solo si tus avisos están en
+    \boton{Sonido}. Para probarlo: Perfil \flecha \rotulo{Avisos en ruta}
+    \flecha \boton{Reloj marcador}.
+\end{itemize}
+
+En el resto de este manual, donde dice \boton{SALIR A RUTA}, en la app Android
+es mantener apretado el reloj.
 
 \subsection{¿En qué combi sales?}
 
@@ -437,7 +470,7 @@ eliges una que está manejando otro, la app lo nombra y pide confirmar:
 otro chofer tomó la unidad.
 
 Lo mismo pasa si tienes \textbf{una sola combi} y otro la está manejando: al
-deslizar \boton{SALIR A RUTA}, la app pregunta antes de tomarla. Para eso
+salir a ruta, la app pregunta antes de tomarla. Para eso
 consulta al servidor (hasta cuatro segundos); sin señal, sale como siempre.
 
 Estando en ruta no se cambia de combi: primero \boton{SALIR DE RUTA}.
@@ -457,14 +490,14 @@ combi a nadie: el turno arranca al tocar \boton{SALIR A RUTA} (o
 En la puerta el teléfono no manda la ubicación. Pero con la app abierta la
 \textbf{mira}, sin mandarla, y se da cuenta si la combi ya está andando: lejos
 de donde entraste y a velocidad de combi, sostenida (caminar o un salto del
-GPS no cuentan). Entonces avisa fuerte, con vibración (salvo en modo \boton{APAGADO}):
+GPS no cuentan). Entonces avisa fuerte, con vibración (salvo en modo \boton{Apagado}):
 \enambar{¿YA ESTÁS MANEJANDO?}, con una cuenta regresiva.
 
 \begin{itemize}
   \item Si no tocas nada, \textbf{al minuto sale a ruta sola}, y Despacho lo ve
     en la Actividad.
-  \item \boton{SALIR AHORA} (en la web) sale en el acto; en la app Android se
-    sigue deslizando.
+  \item \boton{SALIR AHORA} (en la web) sale en el acto; en la app Android,
+    el reloj marcador.
   \item \boton{No estoy manejando} (vas de pasajero, te llevan) lo calla media
     hora.
 \end{itemize}
@@ -557,9 +590,9 @@ pasa al siguiente: \boton{AUTO} \flecha \boton{DÍA} \flecha \boton{NOCHE}.
     solo, sin tocar nada.
 \end{itemize}
 
-El teléfono se acuerda de lo elegido. En la app Android el botón está en la
-barra de abajo y viene en \boton{AUTO}; su noche, además, tira a ámbar, con
-menos azul.
+El teléfono se acuerda de lo elegido. En la app Android se elige en Perfil
+\flecha \rotulo{Pantalla}, y viene en \boton{Automática}; su noche, además,
+tira a ámbar, con menos azul.
 \end{minipage}\hfill
 \begin{minipage}[t]{0.3\textwidth}\vspace{0pt}\centering
 \cel[1]{c15-noche}{La pantalla de brechas en NOCHE.}
@@ -674,6 +707,49 @@ ese momento, la pantalla lo dice: \textbf{no supongas que llegó} si no viste
 \enrojo{ALERTA ENVIADA}. Llama o manda el SMS.
 \end{importante}
 
+\subsection{Los teléfonos de emergencia}
+\label{sec:telefonos}
+
+\begin{minipage}[t]{0.64\textwidth}\vspace{0pt}
+El SOS le avisa a \textbf{tu cooperativa}. Para llamar a la policía o a una
+ambulancia está el \textbf{botón del teléfono}, en la puerta y en las pantallas
+de ruta, en la web y en la app. Abre una lista y con un toque queda marcado:
+
+\begin{itemize}
+  \item \textbf{106} SAMU (ambulancia), \textbf{116} Bomberos y \textbf{105}
+    Policía;
+  \item el \textbf{serenazgo} de tu distrito y \textbf{tu central}, si la
+    gerencia cargó sus números.
+\end{itemize}
+
+Son llamadas comunes: salen por la línea del teléfono y \textbf{no necesitan
+internet}. Despacho no se entera de que llamaste: si también quieres que sepa,
+desliza el SOS.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.3\textwidth}\vspace{0pt}\centering
+\cel[1]{c02d-emergencias}{Los teléfonos de emergencia.}
+\end{minipage}
+
+\section{Tu velocidad}
+\label{sec:velocidad}
+
+Aparece solo si tu cooperativa mide la velocidad \textbf{y} tú marcaste esa
+casilla al firmar tu consentimiento (sección \ref{sec:caja}). En la app está en
+Perfil \flecha \rotulo{Tu velocidad}; en la web, en la puerta.
+
+\begin{itemize}
+  \item \textbf{Las veces que pasaste el límite}, con la hora, cuánto duró y el
+    máximo. Cuenta desde los 10 segundos seguidos: un salto suelto del GPS no
+    cuenta.
+  \item \textbf{Tu velocidad kilómetro por kilómetro}, promedio y máxima, de los
+    últimos 3 días.
+  \item \textbf{Lo que quedó guardado} por un SOS o un accidente. Puedes pedir
+    tu copia en la central.
+\end{itemize}
+
+Esa lista \textbf{la ves solo tú}. Despacho ve en su mapa a cuánto vas en ese
+momento, como siempre. Lo mide el GPS del teléfono y puede errar unos km/h.
+
 \section{El mapa}
 
 El mapa muestra la combi propia (\textbf{TÚ}), el recorrido de la ruta (la ida
@@ -722,8 +798,7 @@ La app Android tiene las mismas pantallas, y además:
   \item \textbf{Manda la posición con la pantalla apagada}, todo el turno. La
     web, en cambio, necesita la pantalla encendida.
   \item \textbf{La brecha en la notificación}: se puede mirar sin abrir la app.
-    Desde la 0.3.5 las notificaciones llevan el \textbf{reloj del logo} en la
-    barra de arriba (antes salía un cuadrado blanco).
+    Las notificaciones llevan el \textbf{reloj del logo} en la barra de arriba.
   \item \textbf{Avisos en ruta}, con sonido o con zumbido, y \textbf{el aviso cuando Despacho
     escribe}, con la pantalla apagada (secciones \ref{sec:sonidos} y
     \ref{sec:avisodespacho}).
@@ -741,24 +816,43 @@ La app Android tiene las mismas pantallas, y además:
     posiciones (unos 25 minutos con la pantalla apagada). De un corte más
     largo queda un hueco en el recorrido.
   \item \textbf{Si el GPS tiene un problema}, la pantalla de ruta lo dice
-    arriba (el servicio parado, la batería optimizada, posiciones que no
-    salen). Si todo anda, no muestra nada; el detalle completo está siempre en
-    Perfil \flecha \rotulo{EL GPS}: si el servicio corre, cuántas
-    \emph{lecturas} le dio Android y hace cuánto la última, cuántas
-    posiciones se \emph{enviaron} y cuántas fallaron, y si la app tuvo que
-    rearrancar el GPS. Es lo primero que pide quien da soporte: una captura
-    de esa parte. Si el GPS sigue mudo después de rearrancarlo, la app dice
-    qué hacer: cerrarla y dejar la pantalla apagada un minuto.
-  \item \textbf{Perfil}: sus vueltas, horas y cumplimiento de 7 o 30 días, sus
-    turnos, su alias y su clave. Abajo dice la versión de la app y, si le
-    llegó un arreglo sin reinstalar, \rotulo{actualizada 11/11 14:30}: es lo
-    primero que pregunta quien da soporte.
-  \item \textbf{Sus cobradores}: el chofer ve a los cobradores de su combi, les
-    cambia la clave y los saca (darlos de alta sigue siendo de Despacho).
-  \item \textbf{Grabar recorrido}: Perfil \flecha \boton{GRABAR RECORRIDO}
-    guarda el camino que maneja, para que la central lo use al dibujar la ruta.
+    arriba (el servicio parado, la batería limitada, posiciones que no
+    salen). Si todo anda, no muestra nada. Si el GPS sigue mudo después de
+    rearrancarlo, la app dice qué hacer: cerrarla y dejar la pantalla apagada
+    un minuto.
   \item \textbf{Fotos} en el chat, además de las notas de voz.
+  \item \textbf{La ayuda} \boton{?}, en cada pantalla (sección \ref{sec:reloj}).
 \end{itemize}
+
+\subsection{Perfil}
+\label{sec:perfil}
+
+Arriba, cómo te fue en 7 o 30 días: tus horas, tus vueltas y cuántas salieron a
+buena distancia. Debajo, tus turnos: al tocar un día se ve a qué hora entraste
+y saliste. Lo demás son filas que se abren:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}X}
+\toprule
+\rowcolor{fondo} Fila & Qué hay \\
+\midrule
+Ver todos los números & El detalle de tus vueltas y tus brechas. \\
+Lo que Despacho ve de ti & Los mismos datos que tiene Despacho, para que no haya sorpresas. \\
+Tu velocidad & Solo si la cooperativa la mide y tú lo aceptaste (sección \ref{sec:velocidad}). \\
+Avisos en ruta & Sonido, zumbido o apagado (sección siguiente). \\
+GPS y batería & Si el GPS está prendido, si el permiso está dado y si la batería limita la app, con el botón para arreglar cada uno. También, cómo se usa tu ubicación. \\
+Pantalla & Automática, día o noche. \\
+Cómo te llaman & Tu alias, el que se ve en el chat. \\
+Cobradores & El chofer ve a los de su combi, les cambia la clave y los saca. Darlos de alta sigue siendo de Despacho. \\
+Contraseña y sesiones & Cambiar tu clave y, si perdiste un teléfono, \boton{Cerrar sesión en todos los teléfonos}. \\
+Grabar un recorrido & Guarda el camino que manejas, para que la central lo use al dibujar la ruta. Al terminar se lo envías a Despacho; hasta entonces está solo en ese teléfono. \\
+Soporte técnico & La versión de la app, cuándo le llegó el último arreglo y cómo está el GPS por dentro. Si algo falla, \textbf{mándale una captura de esa hoja} a quien te ayuda. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Al final está \boton{Cerrar sesión}.
 
 \subsection{Los avisos en ruta: sonido, zumbido o apagado}
 \label{sec:sonidos}
@@ -766,14 +860,14 @@ La app Android tiene las mismas pantallas, y además:
 Con la pantalla apagada no se mira el teléfono. Por eso, en ruta, la app
 \textbf{te avisa} de cuatro cosas, para que sepas qué pasa sin desbloquear y
 sin quitar la vista de la pista. Tú eliges cómo, en Perfil \flecha
-\rotulo{AVISOS EN RUTA}:
+\rotulo{Avisos en ruta}:
 
 \begin{itemize}
-  \item \boton{SONIDO}: suena un tono distinto para cada aviso. El de
+  \item \boton{Sonido}: suena un tono distinto para cada aviso. El de
     Despacho, además, vibra. Así viene la app.
-  \item \boton{ZUMBIDO}: no suena nada, solo vibra. Cada aviso vibra distinto,
+  \item \boton{Zumbido}: no suena nada, solo vibra. Cada aviso vibra distinto,
     para reconocerlo sin mirar.
-  \item \boton{APAGADO}: no suena ni vibra. Los avisos solo se ven en la
+  \item \boton{Apagado}: no suena ni vibra. Los avisos solo se ven en la
     pantalla y en las notificaciones.
 \end{itemize}
 
@@ -786,7 +880,7 @@ sin quitar la vista de la pista. Tú eliges cómo, en Perfil \flecha
 % \end{center}
 
 \begin{importante}[El SOS vibra siempre]
-También en \boton{APAGADO}: al deslizarlo, el teléfono vibra una vez, y si no
+También en \boton{Apagado}: al deslizarlo, el teléfono vibra una vez, y si no
 salió, vibra dos veces más.
 \end{importante}
 
@@ -805,10 +899,11 @@ salió, vibra dos veces más.
 \end{center}
 
 \begin{itemize}
-  \item \textbf{Para aprendértelos}, elige el modo y toca
-    \boton{$\blacktriangleright$\ APURA}, \boton{$\blacktriangleright$\ AFLOJA}, \boton{$\blacktriangleright$\ DESPACHO} o
-    \boton{$\blacktriangleright$\ SIN SEÑAL}: cada uno suena o vibra como en
-    ruta. En \boton{APAGADO} esos botones no están.
+  \item \textbf{Para aprendértelos}, elige el modo y toca \boton{Apura},
+    \boton{Afloja}, \boton{Despacho} o \boton{Sin señal}: cada uno suena o
+    vibra como en ruta. En \boton{Sonido} también está \boton{Reloj marcador},
+    y debajo dice si el teléfono pudo tocarlo. En \boton{Apagado} esos botones
+    no están.
   \item \textbf{El rojo avisa cada vez que se entra en rojo}, aunque pase
     varias veces en un minuto. No avisa cuando la pantalla tampoco pide
     apurar ni aflojar: con la combi de adelante en tráfico, con alguien sin
@@ -816,11 +911,11 @@ salió, vibra dos veces más.
   \item Los tonos suenan con el \textbf{volumen de la música} (no el del
     timbre): con ese volumen en cero no se oyen. Si estás con la radio, la
     bajan un momento en vez de cortarla.
-  \item En \boton{APAGADO} tampoco vibran los otros avisos de la app, como
+  \item En \boton{Apagado} tampoco vibran los otros avisos de la app, como
     \enambar{¿YA ESTÁS MANEJANDO?} en la puerta o el del tráfico: hay que
     mirarlos en la pantalla.
   \item Si antes tenías los sonidos apagados, al actualizar quedas en
-    \boton{ZUMBIDO}.
+    \boton{Zumbido}.
   \item El cobrador no los tiene: su GPS no cuenta y la brecha la lleva el
     chofer.
 \end{itemize}
@@ -830,8 +925,8 @@ salió, vibra dos veces más.
 
 Con la app atrás o la pantalla apagada, el chat no se ve. Cuando Despacho (o
 la gerencia) escribe, el teléfono \textbf{avisa con una notificación} que
-salta arriba. En \boton{SONIDO}, además, vibra dos veces y suena el
-\emph{ding-dong}; en \boton{ZUMBIDO}, solo vibra; en \boton{APAGADO}, solo se
+salta arriba. En \boton{Sonido}, además, vibra dos veces y suena el
+\emph{ding-dong}; en \boton{Zumbido}, solo vibra; en \boton{Apagado}, solo se
 ve (sección \ref{sec:sonidos}). El título dice a quién le escribió:
 
 \begin{itemize}
@@ -867,8 +962,9 @@ Así Despacho no ve dos combis iguales en el mapa.
     apagó, se quedó sin batería) o cierra la sesión, el otro toma el GPS solo:
     la combi no queda muda.
   \item Lo mejor es tener la cuenta abierta \textbf{sólo en el teléfono que
-    va en la combi}. Para cerrar las demás: Perfil \flecha \boton{CERRAR
-    TODAS MIS SESIONES}, y volver a entrar en ése.
+    va en la combi}. Para cerrar las demás: Perfil \flecha \rotulo{Contraseña
+    y sesiones} \flecha \boton{Cerrar sesión en todos los teléfonos}, y volver a
+    entrar en ése.
 \end{itemize}
 
 \subsection{Configurar el celular (una sola vez)}
@@ -878,38 +974,41 @@ La app manda la posición con la pantalla apagada sólo si Android la deja.
 Al instalarla hay que darle cinco permisos; se hace una vez por teléfono.
 
 \begin{enumerate}
-  \item \textbf{Instalar la APK.} La app la reparte la cooperativa, no viene de
-    Google Play: la primera vez Android pide permiso para \emph{instalar apps
+  \item \textbf{Instalar la app.} Si la cooperativa te mandó un enlace de
+    \textbf{Google Play}, se instala desde ahí, como cualquier otra, y se
+    actualiza sola. Si te mandó el archivo (la APK), la primera vez Android pide permiso para \emph{instalar apps
     desconocidas} desde Archivos o desde el navegador. Se activa
     \emph{Permitir desde esta fuente}, se instala, y después se puede volver
     a apagar.
-  \item \textbf{Ubicación.} Al entrar con la cuenta, la app pide la
-    ubicación en dos pasos: primero
+  \item \textbf{Ubicación.} Al entrar con la cuenta, la app explica primero
+    qué ubicación usa, cuándo y para qué (\emph{Tu ubicación, durante el
+    turno}). Con \boton{Continuar}, Android la pide en dos pasos: primero
     \emph{Precisa} y \emph{Mientras la app está en uso}; enseguida lleva a los
     ajustes, donde hay que marcar \textbf{Permitir todo el tiempo}. Hacen falta
     los dos: sin cualquiera de ellos la app \textbf{no sale a ruta} y lo dice,
     \enambar{Falta el permiso de ubicación en segundo plano} (o en primer
     plano). Si se negó, se arregla en Ajustes \flecha Apps \flecha Micros
     Tempo \flecha Permisos \flecha Ubicación \flecha \emph{Permitir todo el
-    tiempo}, y se vuelve a deslizar. \emph{Usar ubicación precisa} tiene que
+    tiempo}, y se vuelve a la app. \emph{Usar ubicación precisa} tiene que
     quedar prendido; sin ella la combi aparece corrida.
   \item \textbf{Notificaciones: Permitir.} La app las pide al entrar,
     después de la ubicación. Por ahí llegan la brecha con la
     pantalla apagada, los mensajes de Despacho, el aviso de sin señal y el de
     \enambar{Tu GPS dejó de funcionar}.
-  \item \textbf{Batería: Sin restricciones.} Ajustes \flecha Apps \flecha
-    Micros Tempo \flecha Batería. Si está \emph{Optimizado}, Android puede
-    limitar la app con la pantalla apagada (cortarle la red o pararla), y la
-    combi deja de aparecer en el mapa. La app lo avisa al entrar, con
-    \boton{Ir a ajustes}, y después en rojo en la pantalla de ruta. En algunos teléfonos (Xiaomi, Huawei, Oppo) además hay que permitir
-    el \emph{inicio automático}.
+  \item \textbf{Batería: Sin restricciones.} La app lo avisa con
+    \boton{Quitar el límite de batería}, que abre directo la pantalla de
+    batería de la app; ahí se elige \emph{Sin restricciones}. Si está
+    \emph{Optimizado}, Android puede cortarle la red o pararla con la pantalla
+    apagada, y la combi deja de aparecer en el mapa. A mano está en Ajustes
+    \flecha Apps \flecha Micros Tempo \flecha Batería. En algunos teléfonos
+    (Xiaomi, Huawei, Oppo) además hay que permitir el \emph{inicio automático}.
   \item \textbf{La hora automática.} Ajustes \flecha Sistema \flecha Fecha y
     hora \flecha \emph{Establecer la hora automáticamente}. Con el reloj corrido
     el servidor tiene que adivinar cuándo se tomó cada posición.
 \end{enumerate}
 
 \begin{center}
-\cel{a06-instalar-apk}{1. Instalar la APK.}\hfill
+\cel{a06-instalar-apk}{1. Si te mandaron la APK.}\hfill
 \cel{a01-ubicacion}{2. La primera pregunta.}\hfill
 \cel{a02-ubicacion-siempre}{2. Después: todo el tiempo.}
 
@@ -1048,7 +1147,7 @@ importante:
     GPS simulado. Es una sospecha, para preguntar; no acusa a nadie.
   \item \enambar{RELOJ ATRASADO}: la hora del celular está corrida; el sistema
     ya lo corrige.
-  \item \rotulo{batería 62\,\% · cargando · app 0.3.0}: cómo está el
+  \item \rotulo{batería 62\,\% · cargando · app 0.3.8}: cómo está el
     teléfono del que la maneja. En ámbar cuando hace falta hacer algo:
     \enambar{SE ESTÁ POR APAGAR} (10\,\% o menos, sin cargar),
     \enambar{AHORRO DE BATERÍA ACTIVADO} (Android le puede cortar la señal a
@@ -1059,9 +1158,9 @@ importante:
     en dos teléfonos (o en un teléfono y la web) en los últimos cinco minutos.
     El GPS lo manda uno solo: el último en el que tocó \boton{SALIR A RUTA}
     (sección \ref{sec:dosaparatos}). Si ése no es el que va en la combi, la
-    combi desaparece del mapa. Para dejar uno, el chofer toca \boton{CERRAR
-    TODAS MIS SESIONES} en su Perfil y vuelve a entrar en el teléfono de la
-    combi; si no puede, se le resetea la contraseña.
+    combi desaparece del mapa. Para dejar uno, el chofer toca \boton{Cerrar
+    sesión en todos los teléfonos} en su Perfil (\rotulo{Contraseña y
+    sesiones}) y vuelve a entrar en el teléfono de la combi; si no puede, se le resetea la contraseña.
 \end{itemize}
 
 Arriba de la lista, un recuadro ámbar avisa las combis \textbf{fuera del
@@ -1332,21 +1431,24 @@ cosas, que se use su ubicación durante el turno. Arriba de la lista,
 abrirlo:
 
 \begin{itemize}
-  \item cada persona con su estado: \emph{firmó el 11/11/2026}, \emph{falta
-    firmar} o \emph{firmó la versión 2026-11-04: falta firmar la nueva};
-  \item \boton{Anotar firma}, con la fecha del papel;
+  \item cada persona con su estado: \emph{firmó el 22/12/2026} (con o sin caja
+    negra), \emph{falta firmar} o \emph{firmó la versión 2026-11-11: falta
+    firmar la nueva};
+  \item \boton{Anotar firma}, con la fecha del papel y si \boton{Marcó la caja
+    negra} (va aparte: se puede firmar lo demás y no eso);
   \item \boton{Lo retiró}, con cómo lo pidió (retirarlo no apaga nada: lo
     anota, y qué hacer es decisión de la cooperativa);
   \item el enlace \emph{(abrir para imprimir)} al formulario.
 \end{itemize}
 
 \begin{importante}
-El formulario vigente es la \textbf{versión 2026-11-11}. Agrega dos cosas que
-el sistema guardaba y la versión anterior no decía: los \textbf{lugares
-puntuales del turno} (dónde salió a ruta, se ausentó o terminó, que suele ser
-su casa; dónde se cortó la señal o paró) y las \textbf{marcas automáticas}
+El formulario vigente es la \textbf{versión 2026-12-22}. Agrega, en una casilla
+aparte, la \textbf{velocidad y la caja negra} (sección \ref{sec:caja}): quien no
+la marca trabaja igual y no se le guarda la velocidad. Sigue diciendo lo de la
+versión anterior: los \textbf{lugares puntuales del turno} (dónde salió a ruta,
+se ausentó o terminó, que suele ser su casa) y las \textbf{marcas automáticas}
 («GPS sospechoso», «entrada tardía»…), que son avisos para que una persona los
-mire y no deciden nada solas. Quien firmó la del 04/11 tiene que firmar la
+mire y no deciden nada solas. Quien firmó una versión vieja tiene que firmar la
 nueva. La cooperativa guarda el original firmado y le da una copia; la hoja de
 registro y los demás formularios están en la carpeta \texttt{legal/}.
 \end{importante}
@@ -1471,6 +1573,36 @@ para acusar.
 
 \pc{d14-donde-se-traba}{Dónde se traba la ruta.}
 
+\subsection{Ritmo de la ruta}
+\label{sec:ritmo}
+
+\emph{Dónde se traba} muestra las paradas largas, de más de tres minutos. El
+\textbf{ritmo} muestra todo lo demás: a qué velocidad avanza la ruta, pedazo por
+pedazo, a cada hora. Se elige la ruta y la clase de día (\boton{Lunes a
+viernes}, \boton{Sábado} o \boton{Domingo}) y salen tres cosas:
+
+\begin{itemize}
+  \item \textbf{Cuánto toma la vuelta}, según la hora en que se sale. Sirve para
+    armar los horarios y saber cuántas combis hacen falta a cada hora.
+  \item \textbf{Cómo avanza la ruta de punta a punta}: una fila por hora y un
+    cuadrito por pedazo de calle (200 metros; en una ruta larga se juntan dos o
+    más), más fuerte donde se va más lento. Al pasar el mouse dice el kilómetro
+    y la velocidad promedio.
+  \item \textbf{Donde más se pierde tiempo}: los doce lugares con más diferencia
+    entre su peor hora y su mejor hora, con el enlace al mapa.
+\end{itemize}
+
+\pc{d14b-ritmo}{El ritmo de la ruta, de lunes a viernes.}
+
+\begin{nota}[Cómo leerlo sin equivocarse]
+Junta las últimas \textbf{cuatro semanas} y muestra un pedazo recién cuando tuvo
+\textbf{5 pasadas} a esa misma hora: los primeros días sale casi vacío, y el
+sábado y el domingo tardan más en llenarse. Dice \textbf{dónde y cuándo} se va
+lento, no \textbf{por qué}: un semáforo, un paradero y una cola se ven igual. Y
+solo conoce las calles por donde pasan sus combis. No guarda qué combi ni qué
+chofer fue. Si se corrige el dibujo del recorrido, empieza de nuevo.
+\end{nota}
+
 \subsection{Informes}
 
 Descargas en \textbf{CSV} (se abren en Excel) para un rango de fechas de hasta
@@ -1487,7 +1619,7 @@ el período, con qué se midió y en qué huso horario están las horas.
 
 \textbf{Empresa} muestra los datos de la cooperativa, entre ellos la
 \textbf{central para emergencias} (el número al que llama o manda el SMS un
-chofer cuyo SOS no salió). Los corrige la gerencia.
+chofer cuyo SOS no salió) y el del \textbf{serenazgo}. Los corrige la gerencia.
 
 \textbf{Actividad} es el registro de todo lo que se hizo en el panel de esta
 cooperativa: altas, cambios de clave, cambios de objetivo, correcciones de
@@ -1516,8 +1648,8 @@ cuenta (la da de alta la central), y ve todo lo que ve Despacho. Además:
   \item administra los \textbf{activos}: da de alta las combis con su placa;
   \item tiene la pestaña \textbf{Números}, con el cumplimiento del período;
   \item si su cuenta es de \textbf{toda la cooperativa}: corrige los datos y
-    el logo de la empresa y carga el \textbf{teléfono de la central para
-    emergencias};
+    el logo de la empresa, carga el \textbf{teléfono de la central para
+    emergencias} y decide sobre la \textbf{caja negra};
   \item cambia la clave de las cuentas de Despacho (un Despacho no puede
     tocar la de otro).
 \end{itemize}
@@ -1546,7 +1678,40 @@ internet (sección \ref{sec:sos}). \textbf{Conviene cargarlo el primer día}: si
 choferes y el panel: es la señal de que el sistema es de su cooperativa. Sin
 logo se muestran las iniciales.
 
+El \textbf{teléfono del serenazgo} es opcional y cambia según la municipalidad
+del distrito. Cargado, les aparece a los choferes entre los teléfonos de
+emergencia (sección \ref{sec:telefonos}).
+
 \pc{g03-empresa}{Los datos y el logo de la cooperativa.}
+
+\section{Velocidad y caja negra}
+\label{sec:caja}
+
+Está en \textbf{Empresa}, más abajo, y solo la ve la gerencia de toda la
+cooperativa. Viene \textbf{apagada}. Prendida, guarda por dónde y a qué velocidad
+va cada combi, para poder reconstruir un accidente.
+
+\begin{itemize}
+  \item \textbf{El detalle se borra solo a las 72 horas.}
+  \item \textbf{Si hay un SOS}, quedan congelados los 30 minutos de antes y los 10
+    de después. El sistema no deja cambiarlos ni borrarlos antes de su plazo:
+    un año. \boton{Fue un accidente} los guarda cinco años.
+  \item \textbf{Si hubo un accidente y nadie pidió SOS}: \boton{Congelar un
+    accidente sin SOS}, con la combi, la hora y qué pasó. Solo alcanza las
+    últimas 72 horas y no se puede deshacer.
+  \item \boton{Bajar} descarga lo congelado. Cada descarga queda en la Actividad.
+  \item \textbf{El límite} es uno para toda la cooperativa; viene en 50 km/h.
+\end{itemize}
+
+\begin{importante}[Es de los dos lados]
+La gerencia \textbf{no ve los excesos de cada chofer}: los ve cada uno en su
+Perfil. Solo se guarda la velocidad de quien marcó la casilla en su
+consentimiento. Y si la policía o la fiscalía piden lo guardado, la cooperativa
+tiene que entregarlo, la favorezca o no. Antes de prenderla, que los choferes lo
+sepan y que un abogado revise los formularios.
+\end{importante}
+
+\pc{g05-caja-negra}{Velocidad y caja negra, apagada.}
 
 \section{Números}
 
@@ -1737,17 +1902,22 @@ donde se ven así. Las acciones de la central figuran como \textbf{CREADOR}.
     toca \boton{SALIR A RUTA} acá; y cierra la otra sesión (sección
     \ref{sec:dosaparatos}).
   \item[«No me sonó nada».] Revisar, en este orden: que el modo sea
-    \boton{SONIDO} (Perfil \flecha \rotulo{AVISOS EN RUTA}), que el
+    \boton{Sonido} (Perfil \flecha \rotulo{Avisos en ruta}), que el
     \textbf{volumen de la música} no esté en cero, y que estés en ruta: en la
-    puerta y en ausente no suenan. En \boton{ZUMBIDO}, si no vibra nada,
+    puerta y en ausente no suenan. En \boton{Zumbido}, si no vibra nada,
     revisar que la vibración esté prendida en los Ajustes de Android. El aviso de Despacho además necesita el
     permiso de notificaciones.
   \item[«Despacho me escribió y no me enteré».] La notificación sale sólo
     con la app atrás o la pantalla apagada, y en hasta diez segundos. Si no
     sale nunca, revisar el permiso de notificaciones y que el canal
     \emph{Mensajes de Despacho} no esté silenciado en los Ajustes de Android.
-  \item[«En la puerta dice GPS APAGADO».] Es lo normal: en la puerta el
-    teléfono no manda su ubicación. Se prende al tocar \boton{SALIR A RUTA}.
+  \item[«Aprieto el reloj y no salgo a ruta».] Hay que \textbf{mantenerlo}
+    apretado hasta que selle. Si se abre \emph{Prende el GPS para salir} o
+    aparece una tarjeta con algo que falta, se arregla con su botón.
+  \item[«El reloj no suena».] Perfil \flecha \rotulo{Avisos en ruta} \flecha
+    \boton{Reloj marcador}. Si dice que el teléfono lo tocó, es el
+    \textbf{volumen de la música}. Si dice \emph{No sonó}, manda una captura a
+    quien te ayuda.
   \item[«Mi clave no entra y la escribo bien».] Si la clave se creó con un
     espacio, ya no sirve: los campos sacan los espacios. Que Despacho la
     resetee.
@@ -1799,6 +1969,8 @@ donde se ven así. Las acciones de la central figuran como \textbf{CREADOR}.
     atrás, en el mismo tramo.
   \item[Cadena.] Las combis que están en ruta y confirmadas sobre el
     recorrido: las que se miden entre sí.
+  \item[Caja negra.] El recorrido y la velocidad de una combi, guardados 72
+    horas. Con un SOS, los 40 minutos de alrededor quedan congelados.
   \item[Cumplimiento.] Porcentaje de vueltas cuya brecha promedio estuvo en
     objetivo.
   \item[Entrada tardía.] Meterse a la ruta más allá del 15\,\% del circuito.
@@ -1820,6 +1992,9 @@ donde se ven así. Las acciones de la central figuran como \textbf{CREADOR}.
   \item[Presencia.] Lo que declara el chofer: en ruta, ausente o fuera.
   \item[Puerta.] La pantalla de después de entrar: todavía no se salió a ruta,
     no se cuentan horas ni se manda la ubicación.
+  \item[Reloj marcador.] El botón de la app Android para salir a ruta: se
+    mantiene apretado y sella la tarjeta con la hora.
+  \item[Ritmo.] A qué velocidad avanza la ruta en cada pedazo y a cada hora.
   \item[Supervisor.] La cuenta de Despacho sin ruta fija: ve todas las rutas de
     la cooperativa y puede pasar combis de una a otra.
   \item[Trazado.] Un dibujo del recorrido de una ruta (ida y retorno). Una ruta
@@ -1911,8 +2086,11 @@ aplican cuando el chofer no está en ruta; en el perfil se ve la fecha
 atrás.
 
 No sirve para cambios \textbf{nativos} (un permiso, un módulo nuevo, la
-versión de Expo): para eso se sube la versión y se compila una APK nueva con
-\texttt{compilar-app.bat}. El programa no publica si hay cambios locales sin
+versión de Expo): para eso se sube la versión y se compila una app nueva con
+\texttt{compilar-app.bat}. Los teléfonos que se quedan con la versión anterior
+\textbf{dejan de recibir arreglos} hasta que instalan la nueva. A la app de
+Google Play los arreglos le llegan por su propio canal: opción
+\texttt{[3]} de \texttt{publicar-arreglo.bat}. El programa no publica si hay cambios locales sin
 subir al repositorio.
 
 \end{document}

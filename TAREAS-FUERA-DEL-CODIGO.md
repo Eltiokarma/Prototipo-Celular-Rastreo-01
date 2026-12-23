@@ -10,6 +10,16 @@ se reconectan solas). Conviene hacerlo fuera de hora pico.
 
 ---
 
+## 0. Lo de ahora (23/12): Google Play y el primer grupo
+
+- [ ] **Instalar la 0.3.8** en tus teléfonos: `compilar-app.bat` → [3] para el
+      tuyo, [1] para los choferes que ya tengan la APK. Los que se queden en la
+      0.3.7 ya no reciben arreglos.
+- [ ] **Conectar `app.microstempo.com`** (`DOMINIO.md`, pasos 1 a 5).
+- [ ] **Google Play**: la lista de ocho pasos está al empezar `PLAYSTORE.md`.
+- [ ] **Hablar con los choferes**: a quién, qué decirles y qué anotar, en
+      `PILOTO.md`. No hace falta esperar a Play para empezar a conversar.
+
 ## 1. Antes de que nada más: lo que ya está en el servidor
 
 - [ ] **`TZ` = `America/Lima`.** Sin ella el servidor corre en UTC: «hoy», los
@@ -56,8 +66,8 @@ se reconectan solas). Conviene hacerlo fuera de hora pico.
       11/11, que es JavaScript — el SOS en la puerta, la central sin sesión,
       el latido, el SOS que no se duplica, el aviso de «tu GPS dejó de
       mandar», la vuelta sola a casa y la galería sin permiso.
-- [ ] **La próxima APK** (la de Play): sumar `blockedPermissions` como dice
-      `PLAYSTORE.md` §3, subir `"version"` y anotar lo nativo.
+- [x] ~~**La próxima APK** (la de Play): bloquear los permisos de más~~. Hecho en
+      la 0.3.8.
 
 ## 2. Unir la rama y sacar la APK 0.3.0
 

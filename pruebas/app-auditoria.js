@@ -91,11 +91,11 @@ let servidor = null;
     /export function notificarSinRol\(motivo\) \{\s*\/\/[^\n]*\n\s*apagarVigiaDeSilencio\(\)/.test(notif));
 
   console.log('\nC. PLAY STORE: LA GALERÍA SIN PERMISO');
-  // `blockedPermissions` es nativo: va con la próxima APK (PLAYSTORE.md §3),
-  // para que los arreglos de JavaScript lleguen ya por EAS Update a la 0.3.0
-  const playstore = fs.readFileSync(RAIZ + '/PLAYSTORE.md', 'utf8');
-  ok('la próxima APK bloquea READ_MEDIA_* y READ_EXTERNAL_STORAGE (anotado en PLAYSTORE.md)',
-    /"blockedPermissions": \[[\s\S]*READ_MEDIA_IMAGES[\s\S]*READ_EXTERNAL_STORAGE[\s\S]*\]/.test(playstore));
+  // Desde la 0.3.8 están bloqueados en la app misma, no anotados para después
+  const bloqueados = (JSON.parse(fs.readFileSync(RAIZ + '/app/app.json', 'utf8')).expo.android.blockedPermissions) || [];
+  const deMas = ['READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO', 'READ_MEDIA_VISUAL_USER_SELECTED', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE',
+    'SYSTEM_ALERT_WINDOW', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK'].filter(x => !bloqueados.includes('android.permission.' + x));
+  ok('la APK bloquea la galería, el almacenamiento y lo que suman las librerías sin que se use', deMas.length === 0, deMas.join(', '));
   const foto = fs.readFileSync(RAIZ + '/app/foto.js', 'utf8');
   const elegir = foto.slice(foto.indexOf('export async function elegirFoto'));
   ok('elegir una foto no pide permiso de galería (el selector del sistema no lo necesita)',

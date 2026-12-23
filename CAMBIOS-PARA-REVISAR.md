@@ -3076,10 +3076,38 @@ cada marca puede cambiarlas. Hay que verlo en el Poco y en el Redmi.
 
 **Pruebas.** `sonidos` y `nativas` ampliadas. **Manual:** no.
 
+## 61. La web al día, Google Play y el primer grupo (23/12). App 0.3.8
+
+**Qué.**
+- **La web del chofer** tiene los teléfonos de emergencia (en la puerta y en
+  las tres páginas de ruta) y «Tu velocidad» (en la puerta, si la cooperativa
+  la mide y la persona lo aceptó). Los mismos textos de la app.
+- **App 0.3.8, solo permisos**: bloqueados la galería, el almacenamiento,
+  «mostrar sobre otras apps» y la reproducción de medios en primer plano. Los
+  sumaban las librerías. **Es nativo: los teléfonos con la 0.3.7 dejan de
+  recibir arreglos hasta instalar la nueva.**
+- **La política de privacidad** dice «Micros Tempo (control de ruta)», como la
+  tienda. El consentimiento y el contrato siguen diciendo «Control de ruta»:
+  cambiarlos es una versión nueva para firmar, mejor junto con lo que pida el
+  abogado.
+- **`PLAYSTORE.md`** reescrito para la app de hoy, con los textos para copiar.
+  **`PILOTO.md`**, nuevo: el grupo de choferes. **`tienda/`**: el ícono y el
+  gráfico de la ficha.
+- **El manual**, al día con los bloques 56 a 61.
+
+**Mirar.** `app.microstempo.com` tiene que responder antes de compilar para
+Play: la app nace apuntando ahí.
+
+**Pruebas.** `web-hojas` (nueva); `app-auditoria` ahora mira los permisos en
+`app.json`. **Manual:** sí.
+
 ## Para el manual
 
-**Falta pasar el bloque 58 (22/12)**: el botón de emergencias, «Tu velocidad»,
-«Ritmo de la ruta» y la caja negra, con sus capturas.
+**Al día el 23/12:** `manual.tex` y `manual.pdf` cubren los bloques 56 a 61: el
+reloj marcador, la ayuda, Perfil por filas, los teléfonos de emergencia, «Tu
+velocidad», «Ritmo de la ruta» y la caja negra. Las capturas se sacaron de
+nuevo, con el mapa propio; nuevas: c02d, d14b y g05. **Faltan capturas de la
+APK**: el reloj de la puerta y Perfil.
 
 **Al día el 21/12:** `manual.tex` y `manual.pdf` cubren el bloque 55: los tres
 modos de aviso, con la tabla de cómo suena y cómo vibra cada uno, y que el SOS

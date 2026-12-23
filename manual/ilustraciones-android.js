@@ -18,7 +18,7 @@ const RAIZ = path.join(__dirname, '..');
 const { chromium } = require(RAIZ + '/pruebas/node_modules/playwright-core');
 const IMG = process.env.IMG_DIR || path.join(__dirname, 'img');
 
-const APP = 'Control de ruta';
+const APP = 'Micros Tempo';
 const ICONO_APP = `<span class="ico-app"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="7"/><path d="M12 8v4l3 2"/></svg></span>`;
 
 const CSS = `
@@ -33,7 +33,7 @@ const CSS = `
   h1 { font-size: 30px; font-weight: 400; padding: 18px 24px 22px; line-height: 1.2; }
   .sub { font-size: 14px; color: #44474E; padding: 0 24px 16px; line-height: 1.45; }
   .cab-app { display: flex; align-items: center; gap: 14px; padding: 4px 24px 18px; font-size: 16px; }
-  .ico-app { width: 40px; height: 40px; border-radius: 12px; background: #1668C4; display: grid; place-items: center; flex-shrink: 0; }
+  .ico-app { width: 40px; height: 40px; border-radius: 12px; background: #2580CF; display: grid; place-items: center; flex-shrink: 0; }
   .grupo { margin: 0 16px 14px; background: #FFFFFF; border-radius: 24px; overflow: hidden; }
   .titulo-grupo { font-size: 14px; color: #0B57D0; font-weight: 500; padding: 16px 24px 8px; }
   .fila { display: flex; align-items: center; gap: 16px; padding: 16px 20px; min-height: 64px; position: relative; }
