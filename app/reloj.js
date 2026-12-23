@@ -17,7 +17,7 @@
 import React from 'react';
 import { View, Animated, Easing, PanResponder, StyleSheet } from 'react-native';
 import Svg, { Path, Rect, Circle, G, Defs, LinearGradient, Stop, ClipPath, Text as T } from 'react-native-svg';
-import { vibrarSiSePuede, prepararReloj, sonarReloj } from './sonidos';
+import { vibrarSiSePuede, prepararReloj, sonarReloj, callarTecla } from './sonidos';
 
 export const MANTENER_MS = 700;
 const LADO = 340;              // el dibujo está en una retícula de 340 × 340
@@ -181,7 +181,7 @@ export function RelojMarcador({ C, combi, gpsListo, salio, onDisparar, onSellado
   React.useEffect(() => {
     montado.current = true;
     prepararReloj();
-    return () => { montado.current = false; clearTimeout(espera.current); clearTimeout(tope.current); };
+    return () => { montado.current = false; callarTecla(); clearTimeout(espera.current); clearTimeout(tope.current); };
   }, []);
 
   const enderezar = () => { mover(a.giroX, 0, 200).start(); mover(a.giroY, 0, 200).start(); };
@@ -201,7 +201,7 @@ export function RelojMarcador({ C, combi, gpsListo, salio, onDisparar, onSellado
     enderezar();
     setPista('Marcando salida');
     vibrarSiSePuede([0, 50, 40, 70]);
-    sonarReloj('baja');
+    callarTecla(); sonarReloj('baja');
     if (!vivo.current.quieto) {
       mover(a.tarjeta, 1, 120).start();
       Animated.sequence([mover(a.golpe, 1, 80, Easing.linear), mover(a.golpe, 0, 120, Easing.linear)]).start();
@@ -253,6 +253,7 @@ export function RelojMarcador({ C, combi, gpsListo, salio, onDisparar, onSellado
   const cancelar = () => {
     if (ocupado.current || !espera.current) return;
     clearTimeout(espera.current); espera.current = null;
+    callarTecla();
     setPista('Mantén apretado un poco más');
     soltar();
   };

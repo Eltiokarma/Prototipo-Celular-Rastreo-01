@@ -110,10 +110,10 @@ console.log('\nLAS OTRAS VIBRACIONES DE LA APP');
 // sonidos.js de verdad, con el teléfono simulado: qué suena y qué vibra
 const sinImports = (t) => t.replace(/^import .*$/gm, '').replace(/^export (async function|function|const|let)/gm, '$1');
 function telefono(disco = {}, { lento = false } = {}) {
-  const r = { disco: { ...disco }, tonos: [], cargados: [], zumbidos: [], ahora: 1_000_000, soltar: [] };
+  const r = { disco: { ...disco }, tonos: [], cortes: [], cargados: [], zumbidos: [], ahora: 1_000_000, soltar: [] };
   const env = {
     Vibration: { vibrate: (p) => r.zumbidos.push(p) },
-    createAudioPlayer: (f) => (r.cargados.push(f), { seekTo: async () => {}, play: () => r.tonos.push(f) }),
+    createAudioPlayer: (f) => (r.cargados.push(f), { seekTo: async () => {}, play: () => r.tonos.push(f), pause: () => r.cortes.push(f) }),
     setAudioModeAsync: async (m) => { r.radio = m.interruptionMode; },
     SecureStore: {
       getItemAsync: (k) => (lento ? new Promise(res => r.soltar.push(() => res(r.disco[k] ?? null)))
@@ -124,7 +124,7 @@ function telefono(disco = {}, { lento = false } = {}) {
     Date: class extends Date { static now() { return r.ahora; } },
   };
   const m = new Function(...Object.keys(env), sinImports(son) +
-    '\nreturn { prepararReloj, sonarReloj, modoAvisos, fijarModoAvisos, avisar, vibrarSiSePuede, restoDelZumbido, ZUMBIDOS, SONIDOS, modoGuardado };')(...Object.values(env));
+    '\nreturn { callarTecla, prepararReloj, sonarReloj, modoAvisos, fijarModoAvisos, avisar, vibrarSiSePuede, restoDelZumbido, ZUMBIDOS, SONIDOS, modoGuardado };')(...Object.values(env));
   return { ...m, r };
 }
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -167,8 +167,19 @@ const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const b = fs.readFileSync(DIR + `reloj-${n}.wav`), seg = b.readUInt32LE(40) / b.readUInt32LE(28);
       let alto = 0, donde = 0;
       for (let i = 44; i < b.length; i += 2) if (Math.abs(b.readInt16LE(i)) > alto) { alto = Math.abs(b.readInt16LE(i)); donde = (i - 44) / 2 / b.readUInt32LE(24); }
-      ok(`reloj-${n}: corto, y el golpe está al principio`, seg < 0.4 && donde < 0.06 && alto > 15000, [seg, donde, alto]);
-    } }
+      if (n === 'tecla') {
+        const mantener = Number(/const MANTENER_MS = (\d+)/.exec(reloj)[1]) / 1000;
+        const parte = (a, z) => { let m = 0; for (let t = Math.round(a * 22050); t < z * 22050; t++) m = Math.max(m, Math.abs(b.readInt16LE(44 + t * 2))); return m; };
+        ok('reloj-tecla: suena todo lo que se mantiene apretado', seg >= mantener && seg < mantener + 0.1 && [0, 1, 2, 3, 4, 5, 6].every(k => parte(k / 10, k / 10 + 0.1) > 3000), [seg, mantener]);
+        ok('y va subiendo', parte(0.55, 0.7) > 1.3 * parte(0.1, 0.25));
+      } else ok(`reloj-${n}: corto, y el golpe está al principio`, seg < 0.4 && donde < 0.06 && alto > 15000, [seg, donde, alto]);
+    }
+    { const s = telefono(); await s.prepararReloj();
+      const apretar = s.sonarReloj('tecla'); s.callarTecla(); await apretar;
+      ok('un toque que se suelta enseguida no deja la cuerda sonando', s.r.tonos.length === 0, s.r.tonos);
+      await s.sonarReloj('tecla'); s.callarTecla();
+      ok('y si ya sonaba, se corta', igual(s.r.tonos, ['reloj-tecla']) && s.r.cortes.at(-1) === 'reloj-tecla', s.r); }
+    ok('se corta al soltar, al picar y al irse de la pantalla', reloj.split('callarTecla()').length === 4); }
 
   console.log('\nLOS ZUMBIDOS SE DISTINGUEN SIN MIRAR');
   { const { ZUMBIDOS } = telefono();

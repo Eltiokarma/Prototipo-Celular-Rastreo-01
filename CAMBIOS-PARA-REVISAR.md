@@ -3037,7 +3037,8 @@ pantalla), `sos-sin-red`, `sintaxis` y la regresión completa.
 
 ## 59. El reloj marcador suena (23/12)
 
-**Qué.** Clic al apoyar el dedo, golpe cuando la tarjeta entra y crac al
+**Qué.** Clic al apoyar el dedo y una cuerda que se carga mientras se mantiene
+(0,7 s; si se suelta, se corta), golpe cuando la tarjeta entra y crac al
 sellar. El crac sale sólo con la salida declarada: si algo la impide, no se
 oye. Suenan en modo «Sonido»; en «Zumbido» y «Apagado», no. No bajan la radio.
 

@@ -51,7 +51,8 @@ export const SONIDOS = Object.keys(FUENTES);
 
 // El reloj marcador (23/12): lo que se oye al picar. No son avisos; son el
 // ruido de la máquina, así que no bajan la radio.
-//   tecla  el clic, al apoyar el dedo
+//   tecla  el clic al apoyar el dedo, y la cuerda que se va cargando los 0,7 s
+//          que hay que mantenerlo. Si se suelta antes, se corta ahí
 //   baja   el golpe, cuando la tarjeta entra
 //   sella  el crac del sello: SOLO con la salida ya declarada. Si falta un
 //          permiso o la combi es de otro, no se oye
@@ -135,7 +136,7 @@ export async function vibrarSiSePuede(patron) {
 const reproductores = {};
 const reproductor = (cual) => reproductores[cual] ||
   (reproductores[cual] = createAudioPlayer(FUENTES[cual] || DEL_RELOJ[cual]));
-async function tocar(cual, interruptionMode = 'duckOthers') {
+async function tocar(cual, interruptionMode = 'duckOthers', sigue = () => true) {
   try {
     // En cada sonido y no una vez: la nota de voz cambia el modo al grabar
     await setAudioModeAsync({
@@ -144,7 +145,7 @@ async function tocar(cual, interruptionMode = 'duckOthers') {
     });
     const r = reproductor(cual);
     await r.seekTo(0);
-    r.play();
+    if (sigue()) r.play();
   } catch {}
 }
 
@@ -155,9 +156,18 @@ export async function prepararReloj() {
   try { Object.keys(DEL_RELOJ).forEach(reproductor); } catch {}
 }
 // En zumbido y en apagado el reloj no suena: la vibración va aparte
+let vezTecla = 0;
 export async function sonarReloj(cual) {
-  if (!DEL_RELOJ[cual] || await modoAvisos() !== 'sonido') return;
-  await tocar(cual, 'mixWithOthers');
+  if (!DEL_RELOJ[cual]) return;
+  const vez = cual === 'tecla' ? ++vezTecla : null;
+  if (await modoAvisos() !== 'sonido') return;
+  // Un toque muy corto puede soltarse antes de que llegue a sonar
+  await tocar(cual, 'mixWithOthers', () => vez === null || vez === vezTecla);
+}
+// Se soltó la tecla, o ya picó: la cuerda deja de sonar
+export function callarTecla() {
+  vezTecla++;
+  try { reproductores.tecla?.pause(); } catch {}
 }
 
 // Un aviso, como lo eligió el chofer. `probar`: los botones de Perfil, donde

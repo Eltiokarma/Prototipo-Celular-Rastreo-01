@@ -71,6 +71,16 @@ function maquina(ms, pico, golpes) {
   const nFin = Math.round(TASA * 0.02);
   return out.map((v, i) => v / alto * pico * Math.min(1, (out.length - i) / nFin));
 }
+function cuerda(desde, hasta) {
+  const dientes = [];
+  for (let t = desde; t < hasta;) {
+    const p = (t - desde) / (hasta - desde), f = 0.35 + 0.5 * p;
+    dientes.push([t, golpe({ ms: 40, ruido: 0.5 * f, chasquido: 1.8,
+      modos: [[1300 + 900 * p, 0.55 * f, 6], [650 + 350 * p, 0.45 * f, 9]] })]);
+    t += 62 - 30 * p;
+  }
+  return dientes;
+}
 const silencio = (ms) => new Float32Array(Math.round(TASA * ms / 1000));
 
 function unir(partes) {
@@ -116,8 +126,11 @@ const SONIDOS = {
   ]),
   // El reloj marcador (23/12): clic de la tecla, golpe de la tarjeta al entrar
   // y crac del sello, que son dos golpes pegados y un resto de resorte.
-  'reloj-tecla': maquina(130, 0.55, [
+  // La tecla dura lo que hay que mantenerla (MANTENER_MS de app/reloj.js): tras
+  // el clic, los dientes de una cuerda, cada vez más juntos, agudos y fuertes.
+  'reloj-tecla': maquina(720, 0.6, [
     [4, golpe({ ms: 60, ruido: 0.7, chasquido: 2.5, modos: [[2300, 0.5, 6], [1150, 0.4, 9]] })],
+    ...cuerda(90, 690),
   ]),
   'reloj-baja': maquina(220, 0.8, [
     [4, golpe({ ms: 180, ruido: 0.6, chasquido: 5, modos: [[430, 0.8, 32], [760, 0.5, 20], [1500, 0.25, 9]] })],
