@@ -208,6 +208,31 @@ function sembrarHistorial() {
   db.close();
 }
 
+// ─── El ritmo de la ruta: cuatro semanas de pasadas inventadas ───────────
+// Con la forma que tiene una ruta de verdad: tramos lentos por el centro, más
+// a las 7, a la 1 y a las 6 de la tarde.
+async function sembrarRitmo() {
+  const token = await entrar(D.DESPACHO, D.CLAVE_DESPACHO);
+  const { largoM, celdaM } = await pedir('/admin/ritmo?ruta=18A', { token });
+  const db = new Database(DB);
+  const { variantId } = db.prepare("SELECT variantId FROM route_variants WHERE routeId = '18A' AND activa = 1").get();
+  const ins = db.prepare('INSERT OR REPLACE INTO ritmo VALUES (@routeId, @variantId, @largoM, @celda, @dia, @hora, @semana, @pasadas, @segundos, @detenidas, @segDetenida)');
+  const hoy = new Date(), lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - ((hoy.getDay() + 6) % 7)).getTime();
+  const celdas = Math.floor(largoM / celdaM);
+  const punta = { 6: 0.2, 7: 1, 8: 0.7, 12: 0.6, 13: 0.9, 17: 0.6, 18: 1, 19: 0.6 };
+  db.transaction(() => {
+    for (let semana = 1; semana <= 3; semana++) for (let hora = 6; hora <= 19; hora++) for (let celda = 0; celda < celdas; celda++) {
+      const x = celda / celdas, cerca = (c, a) => Math.exp(-(((x - c) / a) ** 2));
+      const centro = cerca(0.26, 0.05) + cerca(0.71, 0.06) + 0.5 * cerca(0.43, 0.02);
+      const kmh = 27 - 5 * Math.abs(Math.sin(celda * 1.7)) - centro * (7 + 11 * (punta[hora] || 0));
+      const pasadas = 12 + (celda * 7 + hora) % 5, detenidas = Math.round(pasadas * Math.min(0.85, 0.08 + centro * 0.6));
+      ins.run({ routeId: '18A', variantId, largoM, celda, dia: 'lab', hora, semana: lunes - semana * 7 * 86400_000,
+        pasadas, segundos: Math.round(pasadas * celdaM / (Math.max(6, kmh) / 3.6)), detenidas, segDetenida: detenidas * (22 + Math.round(centro * 25)) });
+    }
+  })();
+  db.close();
+}
+
 // ─── El navegador ───────────────────────────────────────────────────────
 let browser = null;
 async function contexto({ ancho = 1440, alto = 900, escala = 1, movil = false } = {}) {
@@ -382,6 +407,9 @@ const clic = (p, sel, ms = 1200) => p.click(sel, { timeout: 6000 }).then(() => p
     await ge.setInputFiles('input[type="file"]', { name: 'logo.png', mimeType: 'image/png', buffer: png });
     await ge.waitForTimeout(2500);
     await foto(ge, 'g03-empresa');
+    await ge.locator('[data-caja-negra]').evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await ge.waitForTimeout(600);
+    await foto(ge, 'g05-caja-negra');
   });
 
   // ── 3. DESPACHO da de alta a la gente ─────────────────────────────────
@@ -431,6 +459,7 @@ const clic = (p, sel, ms = 1200) => p.click(sel, { timeout: 6000 }).then(() => p
   });
 
   sembrarHistorial();
+  await paso('historial: el ritmo de la ruta', sembrarRitmo);
   await arrancarFlota();
 
   // ── 4. EL CHOFER (el teléfono de Rufino) ──────────────────────────────
@@ -462,6 +491,9 @@ const clic = (p, sel, ms = 1200) => p.click(sel, { timeout: 6000 }).then(() => p
     await ch.waitForSelector('[data-combis]', { timeout: 8000 }).catch(() => {});
     await ch.waitForTimeout(600);
     await foto(ch, 'c02-puerta');
+    await clic(ch, '[data-emergencias]', 700);
+    await foto(ch, 'c02d-emergencias');
+    await clic(ch, '[role="dialog"] button:has-text("Cerrar")', 500);
     // Elegir la que maneja otro pide confirmar el relevo; acá se cancela
     if (await ch.$('[data-combi="M-07"]')) {
       await clic(ch, '[data-combi="M-07"]', 500);
@@ -710,6 +742,7 @@ const clic = (p, sel, ms = 1200) => p.click(sel, { timeout: 6000 }).then(() => p
     for (const [boton, nombre] of [
       ['Personas', 'd07-personas'], ['Vehículos', 'd09-vehiculos'], ['Turnos', 'd10-turnos'],
       ['Rutas', 'd11-rutas'], ['Vueltas', 'd13-vueltas'], ['Dónde se traba', 'd14-donde-se-traba'],
+      ['Ritmo de la ruta', 'd14b-ritmo'],
       ['Informes', 'd15-informes'], ['Empresa', 'd16-empresa'], ['Actividad', 'd17-actividad'],
     ]) {
       await clic(de, `button:has-text("${boton}")`, 2200);
