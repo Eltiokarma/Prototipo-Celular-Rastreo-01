@@ -710,6 +710,9 @@
   // La marca y el teléfono de la central (PENDIENTES 0.5), para tenerlo al
   // día sin volver a entrar
   const pedirMarca = (token) => pedirConToken('/marca', token);
+  // Los números del chofer. En la web sólo se usa `velocidad`, que es null si
+  // la caja negra está apagada o la persona no la aceptó.
+  const pedirPerfil = (token, dias = 7) => pedirConToken(`/perfil?dias=${dias}`, token);
   // La última posición si es reciente (la misma regla que el SOS): para el
   // SMS a la central cuando el SOS no sale por internet
   // ¿Contesta el servidor? Para el ingreso, que decía «Conectado» antes de
@@ -735,6 +738,7 @@
     login,
     misCombis,
     pedirMarca,
+    pedirPerfil,
     posicionReciente,
     alcanzable,
     elegirCombi,
