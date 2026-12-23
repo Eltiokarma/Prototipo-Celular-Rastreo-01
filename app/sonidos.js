@@ -49,6 +49,18 @@ const FUENTES = {
 };
 export const SONIDOS = Object.keys(FUENTES);
 
+// El reloj marcador (23/12): lo que se oye al picar. No son avisos; son el
+// ruido de la máquina, así que no bajan la radio.
+//   tecla  el clic, al apoyar el dedo
+//   baja   el golpe, cuando la tarjeta entra
+//   sella  el crac del sello: SOLO con la salida ya declarada. Si falta un
+//          permiso o la combi es de otro, no se oye
+const DEL_RELOJ = {
+  tecla: require('./assets/sonidos/reloj-tecla.wav'),
+  baja: require('./assets/sonidos/reloj-baja.wav'),
+  sella: require('./assets/sonidos/reloj-sella.wav'),
+};
+
 // Los zumbidos: espera, vibra, espera, vibra… en milisegundos. Se distinguen
 // contando y por el largo, sin mirar: tres cortos, uno largo, dos, tres
 // largos. Apura y sin señal copian a su tono (tres pitidos cortos, tres
@@ -121,18 +133,31 @@ export async function vibrarSiSePuede(patron) {
 }
 
 const reproductores = {};
-async function tocar(cual) {
+const reproductor = (cual) => reproductores[cual] ||
+  (reproductores[cual] = createAudioPlayer(FUENTES[cual] || DEL_RELOJ[cual]));
+async function tocar(cual, interruptionMode = 'duckOthers') {
   try {
     // En cada sonido y no una vez: la nota de voz cambia el modo al grabar
     await setAudioModeAsync({
       playsInSilentMode: true, allowsRecording: true,
-      shouldPlayInBackground: true, interruptionMode: 'duckOthers',
+      shouldPlayInBackground: true, interruptionMode,
     });
-    let r = reproductores[cual];
-    if (!r) r = reproductores[cual] = createAudioPlayer(FUENTES[cual]);
+    const r = reproductor(cual);
     await r.seekTo(0);
     r.play();
   } catch {}
+}
+
+// Al mostrarse la puerta: con los tres ya cargados, el clic sale con el dedo
+// y no un rato después.
+export async function prepararReloj() {
+  if (await modoAvisos() !== 'sonido') return;
+  try { Object.keys(DEL_RELOJ).forEach(reproductor); } catch {}
+}
+// En zumbido y en apagado el reloj no suena: la vibración va aparte
+export async function sonarReloj(cual) {
+  if (!DEL_RELOJ[cual] || await modoAvisos() !== 'sonido') return;
+  await tocar(cual, 'mixWithOthers');
 }
 
 // Un aviso, como lo eligió el chofer. `probar`: los botones de Perfil, donde
