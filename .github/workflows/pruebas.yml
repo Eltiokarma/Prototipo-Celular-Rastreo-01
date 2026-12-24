@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }   # nadie de acá necesita escribir
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: cd server && npm ci
@@ -53,6 +54,7 @@ jobs:
       matrix: { parte: [1, 2, 3, 4] }
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }   # nadie de acá necesita escribir
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: cd server && npm ci
