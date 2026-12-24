@@ -1,6 +1,6 @@
 ---
 name: diseno-coop
-description: Invariantes de diseño de las pantallas de COOP-R14. Cargar SIEMPRE antes de tocar project/Prototipo.html, project/despacho.html o server/creador.html, o cuando se hable de rediseñar, colores, temas, paleta, tipografía, layout, contraste o estética de la app del chofer o los paneles. Estas reglas parecen decisiones estéticas y no lo son; un cambio que las viole no queda feo, queda ROTO.
+description: Invariantes de diseño de las pantallas de COOP-R14. Cargar SIEMPRE antes de tocar project/Prototipo.html, project/despacho.html, server/creador.html o server/central.html, o cuando se hable de rediseñar, colores, temas, paleta, tipografía, layout, contraste o estética de la app del chofer o los paneles. Estas reglas parecen decisiones estéticas y no lo son; un cambio que las viole no queda feo, queda ROTO.
 ---
 
 # Invariantes de diseño — COOP-R14
@@ -10,13 +10,14 @@ Este es el contrato para tocar cualquiera de las tres pantallas. Viene de
 el documento. Si algo de acá te parece mal, **escríbelo en tu nota en vez de
 cambiarlo**: la decisión es del dueño del producto.
 
-## Las tres pantallas y su exigencia física
+## Las cuatro pantallas y su exigencia física
 
 | Archivo | Quién | Dónde |
 | --- | --- | --- |
 | `project/Prototipo.html` | Chofer y cobrador | Celular al parabrisas, sol directo a 3800 m, se mira **de reojo y en movimiento** |
 | `project/despacho.html` | Despacho | Escritorio, 8 horas seguidas |
 | `server/creador.html` | Nosotros | Herramienta interna, sobria a propósito |
+| `server/central.html` | El equipo de la central | Escritorio todo el día y **celular parado en un paradero**. Conteos por ruta: nunca un chofer, una combi ni una posición |
 
 ## Restricciones técnicas, y son firmes
 
@@ -80,10 +81,14 @@ cambiarlo**: la decisión es del dueño del producto.
 8. **El creador es sobrio a propósito** y no guarda nada en el navegador:
    nada de "recordarme", nada de marca, nada vendedor.
 
+9. **La central lleva la marca** y tres piezas propias (letrero, fila de
+   combis, franjas): `PROMPT-DISENO.md` §6. Su paleta es la misma copia de
+   `day`, y `contraste` también la compara.
+
 ## Al terminar
 
 - `node pruebas/contraste.js` — verde.
-- `cd pruebas && npm run sintaxis` — los tres HTML compilan.
+- `cd pruebas && npm run sintaxis` — los cuatro HTML compilan.
 - `CACHE_NAME` subido si tocaste `project/`.
 - Nota corta: qué cambiaste, por qué, y qué te pareció mal pero no tocaste.
 

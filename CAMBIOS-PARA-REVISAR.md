@@ -3101,6 +3101,36 @@ Play: la app nace apuntando ahí.
 **Pruebas.** `web-hojas` (nueva); `app-auditoria` ahora mira los permisos en
 `app.json`. **Manual:** sí.
 
+## 62. La central: todas las rutas en una pantalla (24/12)
+
+**Qué.** Un portal nuevo en `/central` para el equipo. Antes no existía: el
+creador lista cooperativas, Despacho mira la suya, y nadie veía las veinte
+rutas juntas ni tenía dónde contar cómo estuvo el día.
+- **Hoy**: cuántas rutas trabajan, qué necesita atención (SOS sin atender,
+  ruta sin señal, ruta que no salió, combis sin nadie en Despacho, uso que
+  baja, puesta en marcha a medias, avisos sin leer, asuntos vencidos).
+- **Rutas**, con 28 días de historia. **Partes del día**, con los números del
+  sistema congelados al lado. **Asuntos** con dueño y decisión de dirección.
+  **Cooperativas** (etapa, contactos, bitácora). **Mensajes**.
+- **Cuentas propias** en el panel del creador, pestaña EQUIPO. Dos roles.
+- **Despacho** puede responder un aviso desde el cartel.
+- **`.github/workflows/pruebas.yml`**: las suites con navegador en cada rama.
+
+**Mirar.** Después de desplegar: crear tu cuenta con rol Dirección, crear las
+de tu equipo y repartir las cooperativas. Hasta que las repartas, el parte de
+cada uno sale sin cooperativas.
+
+**La base.** Diez tablas nuevas, todas `central_*` con `CREATE TABLE IF NOT
+EXISTS`. No toca ninguna de las que ya había: volver a la versión anterior no
+necesita nada.
+
+**Lo que falta decidir.** Cobranzas y tarifas no están. Los contactos de las
+cooperativas son datos personales: entran en la política cuando se use.
+
+**Pruebas.** `central`, `central-ui` (nuevas); `contraste`, `paneles` y
+`sintaxis` miran también `central.html`. **Manual:** sí, falta compilar el PDF
+con las capturas nuevas.
+
 ## Para el manual
 
 **Al día el 23/12:** `manual.tex` y `manual.pdf` cubren los bloques 56 a 61: el

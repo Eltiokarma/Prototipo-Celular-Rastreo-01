@@ -270,6 +270,7 @@ de alta la cooperativa. Por ejemplo, si la dirección es
 Web del chofer y del cobrador & \texttt{https://flota.ejemplo.pe/} \\
 Panel de Despacho y de gerencia & \texttt{https://flota.ejemplo.pe/despacho.html} \\
 Panel de la central & la que configure la central (por defecto \texttt{/creador}) \\
+Portal del equipo de la central & \texttt{https://flota.ejemplo.pe/central} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1323,7 +1324,9 @@ se vea esa campana, un SOS puede pasar sin ruido.
 
 Cuando la central necesita avisarle algo a la cooperativa (un pago, un
 mantenimiento), aparece una franja ámbar arriba del panel hasta que alguien
-toca \boton{Marcar visto}. Queda registrado quién lo vio y cuándo.
+toca \boton{Marcar visto}. Queda registrado quién lo vio y cuándo. Con
+\boton{Responder} se le contesta a la central ahí mismo; responder también lo da
+por visto.
 
 \begin{center}
 \fcolorbox{linea}{white}{\includegraphics[width=\dimexpr\textwidth-2\fboxrule\relax]{img/d18-aviso-central}}
@@ -1881,6 +1884,48 @@ Lo que pasó en todas las cooperativas juntas: es el único lugar del sistema
 donde se ven así. Las acciones de la central figuran como \textbf{CREADOR}.
 
 \pc{k08-actividad}{La actividad de todas las cooperativas.}
+
+\section{Equipo: quién entra al portal}
+
+La clave de este panel no se comparte: con ella se puede suspender una
+cooperativa. Para que tu gente trabaje, en \boton{EQUIPO} se le crea a cada uno
+su cuenta del portal. Hay dos roles:
+
+\begin{itemize}
+\item \textbf{Dirección}: lee los partes, los contesta, da las decisiones y
+reparte las cooperativas. La primera cuenta tiene que ser ésta.
+\item \textbf{Equipo}: ve todas las rutas, manda su parte del día y lleva los
+asuntos. Mandar avisos a las cooperativas es un permiso aparte.
+\end{itemize}
+
+Apagar una cuenta cierra su sesión en el acto. Lo que esa persona escribió se
+queda.
+
+\section{El portal del equipo}
+\label{sec:portal}
+
+En \texttt{/central}, desde la computadora o el celular. La sesión dura doce
+horas.
+
+\begin{itemize}
+\item \textbf{Hoy}: cuántas rutas trabajan, qué necesita atención y cada ruta
+con una marca por combi. Verde y baja, en objetivo; ámbar, al límite; roja y
+alta, crítica; vacía, sin señal.
+\item \textbf{Rutas}: todas, con buscador. Cada una guarda 28 días.
+\item \textbf{Partes}: uno por persona y por día. El sistema pone los números
+de cada cooperativa; la persona marca \boton{Bien}, \boton{Con problemas} o
+\boton{Grave}, cuenta el día y dice qué necesita de dirección. Se puede corregir
+el mismo día.
+\item \textbf{Asuntos}: lo que no se resuelve hoy, con quién lo lleva y para
+cuándo. Los que esperan una decisión van primero.
+\item \textbf{Cooperativas}: en qué etapa está cada una, sus contactos y lo que
+se habló.
+\item \textbf{Mensajes}: los avisos a cada Despacho, si los vieron y qué
+contestaron.
+\end{itemize}
+
+El portal muestra cantidades por ruta. No dice quién maneja ni dónde está cada
+combi: eso lo ve la cooperativa en su Despacho.
 
 % ════════════════════════════════════════════════════════════════════════
 \chapter{Problemas frecuentes}

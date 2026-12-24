@@ -50,6 +50,11 @@ server/             Servidor de tiempo real (Node + Express + ws)
                       superficie se lea de una sentada
   creador.html        Su pantalla. NO vive en project/ a propósito: ahí se
                       serviría como estático aunque el panel esté apagado
+  central.js          La central: el portal donde el equipo ve todas las rutas
+                      juntas y manda su parte del día. Quién entra y qué puede
+  central-datos.js    Lo que la central mide y guarda: el tablero, la lista de
+                      atención, partes, asuntos, seguimiento y mensajes
+  central.html        Su pantalla. Fuera de project/, como la del creador
   trazador.js         La lógica del trazador de la pestaña RUTAS (geometría,
                       insertar en el medio, selección, deshacer, GPX). Node
                       la prueba con require(); el panel la carga tal cual
@@ -107,7 +112,7 @@ herramientas/       Cosas que se corren a mano para trabajar, no pruebas.
 manual/             El manual de usuario (manual.pdf) y su fuente en LaTeX,
                     con capturas sacadas de la app de verdad por
                     `capturas.js`. Ver manual/README.md
-pruebas/            Sesenta y ocho suites de regresión. La mayoría contra el servidor de verdad.
+pruebas/            Ciento once suites de regresión. La mayoría contra el servidor de verdad.
                     `npm test` desde la raíz. Ver pruebas/README.md
 chats/              Transcripts históricos del diseño (solo referencia)
 TEORIA.md           Teoría del sistema de brechas
@@ -165,7 +170,7 @@ de `realtime.js`, o el que se fije con `window.REALTIME_SERVER_URL`.
 
 ```bash
 cd pruebas && npm install    # solo la primera vez
-cd .. && npm test            # las sesenta y ocho suites, ~20 minutos
+cd .. && npm test            # las ciento once suites, ~20 minutos
 ```
 
 Corren contra el servidor de verdad —levantan el proceso, abren WebSockets,
@@ -1035,6 +1040,56 @@ base a mano—. Las dos puertas comparten las mismas operaciones y las mismas
 validaciones (`cooperativas.js`): escritas dos veces se habrían separado, y
 son justamente las que no pueden.
 
+## La central: todas las rutas en una pantalla
+
+`/central` es el portal del equipo. Contesta lo que ningún otro panel
+contestaba con veinte rutas: cómo está todo, qué necesita atención y qué dice
+la gente que lo lleva. El panel del creador es una lista de cooperativas y
+Despacho mira la suya; ninguno junta las rutas.
+
+| | Equipo | Dirección | Creador |
+| --- | :---: | :---: | :---: |
+| Ver todas las rutas, en vivo y su historia de 28 días | ✅ | ✅ | — |
+| Mandar su parte del día | ✅ | — | — |
+| Leer los partes de todos, contestar y marcar leído | — | ✅ | — |
+| Abrir, comentar y cerrar asuntos | ✅ | ✅ | — |
+| Dar la **decisión** de un asunto | — | ✅ | — |
+| Seguimiento de una cooperativa: etapa, contactos, bitácora | ✅ | ✅ | — |
+| Repartir quién lleva qué cooperativa | — | ✅ | — |
+| Mandar avisos a las cooperativas | con permiso | ✅ | ✅ |
+| Crear y apagar las cuentas de la central | — | — | ✅ |
+| Suspender, crear rutas, trazar, respaldar | — | — | ✅ |
+
+**Por qué no es una pestaña del creador.** La clave del creador es una sola y
+abre todo: suspender una cooperativa, bajarse la base. Dársela a cada
+trabajador para que mande un parte sería darle eso, y sin saber quién hizo
+qué. Acá cada persona tiene su cuenta, que se crea en el panel del creador,
+pestaña **EQUIPO**. La primera tiene que ser la tuya, con el rol Dirección.
+
+**Se enciende con el creador**: sin `CREATOR_PASSWORD` tampoco existe. Vive en
+`/central`, salvo que `CREATOR_PATH` ya sea `/central`; ahí pasa a `/portal`.
+
+**Muestra conteos, no personas.** Cuántas combis, cuántas sin señal, cuántas en
+objetivo. Ningún nombre de chofer, código de combi ni posición sale por
+`/central`: la suite `central` lo comprueba sobre las respuestas crudas. Quién
+maneja cada combi es de la cooperativa.
+
+**El parte lleva los números congelados.** Al enviarlo se guarda lo que el
+sistema veía en ese momento, junto a lo que la persona contó. Si dice «todo
+bien» y salieron tres de catorce, se ve. Se puede corregir el mismo día; si ya
+estaba leído, vuelve a quedar sin leer.
+
+**Lo interno queda adentro.** Partes, asuntos y seguimiento se auditan en el
+casillero de la plataforma. La cooperativa ve en su Actividad solo los avisos
+que se le mandaron. Despacho puede **responder** un aviso desde el mismo
+cartel, y la respuesta llega a Mensajes.
+
+**Lo que NO tiene, a propósito:** cobranzas ni tarifas. Es dinero y todavía no
+hay una regla escrita de cuánto paga cada cooperativa.
+
+Para verla con veinte rutas simuladas, sin tocar nada real:
+`node herramientas/central-demo.js`.
+
 ## Multi-ruta
 
 Cada ruta es independiente: sus unidades, sus brechas, su chat y su
@@ -1249,6 +1304,7 @@ Repasado antes de salir a la calle con cuentas reales:
 | Buscar el panel del creador | Si `CREATOR_PASSWORD` no está, no existe (404). Si está, `CREATOR_PATH` lo saca de las URLs conocidas |
 | Adivinar la clave del creador | 5 fallos desde un origen → 15 minutos bloqueado, y cada intento tarda 500 ms fijos aunque acierte |
 | Llegar al creador desde una cuenta de Despacho robada | No hay camino: la credencial del creador no está en la tabla `users`, y su token vive en otro lado. Un token de Despacho da 401 en el panel del creador, y al revés |
+| Entrar a la central con otra credencial | La sesión de la central, la del creador y la de una cooperativa viven en tablas distintas: ninguna sirve en la puerta de otra. Seis claves malas desde un origen → 15 minutos. La cookie es `HttpOnly` y `SameSite=Strict`, y en la base queda la huella, no el token |
 | Un token inventado o vencido | 401, y el cliente vuelve al login |
 
 El detalle de lo que **no** cubre está en `LIMITACIONES.md`, sección E.
