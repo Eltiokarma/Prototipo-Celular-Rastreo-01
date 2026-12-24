@@ -81,9 +81,9 @@ cambiarlo**: la decisión es del dueño del producto.
 8. **El creador es sobrio a propósito** y no guarda nada en el navegador:
    nada de "recordarme", nada de marca, nada vendedor.
 
-9. **La central lleva la marca** y tres piezas propias (letrero, fila de
-   combis, franjas): `PROMPT-DISENO.md` §6. Su paleta es la misma copia de
-   `day`, y `contraste` también la compara.
+9. **La central no tiene piezas propias**: usa las de Despacho (marco, fichas,
+   tablas, barras, chat), `PROMPT-DISENO.md` §6. Su paleta es la misma copia de
+   `day`, y `contraste` falla si usa un color que Despacho no tenga.
 
 ## Al terminar
 

@@ -164,17 +164,21 @@ muestra a un cliente. Que se vea ordenado, sí; que se vea *vendedor*, no.
 Tampoco guarda nada en el navegador —cerrar la pestaña cierra la sesión— así
 que no le agregues "recordarme" ni nada por el estilo.
 
-### 6. La central sí lleva la marca, y tres piezas propias
+### 6. La central se arma con las piezas de Despacho
 
-La usa el equipo todos los días, así que no es sobria como el creador. Misma
-paleta de día. Lo suyo, para no inventar variantes:
+El primer diseño inventó un lenguaje propio (letreros, franjas, un mosaico de
+marcas) y el dueño lo rechazó: parecía de otra empresa. Ahora no inventa nada.
+Todo sale de `project/despacho.html`:
 
-- **El letrero**: el código de la ruta como el cartel de la combi, con el
-  subrayado amarillo. Gris cuando la ruta no trabaja.
-- **La fila de combis**: una marca por combi. El estado va en el color **y en
-  la altura**, para que se lea sin color.
-- **Las franjas** de la pintura, solo en el marco (riel y puerta), nunca
-  debajo de un dato.
+- **El marco**: cabecera blanca con el selector de ruta y la píldora «En vivo»,
+  menú blanco por grupos con sus cuentas, y la franja roja del SOS debajo.
+- **Los datos**: fichas como las de Vueltas, tablas con cabecera hundida y la
+  acción a la derecha, barras por día como en Números, chat como el del panel.
+- **La puerta** es la misma de Despacho, con otro nombre debajo.
+- En el celular, barra abajo y cada fila es un bloque.
+
+Si hace falta una pieza que Despacho no tiene, primero se prueba con una de las
+que hay. `contraste` revisa que no aparezca un color que Despacho no use.
 
 Nada que identifique a un chofer o a una combi entra en esta pantalla.
 

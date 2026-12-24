@@ -1077,10 +1077,15 @@ maneja cada combi es de la cooperativa.
 **El parte lleva los números congelados.** Al enviarlo se guarda lo que el
 sistema veía en ese momento, junto a lo que la persona contó. Si dice «todo
 bien» y salieron tres de catorce, se ve. Se puede corregir el mismo día; si ya
-estaba leído, vuelve a quedar sin leer.
+estaba leído, vuelve a quedar sin leer. El de anoche se puede mandar hasta el
+mediodía siguiente y queda en su día.
+
+**Reintentar no duplica.** Si la respuesta se pierde, la página dice que no sabe
+si llegó y repite el envío con la misma clave (`central_envios`).
 
 **Lo interno queda adentro.** Partes, asuntos y seguimiento se auditan en el
-casillero de la plataforma. La cooperativa ve en su Actividad solo los avisos
+casillero de la plataforma, en su propia bolsa (`AUDIT_CENTRAL_DIAS`, 730;
+`AUDIT_CENTRAL_MAX`, 20 000): no le quita lugar a lo del creador. La cooperativa ve en su Actividad solo los avisos
 que se le mandaron. Despacho puede **responder** un aviso desde el mismo
 cartel, y la respuesta llega a Mensajes.
 
@@ -1304,7 +1309,7 @@ Repasado antes de salir a la calle con cuentas reales:
 | Buscar el panel del creador | Si `CREATOR_PASSWORD` no está, no existe (404). Si está, `CREATOR_PATH` lo saca de las URLs conocidas |
 | Adivinar la clave del creador | 5 fallos desde un origen → 15 minutos bloqueado, y cada intento tarda 500 ms fijos aunque acierte |
 | Llegar al creador desde una cuenta de Despacho robada | No hay camino: la credencial del creador no está en la tabla `users`, y su token vive en otro lado. Un token de Despacho da 401 en el panel del creador, y al revés |
-| Entrar a la central con otra credencial | La sesión de la central, la del creador y la de una cooperativa viven en tablas distintas: ninguna sirve en la puerta de otra. Seis claves malas desde un origen → 15 minutos. La cookie es `HttpOnly` y `SameSite=Strict`, y en la base queda la huella, no el token |
+| Entrar a la central con otra credencial | La sesión de la central, la del creador y la de una cooperativa viven en tablas distintas: ninguna sirve en la puerta de otra. Seis claves malas desde un origen, o sesenta sumando todos → 15 minutos. No se aceptan claves conocidas (`server/claves.js`). La cookie es `HttpOnly` y `SameSite=Strict`, y en la base queda la huella, no el token |
 | Un token inventado o vencido | 401, y el cliente vuelve al login |
 
 El detalle de lo que **no** cubre está en `LIMITACIONES.md`, sección E.
