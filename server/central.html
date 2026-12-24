@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Central · Micros Tempo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B2239">
+<link rel="icon" type="image/png" href="/icon-despacho-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet">
+
+<!-- ═══ DECISIONES DE DISEÑO DE ESTA PANTALLA ═══
+     Quién y dónde: un trabajador que cierra el día y manda su parte desde el
+     celular, y el dueño que en diez segundos quiere saber cómo está todo.
+     Carácter: precisa, tranquila, de acá.
+     Firma, en tres sitios que se repiten:
+       · el LETRERO: el código de la ruta como la placa que lleva la combi;
+       · la FILA DE COMBIS: una marca por cada combi de la flota, con el
+         estado en el color Y en la altura (la crítica es la más alta), para
+         que se lea también sin distinguir verde de ámbar;
+       · las FRANJAS del pintado (azul, celeste, amarillo), solo en el marco.
+     Paleta: los tokens de `day`, copiados a mano como en creador.html; la
+     suite `contraste` compara las dos copias. El navy del riel es `fg`.
+     Archivo Black solo en letreros y titulares; el resto, la del sistema.
+     Escalas: espacio 4 8 12 16 24 32 48 · texto 12 13 15 18 24 32 · radio
+     6 (marcas) 10 (controles) 16 (paneles) · movimiento 160 ms. -->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --bg: #F7FAFD; --surface: #FFFFFF; --line: #C3D4E4; --divider: #E1E9F2;
+    --fg: #0B2239; --fg2: #2A4864; --dim: #41627F; --dim2: #496A86; --dim3: #5A7591;
+    --hueco: #EDF2F8; --campo: #FFFFFF;
+    --bright: #1668C4; --green: #1F8A4F; --amber: #A67300; --red: #C2001D;
+    --verdeFondo: #E9F7EF; --verdeBorde: #BEE3CD; --verdeTinta: #0B6B33;
+    --ambarFondo: #FDF6E4; --ambarBorde: #E4C88A; --ambarTinta: #4A3200;
+    --rojoFondo: #FCEBEE;  --rojoBorde: #E6BFC6;  --rojoTinta: #5C0010;
+    --velo: rgba(11,34,57,.42);
+    --realce: #F1F6FB; --anillo: rgba(22,104,196,.22);
+    /* Solo de esta pantalla */
+    --riel: #0B2239; --rielActivo: #1D3B58; --rielTinta: #C9DDF0;
+    --franjaAzul: #2580CF; --franjaCeleste: #71BCFF; --franjaAmarilla: #F5C542;
+    --azulFondo: #E7F0FA;
+    --sombra: 0 1px 2px rgba(11,34,57,.05), 0 8px 24px -18px rgba(11,34,57,.35);
+  }
+  html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--fg);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    -webkit-text-size-adjust: 100%; }
+  h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  .negra { font-family: "Archivo Black", system-ui, sans-serif; font-weight: 400; letter-spacing: -.01em; }
+  .num { font-variant-numeric: tabular-nums; }
+  .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  a.oculto:focus { position: fixed; left: 16px; top: 16px; z-index: 20; width: auto; height: auto; clip-path: none; padding: 12px 16px; background: var(--surface); border-radius: 10px; }
+  .tenue { color: var(--dim2); } .chico { font-size: 13px; } .fuerte { font-weight: 650; }
+  a { color: var(--bright); }
+
+  /* ─── Controles ─── */
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; padding: 0; }
+  button, a, input, select, textarea, .opcion span {
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease; }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--bright); outline-offset: 2px; }
+  .riel :focus-visible, .barra :focus-visible { outline-color: var(--franjaCeleste); }
+  .boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px;
+    border-radius: 10px; font-weight: 650; border: 1px solid var(--line); background: var(--surface); color: var(--fg2); text-decoration: none; white-space: nowrap; }
+  .boton:hover { background: var(--realce); }
+  .boton:active { background: var(--hueco); }
+  .boton.primario { background: var(--bright); border-color: var(--bright); color: #fff; }
+  .boton.primario:hover { background: #125BAE; border-color: #125BAE; }
+  .boton.primario:active, .boton.primario[aria-busy="true"] { background: #0E4C93; border-color: #0E4C93; }
+  .boton.plano { border-color: transparent; background: none; color: var(--bright); padding: 0 12px; }
+  .boton.plano:hover { background: var(--azulFondo); }
+  .boton.bajo { min-height: 36px; padding: 0 12px; font-size: 13px; }
+  .boton[disabled] { cursor: default; }
+  .campo { display: block; }
+  .campo > span:first-child, .rotulo { display: block; font-size: 13px; font-weight: 650; color: var(--fg2); margin-bottom: 6px; }
+  .campo small, .ayuda { display: block; font-size: 13px; color: var(--dim2); font-weight: 400; margin-top: 4px; }
+  input:not([type="radio"]):not([type="checkbox"]), select, textarea {
+    width: 100%; min-height: 44px; padding: 0 12px; background: var(--campo); border: 1px solid #8AA3BA; border-radius: 10px; font-size: 16px; }
+  textarea { padding: 10px 12px; min-height: 96px; resize: vertical; line-height: 1.5; }
+  select { appearance: none; padding-right: 36px; background: var(--campo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23496A86' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--bright) !important; box-shadow: 0 0 0 3px var(--anillo); }
+  ::placeholder { color: var(--dim3); opacity: 1; }
+  .falta { color: var(--red); font-size: 13px; font-weight: 600; margin-top: 6px; }
+  input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--bright); flex: none; }
+  .marcar { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+
+  /* ─── Marco ─── */
+  .marco { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+  .riel { background: var(--riel); color: var(--rielTinta); position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .riel .cabeza { padding: 24px 20px 20px; }
+  .riel nav { padding: 0 12px; flex: 1; overflow-y: auto; }
+  .riel nav a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--rielTinta); text-decoration: none; font-weight: 550; margin-bottom: 2px; }
+  .riel nav a:hover { background: rgba(255,255,255,.06); }
+  .riel nav a[aria-current="page"] { background: var(--rielActivo); color: #fff; font-weight: 650; }
+  .cuenta { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--franjaAmarilla); color: var(--fg); font-size: 13px; font-weight: 750; display: inline-flex; align-items: center; justify-content: center; }
+  .quien { position: relative; padding: 16px 20px 40px; border-top: 1px solid rgba(255,255,255,.12); }
+  .quien button { color: var(--rielTinta); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; min-height: 32px; margin-right: 16px; }
+  .franjas { display: block; width: 100%; }
+  .riel .franjas { position: absolute; left: 0; bottom: 0; pointer-events: none; }
+  .cuerpo { min-width: 0; padding: 32px 40px 64px; max-width: 1360px; width: 100%; }
+  .barra, .arriba { display: none; }
+
+  /* ─── Piezas ─── */
+  .titular { font-size: 32px; line-height: 1.15; text-wrap: balance; }
+  .titulo { font-size: 24px; line-height: 1.2; }
+  .cabecera { display: flex; align-items: flex-start; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 24px; }
+  .cabecera > div:first-child { flex: 1 1 320px; min-width: 0; }
+  .cabecera .acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+  .panel { background: var(--surface); border: 1px solid var(--divider); border-radius: 16px; box-shadow: var(--sombra); }
+  .panel > header { display: flex; align-items: center; gap: 12px; padding: 16px 20px 12px; }
+  .panel > header h2 { font-size: 18px; line-height: 1.3; font-weight: 700; flex: 1; }
+  .relleno { padding: 20px; }
+  .panel > header + .relleno { padding-top: 4px; }
+  .grupo + .grupo { margin-top: 24px; }
+  .dos { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .pila { display: grid; gap: 24px; }
+  .etiqueta { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; line-height: 1; padding: 5px 9px; border-radius: 6px; background: var(--hueco); color: var(--fg2); white-space: nowrap; }
+  .etiqueta.verde { background: var(--verdeFondo); color: var(--verdeTinta); }
+  .etiqueta.ambar { background: var(--ambarFondo); color: var(--ambarTinta); box-shadow: inset 0 0 0 1px var(--ambarBorde); }
+  .etiqueta.rojo { background: var(--rojoFondo); color: var(--rojoTinta); box-shadow: inset 0 0 0 1px var(--rojoBorde); }
+  .etiqueta.azul { background: var(--azulFondo); color: #0F4A8C; }
+  .aviso { border-radius: 10px; padding: 12px 16px; background: var(--ambarFondo); border: 1px solid var(--ambarBorde); color: var(--ambarTinta); }
+  .aviso.rojo { background: var(--rojoFondo); border-color: var(--rojoBorde); color: var(--rojoTinta); }
+  .aviso.verde { background: var(--verdeFondo); border-color: var(--verdeBorde); color: var(--verdeTinta); }
+  .vacio { padding: 24px 20px 28px; color: var(--dim2); }
+  .vacio b { display: block; color: var(--fg); font-size: 15px; margin-bottom: 2px; }
+
+  /* El letrero */
+  .letrero { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; height: 30px; padding: 0 9px 3px;
+    border-radius: 6px; background: var(--fg); color: #fff; font: 400 14px/1 "Archivo Black", system-ui, sans-serif; white-space: nowrap;
+    box-shadow: inset 0 -3px 0 var(--franjaAmarilla); flex: none; }
+  .letrero.grande { height: 48px; min-width: 80px; font-size: 24px; padding: 0 14px 5px; border-radius: 10px; box-shadow: inset 0 -5px 0 var(--franjaAmarilla); }
+  .letrero.apagado { background: #DCE6F0; color: var(--dim); box-shadow: inset 0 -3px 0 #C3D4E4; }
+
+  /* La fila de combis: una marca por combi, apoyadas en la misma base */
+  .fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 3px 2px; min-height: 18px; }
+  .fila i { display: block; width: 6px; border-radius: 2px; background: var(--dim3); height: 9px; }
+  .fila i.verde { background: var(--green); height: 9px; }
+  .fila i.ambar { background: var(--amber); height: 13px; }
+  .fila i.rojo { background: var(--red); height: 18px; }
+  .fila i.sola { background: var(--franjaAzul); height: 9px; }
+  .fila i.muda { background: none; border: 1.5px solid var(--dim2); height: 9px; }
+  .fila i.quieta { background: var(--line); height: 3px; border-radius: 1px; }
+  .fila.grande { gap: 6px 4px; min-height: 40px; }
+  .fila.grande i { width: 12px; height: 20px; border-radius: 3px; }
+  .fila.grande i.ambar { height: 29px; } .fila.grande i.rojo { height: 40px; } .fila.grande i.quieta { height: 6px; }
+  .leyenda { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 24px; }
+  .leyenda li { display: flex; align-items: flex-end; gap: 10px; }
+  .leyenda .fila { min-height: 0; } .leyenda strong { font-size: 18px; line-height: 1; margin-right: 4px; }
+
+  /* Cifras de la cabecera: una banda, no cinco tarjetas */
+  .cifras { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 24px; }
+  .cifras > div { padding: 16px 20px; border-left: 1px solid var(--divider); }
+  .cifras > div:first-child { border-left: 0; }
+  .cifras dt { font-size: 13px; color: var(--dim2); }
+  .cifras dd { font-size: 24px; font-weight: 700; line-height: 1.25; }
+  .cifras dd small { font-size: 15px; font-weight: 500; color: var(--dim2); }
+  .cifras .mal dd { color: var(--red); }
+
+  /* Lista de atención, de asuntos, de partes */
+  .lineas > li { border-top: 1px solid var(--divider); }
+  .lineas > li:first-child { border-top: 0; }
+  .linea { display: flex; align-items: flex-start; gap: 14px; padding: 14px 20px; width: 100%; text-align: left; color: inherit; text-decoration: none; min-height: 60px; }
+  a.linea:hover, button.linea:hover { background: var(--realce); }
+  .linea .centro { flex: 1; min-width: 0; }
+  .linea .derecha { flex: none; text-align: right; }
+  .linea.sos { background: var(--rojoFondo); }
+  .linea.sos .t { color: var(--rojoTinta); }
+  .t { font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+
+  /* Rutas en mosaico */
+  .mosaico { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 12px; }
+  .loza { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--divider); border-radius: 12px; color: inherit; text-decoration: none; min-height: 132px; }
+  .loza:hover { border-color: var(--line); background: var(--realce); }
+  .loza .alto { display: flex; align-items: center; gap: 10px; }
+  .loza .pie { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--dim2); }
+  .loza .pie b { color: var(--fg); font-size: 15px; }
+  .corta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+  /* Tabla de rutas */
+  .tabla { width: 100%; border-collapse: collapse; }
+  .tabla th { text-align: left; font-size: 13px; font-weight: 600; color: var(--dim2); padding: 12px; border-bottom: 1px solid var(--divider); white-space: nowrap; }
+  .tabla td { padding: 14px 12px; border-top: 1px solid var(--divider); vertical-align: middle; }
+  .tabla tbody tr:first-child td { border-top: 0; }
+  .tabla th:first-child, .tabla td:first-child { padding-left: 20px; } .tabla th:last-child, .tabla td:last-child { padding-right: 20px; }
+  .tabla .der { text-align: right; }
+  .tabla tr.toca { cursor: pointer; } .tabla tr.toca:hover td { background: var(--realce); }
+  .tabla td a { color: inherit; text-decoration: none; }
+  .barritas { display: flex; align-items: flex-end; gap: 2px; height: 28px; }
+  .barritas i { width: 6px; background: var(--franjaAzul); border-radius: 2px 2px 0 0; min-height: 1px; }
+  .barritas i.cero { background: var(--line); height: 2px; border-radius: 0; }
+
+  .filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .filtros .buscar { flex: 1 1 240px; max-width: 360px; }
+  .pildora { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--fg2); font-weight: 600; font-size: 14px; }
+  .pildora[aria-pressed="true"], .pildora[aria-current="true"] { background: var(--fg); border-color: var(--fg); color: #fff; }
+
+  /* Historia de 28 días */
+  .columnas { display: flex; align-items: flex-end; gap: 3px; height: 140px; border-bottom: 1px solid var(--line); }
+  .columnas button { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; min-width: 0; border-radius: 4px 4px 0 0; }
+  .columnas button:hover, .columnas button[aria-pressed="true"] { background: var(--hueco); }
+  .columnas i { width: 100%; max-width: 24px; background: var(--franjaAzul); border-radius: 4px 4px 0 0; }
+  .columnas button[aria-pressed="true"] i { background: var(--bright); }
+
+  /* El parte */
+  .opciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border: 0; margin: 0; padding: 0; }
+  .opcion { position: relative; cursor: pointer; }
+  .opcion input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .opcion span { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 1px solid #8AA3BA; border-radius: 10px; font-weight: 600; color: var(--fg2); background: var(--surface); text-align: center; line-height: 1.2; padding: 4px 6px; }
+  .opcion:hover span { background: var(--realce); }
+  .opcion input:focus-visible + span { outline: 2px solid var(--bright); outline-offset: 2px; }
+  .opcion input:checked + span { font-weight: 700; box-shadow: inset 0 0 0 2px currentColor; }
+  .opcion.bien input:checked + span { background: var(--verdeFondo); color: var(--verdeTinta); border-color: var(--verdeTinta); }
+  .opcion.atencion input:checked + span { background: var(--ambarFondo); color: var(--ambarTinta); border-color: var(--ambarTinta); }
+  .opcion.grave input:checked + span { background: var(--rojoFondo); color: var(--rojoTinta); border-color: var(--rojoTinta); }
+  .coop { padding: 20px; border-top: 1px solid var(--divider); }
+  .coop:first-child { border-top: 0; }
+  .escudo { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font: 400 13px/1 "Archivo Black", system-ui, sans-serif; color: var(--fg); flex: none; }
+  .enviar { position: sticky; bottom: 0; background: linear-gradient(to top, var(--bg) 72%, transparent); padding: 24px 0 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .enviar .boton { min-width: 180px; min-height: 48px; }
+  .dias { display: flex; gap: 6px; overflow-x: auto; padding: 4px 4px 12px; margin: 0 -4px 12px; }
+  .dias button { flex: 0 0 56px; padding: 8px 0; border-radius: 10px; text-align: center; font-size: 13px; color: var(--dim2); border: 1px solid transparent; line-height: 1.3; }
+  .dias button b { display: block; font-size: 18px; color: var(--fg); }
+  .dias button:hover { background: var(--hueco); }
+  .dias button[aria-pressed="true"] { background: var(--fg); color: var(--rielTinta); } .dias button[aria-pressed="true"] b { color: #fff; }
+  .prosa { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 68ch; }
+  .pide { border-left: 4px solid var(--franjaAmarilla); background: var(--ambarFondo); padding: 12px 16px; border-radius: 0 10px 10px 0; color: var(--ambarTinta); }
+  .contesta { border-left: 4px solid var(--bright); background: var(--azulFondo); padding: 12px 16px; border-radius: 0 10px 10px 0; }
+
+  /* Mensajes */
+  .chat { display: grid; grid-template-columns: 320px minmax(0, 1fr); min-height: 560px; overflow: hidden; }
+  .chat .lista { border-right: 1px solid var(--divider); overflow-y: auto; max-height: 72vh; }
+  .chat .linea[aria-current="true"] { background: var(--azulFondo); }
+  .burbujas { display: flex; flex-direction: column; gap: 12px; padding: 20px; overflow-y: auto; flex: 1; max-height: 56vh; }
+  .burbuja { max-width: min(560px, 86%); padding: 10px 14px; border-radius: 14px; background: var(--hueco); align-self: flex-start; overflow-wrap: anywhere; }
+  .burbuja.nuestra { align-self: flex-end; background: var(--azulFondo); }
+  .burbuja footer { font-size: 13px; color: var(--dim2); margin-top: 4px; }
+
+  /* Diálogo */
+  dialog { border: 0; padding: 0; border-radius: 16px; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); color: inherit; box-shadow: 0 24px 64px -12px rgba(11,34,57,.45); }
+  dialog::backdrop { background: var(--velo); }
+  dialog > form, dialog > div { padding: 24px; display: grid; gap: 16px; }
+  dialog .pieDialogo { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  .pareja { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .esperando { color: var(--dim2); padding: 48px 0; }
+  .sinred { position: sticky; top: 0; z-index: 5; margin: 0 0 16px; }
+
+  /* La puerta */
+  .puerta { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .puerta .lado { background: var(--riel); color: #fff; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: 64px; }
+  .puerta .lado .franjas { position: absolute; left: 0; right: 0; bottom: 0; }
+  .puerta .lado p { color: var(--rielTinta); font-size: 18px; max-width: 30ch; margin-top: 24px; }
+  .puerta form { align-self: center; justify-self: center; width: min(360px, calc(100vw - 48px)); display: grid; gap: 16px; padding: 48px 0; }
+
+  @media (max-width: 1180px) {
+    .dos { grid-template-columns: minmax(0, 1fr); }
+    .cuerpo { padding: 24px 24px 64px; }
+  }
+  /* En el celular el menú va abajo, donde llega el pulgar: esta pantalla se
+     usa parado en un paradero, no solo en un escritorio */
+  @media (max-width: 899px) {
+    .marco { display: block; }
+    .riel { display: none; }
+    .arriba { display: flex; align-items: center; justify-content: space-between; background: var(--riel); padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top)); }
+    .cuerpo { padding: 20px 16px 112px; }
+    .barra { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--riel); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); border-top: 3px solid var(--franjaAmarilla); }
+    .barra a, .barra button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 54px; border-radius: 10px; color: var(--rielTinta); text-decoration: none; font-size: 12px; font-weight: 600; }
+    .barra [aria-current="page"] { background: var(--rielActivo); color: #fff; }
+    .barra .cuenta { position: absolute; top: 2px; left: calc(50% + 6px); margin: 0; min-width: 18px; height: 18px; font-size: 12px; padding: 0 5px; }
+    .titular { font-size: 24px; } .titulo { font-size: 24px; }
+    .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cifras > div { padding: 12px 16px; border-left: 0; border-top: 1px solid var(--divider); }
+    .cifras > div:nth-child(-n+2) { border-top: 0; } .cifras > div:nth-child(even) { border-left: 1px solid var(--divider); }
+    .cifras > div:nth-child(5) { grid-column: 1 / -1; }
+    .linea { padding: 14px 16px; } .panel > header { padding: 16px 16px 8px; } .relleno, .coop { padding: 16px; }
+    .cabecera .acciones { width: 100%; } .cabecera .acciones .boton { flex: 1; }
+    .soloAncha { display: none !important; }
+    .mosaico { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .loza { min-height: 0; }
+    .enviar { bottom: calc(66px + env(safe-area-inset-bottom)); }
+    .enviar .boton { width: 100%; }
+    .chat { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .chat .lista { border-right: 0; max-height: none; }
+    .burbujas { max-height: none; }
+    .puerta { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    .puerta .lado { padding: 48px 24px 72px; } .puerta form { align-self: start; padding: 32px 0; }
+    .filtros .buscar { flex-basis: 100%; max-width: none; }
+    .opcion span { flex-direction: column; gap: 2px; min-height: 60px; font-size: 14px; }
+  }
+  @media (min-width: 900px) { .soloCelu { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+</style>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- Si React o Babel no llegan, nada de lo de abajo corre y la página queda
+     en blanco sin decir palabra. Mismo cartel que en el panel del creador. -->
+<script>
+setTimeout(function () {
+  var root = document.getElementById('root');
+  if (root && !root.children.length) {
+    root.innerHTML = '<div class="aviso rojo" style="max-width:560px;margin:80px auto">' +
+      '<strong>La página no terminó de cargar.</strong><br>Suele ser un corte de red de un momento: ' +
+      'vuelve a cargarla. Si sigue igual, prueba con otra red.</div>';
+  }
+}, 8000);
+</script>
+
+<script type="text/babel" data-presets="react">
+// ═══════════════════════════════════════════════════════════════
+// EL PORTAL DE LA CENTRAL
+//
+// Donde el equipo ve todas las rutas y le cuenta a dirección cómo estuvo el
+// día. La sesión va en una cookie que este código no puede leer; en el
+// navegador solo queda el borrador del parte, mientras dure la pestaña.
+// ═══════════════════════════════════════════════════════════════
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+const BASE = location.pathname.replace(/\/+$/, '');
+
+// ─── PEDIDOS ───────────────────────────────────────────────────
+// `sinRed` separa «el servidor dijo que no» de «no sabemos si llegó»: son dos
+// mensajes distintos para el que apretó Enviar.
+let alSalir = () => {};
+async function pedir(ruta, cuerpo) {
+  let res;
+  try {
+    res = await fetch(BASE + ruta, cuerpo === undefined ? { credentials: 'same-origin' } : {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo),
+    });
+  } catch (e) {
+    throw Object.assign(new Error('No hay conexión con el servidor.'), { sinRed: true });
+  }
+  const datos = await res.json().catch(() => ({}));
+  if (res.status === 401 && ruta !== '/login') { alSalir(); throw new Error(datos.error || 'Tu sesión terminó.'); }
+  if (!res.ok) throw Object.assign(new Error(datos.error || 'El servidor no pudo hacerlo.'), { status: res.status, sinRed: res.status >= 500 });
+  return datos;
+}
+
+// Traer algo, y volver a traerlo. `error` no borra lo que ya había: un corte
+// de red no puede dejar la pantalla en blanco.
+function useDatos(ruta, cadaMs) {
+  const [e, setE] = useState({ ruta, datos: null, error: null, en: null });
+  const turno = useRef(0);
+  const traer = useCallback(async () => {
+    if (!ruta) return;
+    const mio = ++turno.current;
+    try {
+      const datos = await pedir(ruta);
+      if (mio === turno.current) setE({ ruta, datos, error: null, en: Date.now() });
+    } catch (err) {
+      if (mio === turno.current) setE(a => ({ ruta, datos: a.ruta === ruta ? a.datos : null, en: a.ruta === ruta ? a.en : null, error: err }));
+    }
+  }, [ruta]);
+  useEffect(() => {
+    traer();
+    const t = cadaMs ? setInterval(() => { if (!document.hidden) traer(); }, cadaMs) : null;
+    const ver = () => { if (!document.hidden) traer(); };
+    if (cadaMs) document.addEventListener('visibilitychange', ver);
+    return () => { turno.current++; clearInterval(t); document.removeEventListener('visibilitychange', ver); };
+  }, [traer, cadaMs]);
+  return { ...(e.ruta === ruta ? e : { datos: null, error: null, en: null }), traer };
+}
+
+// Una acción que manda algo: candado, «Enviando…» y el error al lado del
+// botón, donde la persona está mirando.
+function useAccion() {
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState(null);
+  const candado = useRef(false);
+  const correr = async (fn) => {
+    if (candado.current) return;
+    candado.current = true; setOcupado(true); setError(null);
+    try { return await fn(); } catch (e) { setError(e); } finally { candado.current = false; setOcupado(false); }
+  };
+  return { ocupado, error, correr, setError };
+}
+
+// ─── DIRECCIONES ───────────────────────────────────────────────
+// En el # para que «atrás» del celular vuelva a la lista y no se salga
+const leerSitio = () => decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/').filter(Boolean);
+function useSitio() {
+  const [s, setS] = useState(leerSitio);
+  useEffect(() => {
+    const f = () => { setS(leerSitio()); window.scrollTo(0, 0); };
+    window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f);
+  }, []);
+  return s;
+}
+const ir = (...p) => { location.hash = '/' + p.map(encodeURIComponent).join('/'); };
+const enlace = (...p) => '#/' + p.map(encodeURIComponent).join('/');
+
+// ─── PALABRAS Y FECHAS ─────────────────────────────────────────
+const n1 = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+const hora = (ts) => new Date(ts).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false });
+const aFecha = (dia) => { const [a, m, d] = dia.split('-').map(Number); return new Date(a, m - 1, d, 12); };
+const diaLargo = (dia) => { const t = aFecha(dia).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
+const diaCorto = (dia) => aFecha(dia).toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
+const isoDe = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function cuando(ts) {
+  if (!ts) return '';
+  const hoy = isoDe(Date.now()), dia = isoDe(ts);
+  if (dia === hoy) return `hoy, ${hora(ts)}`;
+  if (dia === isoDe(Date.now() - 86400e3)) return `ayer, ${hora(ts)}`;
+  return `${diaCorto(dia)}, ${hora(ts)}`;
+}
+function hace(ts, ahora = Date.now()) {
+  const m = Math.max(0, Math.floor((ahora - ts) / 60000));
+  if (m < 1) return 'hace un momento';
+  if (m < 60) return `hace ${m} min`;
+  const h = Math.floor(m / 60);
+  return h < 48 ? `hace ${h} h${m % 60 && h < 6 ? ` ${m % 60} min` : ''}` : `hace ${Math.floor(h / 24)} días`;
+}
+const saludo = () => { const h = new Date().getHours(); return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'; };
+const minutos = (m) => { const t = Math.round(m * 60); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const reloj = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+// ─── PIEZAS ────────────────────────────────────────────────────
+const TRAZOS = {
+  hoy: '<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M9.5 20v-5h5v5"/>',
+  rutas: '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/>',
+  partes: '<path d="M7 4h7l4 4v12H7z"/><path d="M14 4v4h4M10 12.5h5M10 16h5"/>',
+  asuntos: '<path d="M5 5h14v14H5z"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',
+  cooperativas: '<path d="M4 20V9l8-4 8 4v11"/><path d="M4 20h16M9 20v-6h6v6"/>',
+  mensajes: '<path d="M5 5h14v11H11l-4 3.5V16H5z"/>',
+  mas: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>',
+  alerta: '<path d="M12 4.5 21 19.5H3z"/><path d="M12 10v4.2M12 17h.01"/>',
+  sos: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5M12 16h.01"/>',
+  bien: '<path d="m5 12.8 4.4 4.4L19 7.4"/>',
+  reloj: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  sumar: '<path d="M12 5v14M5 12h14"/>',
+  volver: '<path d="M14.5 6 8.5 12l6 6"/>',
+  flecha: '<path d="m9.5 6 6 6-6 6"/>',
+  telefono: '<path d="M6 4h3.2l1.6 4.2-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2L20 14.8V18a2 2 0 0 1-2.2 2A15 15 0 0 1 4 6.2 2 2 0 0 1 6 4z"/>',
+  buscar: '<circle cx="11" cy="11" r="6"/><path d="m15.5 15.5 4 4"/>',
+};
+function Icono({ n, tam = 20 }) {
+  return <svg width={tam} height={tam} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={n === 'mas' ? 3 : 1.8}
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }} dangerouslySetInnerHTML={{ __html: TRAZOS[n] }} />;
+}
+
+// El logotipo (flyer/fuente/piezas), con el texto en curvas: así no hace
+// falta traer Poppins para una sola palabra
+const CURVAS = 'M49.4 37V50H43.8V37.8Q43.8 35.2 42.4 33.8Q41.1 32.4 38.8 32.4Q36.6 32.4 35.2 33.8Q33.9 35.2 33.9 37.8V50H28.3V37.8Q28.3 35.2 27 33.8Q25.6 32.4 23.4 32.4Q21 32.4 19.7 33.8Q18.4 35.2 18.4 37.8V50H12.8V27.8H18.4V30.5Q19.4 29.1 21.1 28.3Q22.8 27.5 24.9 27.5Q27.5 27.5 29.5 28.6Q31.6 29.7 32.7 31.8Q33.8 29.8 35.8 28.7Q37.9 27.5 40.3 27.5Q44.4 27.5 46.9 30Q49.4 32.5 49.4 37ZM54.1 21.9Q54.1 20.5 55.1 19.6Q56 18.6 57.5 18.6Q59 18.6 60 19.6Q61 20.5 61 21.9Q61 23.3 60 24.3Q59 25.2 57.5 25.2Q56 25.2 55.1 24.3Q54.1 23.3 54.1 21.9ZM60.3 27.8V50H54.7V27.8ZM75.3 27.5Q79.4 27.5 82.1 29.5Q84.8 31.6 85.8 35.3H79.7Q79.2 33.9 78.1 33.1Q77 32.2 75.3 32.2Q72.9 32.2 71.5 34Q70.1 35.7 70.1 38.9Q70.1 42.1 71.5 43.8Q72.9 45.6 75.3 45.6Q78.7 45.6 79.7 42.5H85.8Q84.8 46.1 82.1 48.2Q79.4 50.4 75.3 50.4Q72.1 50.4 69.6 48.9Q67.2 47.5 65.8 44.9Q64.4 42.4 64.4 38.9Q64.4 35.5 65.8 32.9Q67.2 30.3 69.6 28.9Q72.1 27.5 75.3 27.5ZM102.3 27.5V33.4H100.8Q98.2 33.4 96.8 34.6Q95.5 35.9 95.5 39V50H89.9V27.8H95.5V31.3Q96.6 29.5 98.3 28.5Q100 27.5 102.3 27.5ZM132 43H137.7Q137.8 44.3 138.9 45.1Q140 46 141.7 46Q143.3 46 144.2 45.3Q145.1 44.7 145.1 43.7Q145.1 42.6 144 42.1Q142.9 41.5 140.5 40.9Q138 40.3 136.4 39.6Q134.8 39 133.7 37.7Q132.6 36.4 132.6 34.1Q132.6 32.3 133.6 30.8Q134.7 29.2 136.7 28.4Q138.6 27.5 141.3 27.5Q145.3 27.5 147.6 29.5Q150 31.4 150.2 34.8H144.9Q144.8 33.5 143.8 32.7Q142.8 31.9 141.2 31.9Q139.6 31.9 138.8 32.5Q138 33 138 34Q138 35.2 139.1 35.7Q140.2 36.3 142.6 36.9Q145 37.5 146.6 38.2Q148.1 38.8 149.3 40.1Q150.4 41.5 150.4 43.7Q150.4 45.6 149.4 47.1Q148.3 48.6 146.3 49.5Q144.4 50.4 141.7 50.4Q139 50.4 136.8 49.4Q134.7 48.4 133.4 46.7Q132.2 45 132 43ZM171.1 32.4V43.2Q171.1 44.3 171.6 44.8Q172.2 45.3 173.4 45.3H176V50H172.5Q165.4 50 165.4 43.1V32.4H162.8V27.8H165.4V22.4H171.1V27.8H176V32.4ZM200.5 40.6H184.3Q184.5 43 186 44.4Q187.5 45.7 189.6 45.7Q192.8 45.7 194.1 43H200.1Q199.2 46.2 196.4 48.3Q193.7 50.4 189.8 50.4Q186.6 50.4 184 48.9Q181.5 47.5 180.1 44.9Q178.6 42.3 178.6 38.9Q178.6 35.5 180 32.9Q181.4 30.3 184 28.9Q186.5 27.5 189.8 27.5Q192.9 27.5 195.4 28.8Q197.9 30.2 199.3 32.7Q200.7 35.2 200.7 38.4Q200.7 39.6 200.5 40.6ZM194.9 36.8Q194.8 34.7 193.3 33.4Q191.8 32.1 189.6 32.1Q187.5 32.1 186.1 33.3Q184.7 34.6 184.4 36.8ZM241.4 37V50H235.8V37.8Q235.8 35.2 234.4 33.8Q233.1 32.4 230.8 32.4Q228.6 32.4 227.2 33.8Q225.9 35.2 225.9 37.8V50H220.3V37.8Q220.3 35.2 219 33.8Q217.6 32.4 215.4 32.4Q213 32.4 211.7 33.8Q210.4 35.2 210.4 37.8V50H204.8V27.8H210.4V30.5Q211.4 29.1 213.1 28.3Q214.8 27.5 216.9 27.5Q219.5 27.5 221.5 28.6Q223.6 29.7 224.7 31.8Q225.8 29.8 227.8 28.7Q229.9 27.5 232.3 27.5Q236.4 27.5 238.9 30Q241.4 32.5 241.4 37ZM259.6 27.5Q262.4 27.5 264.7 28.9Q267 30.3 268.4 32.9Q269.7 35.4 269.7 38.8Q269.7 42.2 268.4 44.9Q267 47.5 264.7 48.9Q262.4 50.4 259.6 50.4Q257.2 50.4 255.3 49.4Q253.4 48.4 252.3 46.8V60.6H246.7V27.8H252.3V31Q253.4 29.5 255.3 28.5Q257.2 27.5 259.6 27.5ZM258.1 32.4Q256.6 32.4 255.3 33.2Q253.9 34 253.1 35.4Q252.3 36.9 252.3 38.9Q252.3 40.9 253.1 42.4Q253.9 43.9 255.3 44.7Q256.6 45.4 258.1 45.4Q259.7 45.4 261 44.6Q262.4 43.8 263.2 42.4Q264 40.9 264 38.8Q264 36.8 263.2 35.4Q262.4 33.9 261 33.2Q259.7 32.4 258.1 32.4Z';
+const AGUJAS = 'M50 4v12M50 84v12M4 50h12M84 50h12M50 50L38 34M50 50l15-17';
+function Marca({ alto = 34, color = '#fff' }) {
+  const o = (x) => <g transform={`translate(${x} 27.18) scale(.25)`} fill="none" stroke={color} strokeWidth="9" strokeLinecap="round"><circle cx="50" cy="50" r="40" /><path d={AGUJAS} /></g>;
+  return <svg viewBox="10 14 290 50" height={alto} role="img" aria-label="Micros Tempo" style={{ display: 'block', maxWidth: '100%' }}><path d={CURVAS} fill={color} />{o(103.28)}{o(273.04)}</svg>;
+}
+function Franjas({ alto = 26 }) {
+  return <svg className="franjas" viewBox="0 0 232 30" preserveAspectRatio="none" height={alto} aria-hidden="true">
+    <path d="M0 18 232 2v10L0 28z" fill="var(--franjaAzul)" /><path d="M0 28 232 12v5L0 33z" fill="var(--franjaCeleste)" /><path d="M0 33 232 17v2.5L0 35.5z" fill="var(--franjaAmarilla)" />
+  </svg>;
+}
+const Letrero = ({ ruta, grande, apagado }) => <span className={`letrero${grande ? ' grande' : ''}${apagado ? ' apagado' : ''}`}><span className="oculto">Ruta </span>{ruta}</span>;
+const Etiqueta = ({ tono = '', icono, children }) => <span className={'etiqueta ' + tono}>{icono && <Icono n={icono} tam={15} />}{children}</span>;
+// Las iniciales de la cooperativa sobre un tinte claro de su color: el pleno
+// (amarillo, verde) no deja leer letras encima
+const Escudo = ({ c }) => <span className="escudo" aria-hidden="true" style={{ background: `color-mix(in srgb, ${c.color} 26%, white)` }}>{c.iniciales}</span>;
+const Boton = ({ clase = '', ocupado, children, ...p }) => <button type="button" className={'boton ' + clase} aria-busy={ocupado || undefined} {...p}>{children}</button>;
+
+// Una marca por combi. El orden es fijo —de la peor a la mejor, después las
+// que no se miden, al final las que no salieron— para poder comparar dos
+// rutas de un vistazo.
+function partesDeFila(v) {
+  const b = v.brechas, medidas = b.verde + b.ambar + b.rojo;
+  const sola = Math.max(0, v.enRuta - v.sinSenal - medidas);
+  return { rojo: b.rojo, ambar: b.ambar, verde: b.verde, sola, muda: v.sinSenal, quieta: Math.max(0, v.flota - v.enRuta) };
+}
+const NOMBRES_FILA = {
+  rojo: ['con brecha crítica', 'con brecha crítica'], ambar: ['al límite', 'al límite'], verde: ['en objetivo', 'en objetivo'],
+  sola: ['sin combi adelante', 'sin combi adelante'], muda: ['sin señal', 'sin señal'], quieta: ['no está en ruta', 'no están en ruta'],
+};
+function FilaCombis({ vivo, grande }) {
+  const p = partesDeFila(vivo);
+  const dicho = Object.entries(p).filter(([, n]) => n).map(([k, n]) => `${n} ${NOMBRES_FILA[k][n === 1 ? 0 : 1]}`).join(', ');
+  return <div className={'fila' + (grande ? ' grande' : '')} role="img" aria-label={dicho || 'Sin combis dadas de alta'} title={dicho}>
+    {Object.entries(p).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => <i key={k + i} className={k} />))}
+  </div>;
+}
+function Leyenda({ vivo }) {
+  const p = partesDeFila(vivo);
+  return <ul className="leyenda">{Object.entries(p).filter(([, n]) => n).map(([k, n]) =>
+    <li key={k}><span className="fila"><i className={k} /></span><span><strong className="num">{n}</strong>{NOMBRES_FILA[k][n === 1 ? 0 : 1]}</span></li>)}</ul>;
+}
+
+// En qué está una ruta, con palabras. El orden de los casos importa.
+function estadoDe(r, ahora = Date.now()) {
+  const d = new Date(ahora), m = d.getHours() * 60 + d.getMinutes();
+  if (r.vivo.sos.length) return { t: 'SOS sin atender', tono: 'rojo', icono: 'sos' };
+  if (r.vivo.enRuta) return { t: 'Trabajando', tono: 'verde' };
+  if (!r.lista) return { t: 'En preparación', tono: '' };
+  if (r.hoy.combis) return { t: 'Ya terminó', tono: '' };
+  if (r.salidaHabitual === null) return { t: 'Sin servicio', tono: '' };
+  if (m < r.salidaHabitual + 60) return { t: `Sale a las ${reloj(r.salidaHabitual)}`, tono: '' };
+  return { t: 'No salió', tono: 'ambar', icono: 'alerta' };
+}
+const enObjetivo = (v) => { const t = v.brechas.verde + v.brechas.ambar + v.brechas.rojo; return t ? Math.round(v.brechas.verde / t * 100) : null; };
+
+const Cargando = ({ que }) => <p className="esperando" role="status">Cargando {que}…</p>;
+function NoLlego({ error, traer }) {
+  return <div className="aviso rojo" role="alert"><p className="fuerte">{error.sinRed ? 'No pudimos traer esto.' : error.message}</p>
+    {error.sinRed && <p>Revisa tu conexión. No quiere decir que no haya datos.</p>}
+    <p style={{ marginTop: 12 }}><Boton onClick={traer}>Reintentar</Boton></p></div>;
+}
+const Vacio = ({ titulo, children }) => <div className="vacio"><b>{titulo}</b>{children}</div>;
+const Fallo = ({ e, dudoso }) => !e ? null : <p className="falta" role="alert">{e.sinRed ? (dudoso || 'No sabemos si llegó. Vuelve a intentarlo.') : e.message}</p>;
+
+function Dialogo({ titulo, alCerrar, children }) {
+  const ref = useRef(null);
+  useEffect(() => { const d = ref.current; d.showModal(); return () => d.close(); }, []);
+  return <dialog ref={ref} aria-label={titulo} onCancel={e => { e.preventDefault(); alCerrar(); }}>{children}</dialog>;
+}
+
+// ─── LA PUERTA ─────────────────────────────────────────────────
+function Puerta({ entrar, motivo }) {
+  const [usuario, setUsuario] = useState(''), [clave, setClave] = useState('');
+  const [falta, setFalta] = useState(false);
+  const a = useAccion();
+  const enviar = (e) => {
+    e.preventDefault();
+    if (!usuario.trim() || !clave) { setFalta(true); return; }
+    a.correr(async () => { await pedir('/login', { usuario, clave }); entrar(); });
+  };
+  return <main className="puerta">
+    <div className="lado"><Marca alto={52} /><p>El estado de todas las rutas y el parte del día, en un solo lugar.</p><Franjas alto={64} /></div>
+    <form onSubmit={enviar} noValidate>
+      <h1 className="negra titulo">Entra a la central</h1>
+      {motivo && <p className="aviso">{motivo}</p>}
+      <label className="campo"><span>Usuario</span><input autoFocus autoComplete="username" autoCapitalize="none" spellCheck="false" value={usuario} onChange={e => setUsuario(e.target.value)} />
+        {falta && !usuario.trim() && <span className="falta">Escribe tu usuario</span>}</label>
+      <label className="campo"><span>Clave</span><input type="password" autoComplete="current-password" value={clave} onChange={e => setClave(e.target.value)} />
+        {falta && !clave && <span className="falta">Escribe tu clave</span>}</label>
+      <Fallo e={a.error} dudoso="No hay conexión con el servidor. Prueba de nuevo." />
+      <button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Entrando…' : 'Entrar'}</button>
+      <p className="chico tenue">Si no tienes cuenta o la olvidaste, pídesela a dirección.</p>
+    </form>
+  </main>;
+}
+
+// ─── EL MARCO ──────────────────────────────────────────────────
+const SECCIONES = [
+  ['hoy', 'Hoy'], ['rutas', 'Rutas'], ['partes', 'Partes'], ['asuntos', 'Asuntos'], ['cooperativas', 'Cooperativas'], ['mensajes', 'Mensajes'],
+];
+function Cuenta({ n, que }) { return n ? <span className="cuenta num">{n > 99 ? '99+' : n}<span className="oculto"> {que}</span></span> : null; }
+function Marco({ yo, pend, sitio, children, alCuenta }) {
+  const aqui = sitio[0] || 'hoy';
+  const numero = { partes: pend.partes || (pend.miParte ? 1 : 0), asuntos: pend.asuntos, mensajes: pend.mensajes };
+  const que = { partes: yo.rol === 'direccion' ? 'por leer' : 'por enviar', asuntos: yo.rol === 'direccion' ? 'esperan tu decisión' : 'a tu cargo', mensajes: 'por leer' };
+  const [mas, setMas] = useState(false);
+  useEffect(() => setMas(false), [sitio.join('/')]);
+  return <div className="marco">
+    <a className="oculto" href="#contenido" onClick={e => { e.preventDefault(); document.getElementById('contenido').focus(); }}>Ir al contenido</a>
+    <div className="riel">
+      <div className="cabeza"><Marca alto={30} /></div>
+      <nav aria-label="Secciones">{SECCIONES.map(([id, t]) =>
+        <a key={id} href={enlace(id)} aria-current={aqui === id ? 'page' : undefined}><Icono n={id} />{t}<Cuenta n={numero[id]} que={que[id]} /></a>)}</nav>
+      <div className="quien"><div className="fuerte" style={{ color: '#fff' }}>{yo.nombre}</div>
+        <div className="chico" style={{ marginBottom: 4 }}>{yo.rol === 'direccion' ? 'Dirección' : 'Equipo'}</div>
+        <button type="button" onClick={alCuenta}>Mi cuenta</button><Salir /></div>
+      <Franjas />
+    </div>
+    <div className="arriba"><Marca alto={26} /><span className="chico" style={{ color: 'var(--rielTinta)' }}>{yo.nombre.split(' ')[0]}</span></div>
+    <main className="cuerpo" id="contenido" tabIndex="-1">{children}</main>
+    <nav className="barra" aria-label="Secciones">
+      {SECCIONES.slice(0, 4).map(([id, t]) => <a key={id} href={enlace(id)} aria-current={aqui === id ? 'page' : undefined}><Icono n={id} tam={22} />{t}<Cuenta n={numero[id]} que={que[id]} /></a>)}
+      <button type="button" aria-haspopup="dialog" aria-current={aqui === 'cooperativas' || aqui === 'mensajes' ? 'page' : undefined} onClick={() => setMas(true)}><Icono n="mas" tam={22} />Más<Cuenta n={numero.mensajes} que="por leer" /></button>
+    </nav>
+    {mas && <Dialogo titulo="Más secciones" alCerrar={() => setMas(false)}><div>
+      <h2 className="negra titulo">Más</h2>
+      {SECCIONES.slice(4).map(([id, t]) => <a key={id} className="boton" style={{ justifyContent: 'flex-start' }} href={enlace(id)} onClick={() => setMas(false)}><Icono n={id} />{t}{id === 'mensajes' && <Cuenta n={numero.mensajes} que="por leer" />}</a>)}
+      <Boton style={{ justifyContent: 'flex-start' }} onClick={() => { setMas(false); alCuenta(); }}>Mi cuenta: {yo.nombre}</Boton>
+      <div className="pieDialogo"><Boton clase="plano" onClick={() => setMas(false)}>Cerrar</Boton></div>
+    </div></Dialogo>}
+  </div>;
+}
+function Salir() {
+  return <button type="button" onClick={async () => { try { await pedir('/salir', {}); } catch (e) {} alSalir(true); }}>Salir</button>;
+}
+function MiCuenta({ yo, alCerrar }) {
+  const [actual, setActual] = useState(''), [nueva, setNueva] = useState(''), [listo, setListo] = useState(false);
+  const a = useAccion();
+  return <Dialogo titulo="Mi cuenta" alCerrar={alCerrar}>
+    <form onSubmit={e => { e.preventDefault(); a.correr(async () => { await pedir('/clave', { actual, nueva }); setListo(true); setActual(''); setNueva(''); }); }}>
+      <div><h2 className="negra titulo">Mi cuenta</h2><p className="tenue">{yo.nombre} · usuario {yo.usuario} · {yo.rol === 'direccion' ? 'Dirección' : 'Equipo'}</p></div>
+      <label className="campo"><span>Clave actual</span><input type="password" autoComplete="current-password" value={actual} onChange={e => setActual(e.target.value)} /></label>
+      <label className="campo"><span>Clave nueva</span><input type="password" autoComplete="new-password" value={nueva} onChange={e => setNueva(e.target.value)} /><small>Al menos 8 caracteres.</small></label>
+      <Fallo e={a.error} />{listo && <p className="aviso verde" role="status">Clave cambiada. Se cerraron tus otras sesiones.</p>}
+      <div className="pieDialogo"><span className="soloCelu" style={{ marginRight: 'auto' }}><button type="button" className="boton plano" onClick={async () => { try { await pedir('/salir', {}); } catch (e) {} alSalir(true); }}>Salir</button></span>
+        <Boton clase="plano" onClick={alCerrar}>Cerrar</Boton><button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Cambiando…' : 'Cambiar clave'}</button></div>
+    </form></Dialogo>;
+}
+
+// ─── HOY ───────────────────────────────────────────────────────
+// La pregunta de esta pantalla es una sola: ¿cómo está todo? La contesta una
+// frase, después lo que hay que atender, y recién abajo cada ruta.
+function Hoy({ yo, tab, pend }) {
+  const t = tab.datos;
+  const partes = useDatos(yo.rol === 'direccion' ? '/partes' : null, 60000);
+  const asuntos = useDatos('/asuntos', 60000);
+  if (!t) return tab.error ? <NoLlego {...tab} /> : <Cargando que="el estado de las rutas" />;
+  const T = t.total, urgentes = t.atencion.filter(a => a.nivel <= 2).length;
+  const medidas = T.enObjetivo + T.alLimite + T.criticas;
+  const decisiones = ((asuntos.datos || {}).asuntos || []).filter(a => yo.rol === 'direccion' ? a.pideDecision : (a.responsable || '').toLowerCase() === yo.usuario.toLowerCase());
+  return <>
+    <header className="cabecera"><div>
+      <p className="tenue">{saludo()}, {yo.nombre.split(' ')[0]}. {diaLargo(t.dia)}.</p>
+      <h1 className="negra titular">{T.rutas === 0 ? 'Todavía no hay rutas dadas de alta.' :
+        T.trabajando === 0 ? 'Ninguna ruta está trabajando ahora.' : `${T.trabajando} de ${n1(T.rutas, 'ruta', 'rutas')} trabajando ahora.`}{' '}
+        <span style={{ color: T.sos ? 'var(--red)' : 'var(--dim2)' }}>{T.sos ? `${n1(T.sos, 'SOS sin atender', 'SOS sin atender')}.` : urgentes ? `${n1(urgentes, 'cosa pide', 'cosas piden')} atención hoy.` : T.rutas ? 'Nada urgente.' : ''}</span></h1>
+    </div>
+    {yo.rol === 'equipo' && <div className="acciones">{pend.miParte
+      ? <a className="boton primario" href={enlace('partes')}><Icono n="partes" />Escribir mi parte de hoy</a>
+      : <a className="boton" href={enlace('partes')}><Icono n="bien" />Parte de hoy enviado</a>}</div>}
+    </header>
+
+    <dl className="cifras panel">
+      <div><dt>Combis en ruta</dt><dd className="num">{T.enRuta} <small>de {T.flota}</small></dd></div>
+      <div><dt>Brechas en objetivo</dt><dd className="num">{medidas ? Math.round(T.enObjetivo / medidas * 100) + ' %' : 'Sin medir'}</dd></div>
+      <div><dt>Combis sin señal</dt><dd className="num">{T.sinSenal}</dd></div>
+      <div><dt>Cooperativas con Despacho conectado</dt><dd className="num">{T.conDespacho} <small>de {T.cooperativas}</small></dd></div>
+      <div className={T.sos ? 'mal' : ''}><dt>SOS sin atender</dt><dd className="num">{T.sos}</dd></div>
+    </dl>
+
+    <div className="dos" style={{ marginBottom: 32 }}>
+      <Atencion lista={t.atencion} ahora={t.ahora} />
+      <div className="pila">
+        {yo.rol === 'direccion' && <PartesDeHoy p={partes} />}
+        <section className="panel"><header><h2>{yo.rol === 'direccion' ? 'Esperan tu decisión' : 'Asuntos a tu cargo'}</h2><a className="boton plano bajo" href={enlace('asuntos')}>Ver todos</a></header>
+          {!asuntos.datos ? (asuntos.error ? <div className="relleno"><NoLlego {...asuntos} /></div> : <div className="vacio">Cargando…</div>) : decisiones.length ? <ul className="lineas">{decisiones.slice(0, 5).map(a => <LineaAsunto key={a.id} a={a} />)}</ul>
+            : <Vacio titulo={yo.rol === 'direccion' ? 'Nadie espera una decisión tuya' : 'No tienes asuntos abiertos'}>{yo.rol === 'direccion' ? 'Cuando alguien te pida una, aparece aquí.' : 'Si algo no se resuelve hoy, ábrelo en Asuntos.'}</Vacio>}
+        </section>
+      </div>
+    </div>
+
+    <section><div className="cabecera" style={{ marginBottom: 12, alignItems: 'center' }}><div><h2 style={{ fontSize: 18 }}>Todas las rutas</h2></div><ClaveDeFila /></div>
+      {t.rutas.length ? <div className="mosaico">{t.rutas.map(r => <Loza key={r.routeId} r={r} ahora={t.ahora} atento={t.atencion.some(a => a.routeId === r.routeId && a.nivel <= 2)} />)}</div>
+        : <div className="panel"><Vacio titulo="Todavía no hay rutas">Las cooperativas y sus rutas se dan de alta en el panel del creador.</Vacio></div>}
+    </section>
+  </>;
+}
+const ClaveDeFila = () => <ul className="chico tenue" style={{ display: 'flex', gap: '6px 16px', flexWrap: 'wrap' }}>
+  {[['verde', 'en objetivo'], ['ambar', 'al límite'], ['rojo', 'crítica'], ['sola', 'sin combi adelante'], ['muda', 'sin señal'], ['quieta', 'no está en ruta']].map(([k, t]) =>
+    <li key={k} style={{ display: 'flex', alignItems: 'flex-end', gap: 6 }}><span className="fila"><i className={k} /></span>{t}</li>)}</ul>;
+
+function Loza({ r, ahora, atento }) {
+  const e = estadoDe(r, ahora);
+  return <a className="loza" href={enlace('rutas', r.routeId)}>
+    <span className="alto"><Letrero ruta={r.routeId} apagado={!r.vivo.enRuta} /><span className="corta" style={{ flex: 1 }}><span className="fuerte">{r.nombre}</span><br /><span className="chico tenue">{r.cooperativa}</span></span>
+      {atento && <span style={{ color: r.vivo.sos.length ? 'var(--red)' : 'var(--amber)' }}><Icono n={r.vivo.sos.length ? 'sos' : 'alerta'} /><span className="oculto">Pide atención</span></span>}</span>
+    <FilaCombis vivo={r.vivo} />
+    <span className="pie">{r.vivo.enRuta ? <span><b className="num">{r.vivo.enRuta}</b> de {r.vivo.flota} en ruta</span> : <span>{e.t}</span>}
+      {r.vivo.enRuta > 0 && enObjetivo(r.vivo) !== null && <span className="num">{enObjetivo(r.vivo)} % en objetivo</span>}</span>
+  </a>;
+}
+
+const ICONO_ATENCION = { 1: ['sos', 'var(--red)'], 2: ['alerta', 'var(--amber)'], 3: ['reloj', 'var(--dim2)'] };
+function destino(a) { return a.asuntoId ? enlace('asuntos', a.asuntoId) : a.routeId ? enlace('rutas', a.routeId) : a.tipo === 'aviso-sin-ver' ? enlace('mensajes', a.companyId) : enlace('cooperativas'); }
+function LineaAtencion({ a, ahora }) {
+  const [i, color] = ICONO_ATENCION[a.nivel];
+  return <li><a className={'linea' + (a.tipo === 'sos' ? ' sos' : '')} href={destino(a)}>
+    <span style={{ color, marginTop: 1 }}><Icono n={i} /></span>
+    <span className="centro"><span className="t">{a.titulo}</span><br /><span className="tenue">{a.detalle}</span>
+      <br /><span className="chico tenue">{[a.cooperativa, a.desde && hace(a.desde, ahora)].filter(Boolean).join(' · ')}</span></span>
+    {a.routeId && <Letrero ruta={a.routeId} />}
+  </a></li>;
+}
+function Atencion({ lista, ahora }) {
+  const [todas, setTodas] = useState(false);
+  const hoy = lista.filter(a => a.nivel <= 2), luego = lista.filter(a => a.nivel > 2);
+  const ver = todas ? lista : hoy.length ? hoy : luego.slice(0, 4);
+  const resto = lista.length - ver.length;
+  return <section className="panel"><header><h2>Necesita atención</h2>{hoy.length > 0 && <Etiqueta tono={hoy[0].nivel === 1 ? 'rojo' : 'ambar'}>{hoy.length} hoy</Etiqueta>}</header>
+    {lista.length ? <><ul className="lineas">{ver.map(a => <LineaAtencion key={a.id} a={a} ahora={ahora} />)}</ul>
+      {(resto > 0 || todas) && <div style={{ padding: '4px 8px 8px', borderTop: '1px solid var(--divider)' }}><Boton clase="plano" aria-expanded={todas} onClick={() => setTodas(!todas)}>{todas ? 'Ver solo lo de hoy' : `Ver ${resto} que ${resto === 1 ? 'puede' : 'pueden'} esperar`}</Boton></div>}</>
+      : <Vacio titulo="Todo en orden">Aquí aparecen los SOS sin atender, las rutas que no salieron y lo que se quedó sin respuesta.</Vacio>}
+  </section>;
+}
+function PartesDeHoy({ p }) {
+  const d = p.datos;
+  return <section className="panel"><header><h2>Partes de hoy</h2><a className="boton plano bajo" href={enlace('partes')}>Leer</a></header>
+    {!d ? (p.error ? <div className="relleno"><NoLlego {...p} /></div> : <div className="vacio">Cargando…</div>) : !d.esperados ? <Vacio titulo="Todavía no hay nadie en el equipo">Las cuentas de tus trabajadores se crean en el panel del creador, en Equipo.</Vacio> :
+      <ul className="lineas">{d.partes.map(x => { const peor = x.lineas[0]; return <li key={x.id}><a className="linea" href={enlace('partes')}>
+        <span className="centro"><span className="t">{x.autorNombre}</span> <span className="chico tenue">{hora(x.editadoEn || x.creadoEn)}</span><br /><span className="tenue corta" style={{ display: 'block' }}>{x.resumen}</span></span>
+        <span className="derecha">{x.necesito && !x.respuesta ? <Etiqueta tono="ambar">Te pide algo</Etiqueta> : peor && peor.estado !== 'bien' ? <Etiqueta tono={peor.estado === 'grave' ? 'rojo' : 'ambar'}>{peor.estado === 'grave' ? 'Grave' : 'Con problemas'}</Etiqueta> : <Etiqueta tono="verde">Bien</Etiqueta>}
+          {!x.vistoEn && <><br /><span className="chico fuerte" style={{ color: 'var(--bright)' }}>Sin leer</span></>}</span></a></li>; })}
+        {d.faltan.map(f => <li key={f.usuario}><div className="linea"><span className="centro tenue">{f.nombre}</span><Etiqueta>Falta su parte</Etiqueta></div></li>)}</ul>}
+  </section>;
+}
+
+// ─── RUTAS ─────────────────────────────────────────────────────
+const FILTROS = [
+  ['todas', 'Todas', () => true],
+  ['trabajando', 'Trabajando', r => r.vivo.enRuta > 0],
+  ['atencion', 'Piden atención', (r, at) => at.has(r.routeId)],
+  ['paradas', 'Sin combis ahora', r => !r.vivo.enRuta],
+];
+const ORDENES = {
+  atencion: ['Lo urgente primero', (a, b, at) => (at.get(a.routeId) || 9) - (at.get(b.routeId) || 9)],
+  codigo: ['Por código', () => 0],
+  cooperativa: ['Por cooperativa', (a, b) => a.cooperativa.localeCompare(b.cooperativa)],
+  combis: ['Más combis en ruta', (a, b) => b.vivo.enRuta - a.vivo.enRuta],
+  objetivo: ['Peor brecha primero', (a, b) => (enObjetivo(a.vivo) ?? 101) - (enObjetivo(b.vivo) ?? 101)],
+};
+function Rutas({ tab }) {
+  const [q, setQ] = useState(''), [f, setF] = useState('todas'), [o, setO] = useState('atencion');
+  const t = tab.datos;
+  if (!t) return tab.error ? <NoLlego {...tab} /> : <Cargando que="las rutas" />;
+  const at = new Map();
+  for (const a of t.atencion) if (a.routeId && !at.has(a.routeId)) at.set(a.routeId, a.nivel);
+  const limpio = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const elFiltro = FILTROS.find(x => x[0] === f)[2];
+  const ver = t.rutas.filter(r => elFiltro(r, at) && limpio(`${r.routeId} ${r.nombre} ${r.cooperativa}`).includes(limpio(q.trim())))
+    .sort((a, b) => ORDENES[o][1](a, b, at) || a.routeId.localeCompare(b.routeId, 'es', { numeric: true }));
+  return <>
+    <header className="cabecera"><div><h1 className="negra titular">Rutas</h1><p className="tenue">{n1(t.rutas.length, 'ruta', 'rutas')} de {n1(t.total.cooperativas, 'cooperativa', 'cooperativas')}. {t.total.trabajando} trabajando ahora.</p></div></header>
+    <div className="filtros">
+      <label className="buscar"><span className="oculto">Buscar una ruta o cooperativa</span><input type="search" placeholder="Buscar ruta o cooperativa" value={q} onChange={e => setQ(e.target.value)} /></label>
+      {FILTROS.map(([id, nombre, fn]) => <button key={id} type="button" className="pildora" aria-pressed={f === id} onClick={() => setF(id)}>{nombre} <span className="num">{t.rutas.filter(r => fn(r, at)).length}</span></button>)}
+      <label style={{ flex: '0 1 220px', marginLeft: 'auto' }}><span className="oculto">Ordenar</span><select value={o} onChange={e => setO(e.target.value)}>{Object.entries(ORDENES).map(([k, [n]]) => <option key={k} value={k}>{n}</option>)}</select></label>
+    </div>
+    <p className="oculto" role="status">{n1(ver.length, 'ruta', 'rutas')}</p>
+    {!ver.length ? <div className="panel"><Vacio titulo="Ninguna ruta con ese filtro"><Boton clase="plano" style={{ marginLeft: -12 }} onClick={() => { setQ(''); setF('todas'); }}>Quitar los filtros</Boton></Vacio></div> : <>
+      <div className="panel soloAncha"><table className="tabla">
+        <thead><tr><th>Ruta</th><th>Ahora</th><th className="der">En objetivo</th><th className="der">Cumplimiento, 7 días</th><th>Combis por día, 2 semanas</th><th>Estado</th></tr></thead>
+        <tbody>{ver.map(r => <FilaRuta key={r.routeId} r={r} ahora={t.ahora} />)}</tbody></table></div>
+      <div className="mosaico soloCelu">{ver.map(r => <Loza key={r.routeId} r={r} ahora={t.ahora} atento={(at.get(r.routeId) || 9) <= 2} />)}</div>
+    </>}
+  </>;
+}
+function Barritas({ dias }) {
+  const max = Math.max(1, ...dias.map(d => d.combis));
+  return <span className="barritas" role="img" aria-label={`Combis por día: ${dias.map(d => d.combis).join(', ')}`} title={`Máximo ${max} combis en un día`}>
+    {dias.map(d => <i key={d.dia} className={d.combis ? '' : 'cero'} style={d.combis ? { height: `${d.combis / max * 100}%` } : null} />)}</span>;
+}
+function Cambio({ ahora, antes, unidad = '' }) {
+  if (ahora === null || antes === null || antes === undefined) return null;
+  const d = +(ahora - antes).toFixed(1);
+  if (!d) return <span className="chico tenue">igual que la anterior</span>;
+  return <span className="chico" style={{ color: d > 0 ? 'var(--verdeTinta)' : 'var(--ambarTinta)' }}>{d > 0 ? 'subió' : 'bajó'} {String(Math.abs(d)).replace('.', ',')}{unidad}</span>;
+}
+function FilaRuta({ r, ahora }) {
+  const e = estadoDe(r, ahora), o = enObjetivo(r.vivo), s = r.semana;
+  return <tr className="toca" onClick={ev => { if (!ev.target.closest('a')) ir('rutas', r.routeId); }}>
+    <td style={{ maxWidth: 280 }}><a href={enlace('rutas', r.routeId)} style={{ display: 'flex', alignItems: 'center', gap: 12 }}><Letrero ruta={r.routeId} apagado={!r.vivo.enRuta} /><span style={{ minWidth: 0 }}><span className="fuerte corta" style={{ display: 'block' }}>{r.nombre}</span><span className="chico tenue corta" style={{ display: 'block' }}>{r.cooperativa}</span></span></a></td>
+    <td><FilaCombis vivo={r.vivo} /><span className="chico tenue num">{r.vivo.enRuta} de {r.vivo.flota} en ruta{r.vivo.sinSenal ? `, ${r.vivo.sinSenal} sin señal` : ''}</span></td>
+    <td className="der num fuerte">{o === null ? <span className="tenue">Sin medir</span> : `${o} %`}</td>
+    <td className="der num">{s.cumplimiento === null ? <span className="tenue">Sin datos</span> : <><span className="fuerte">{s.cumplimiento} %</span><br /><Cambio ahora={s.cumplimiento} antes={s.cumplimientoAntes} /></>}</td>
+    <td><Barritas dias={r.dias} /></td>
+    <td><Etiqueta tono={e.tono} icono={e.icono}>{e.t}</Etiqueta></td>
+  </tr>;
+}
+
+const PASOS = [['trazado', 'Recorrido dibujado'], ['combis', 'Combis dadas de alta'], ['despacho', 'Despacho entró a su panel'], ['salieron', 'Primera salida a ruta']];
+function RutaFicha({ id, yo }) {
+  const f = useDatos('/rutas/' + encodeURIComponent(id), 10000);
+  const [nuevo, setNuevo] = useState(false);
+  if (!f.datos) return f.error ? <NoLlego {...f} /> : <Cargando que={'la ruta ' + id} />;
+  const { ruta: r, atencion, asuntos, clienteId } = f.datos, e = estadoDe(r), s = r.semana;
+  return <>
+    <a className="boton plano bajo" style={{ marginLeft: -12, marginBottom: 8 }} href={enlace('rutas')}><Icono n="volver" tam={18} />Rutas</a>
+    <header className="cabecera"><div style={{ display: 'flex', gap: 16, alignItems: 'center' }}><Letrero ruta={r.routeId} grande apagado={!r.vivo.enRuta} />
+      <div style={{ minWidth: 0 }}><h1 className="negra titulo">{r.nombre}</h1><p className="tenue">{clienteId ? <a href={enlace('cooperativas', clienteId)}>{r.cooperativa}</a> : r.cooperativa}</p></div></div>
+      <div className="acciones"><Boton onClick={() => setNuevo(true)}><Icono n="sumar" />Abrir un asunto</Boton></div></header>
+    {f.error && <SinRed desde={f.en} />}
+    <div className="dos"><div className="pila">
+      <section className="panel"><header><h2>Ahora</h2><Etiqueta tono={e.tono} icono={e.icono}>{e.t}</Etiqueta></header><div className="relleno">
+        {r.vivo.flota ? <><p style={{ marginBottom: 16 }}><span className="negra num" style={{ fontSize: 32, lineHeight: 1 }}>{r.vivo.enRuta}</span> de {n1(r.vivo.flota, 'combi', 'combis')} en ruta. {r.vivo.enRuta > 0 && <>Brecha objetivo: <b className="num">{minutos(r.vivo.objetivoMin)} min</b>.</>}</p>
+          <FilaCombis vivo={r.vivo} grande /><div style={{ marginTop: 20 }}><Leyenda vivo={r.vivo} /></div>
+          {(r.vivo.fuera > 0 || r.vivo.yendo > 0) && <p className="tenue" style={{ marginTop: 16 }}>{[r.vivo.fuera && `${n1(r.vivo.fuera, 'combi', 'combis')} fuera del recorrido`, r.vivo.yendo && `${r.vivo.yendo} yendo a ruta`].filter(Boolean).join(' · ')}</p>}
+          <p className="tenue" style={{ marginTop: 16 }}>{r.paneles ? `Despacho está conectado (${n1(r.paneles, 'panel', 'paneles')}).` : 'No hay ningún panel de Despacho conectado.'}</p></>
+          : <p className="tenue">Esta ruta todavía no tiene combis dadas de alta.</p>}</div></section>
+      <Historia dias={r.historia} />
+    </div><div className="pila">
+      {atencion.length > 0 && <section className="panel"><header><h2>Necesita atención</h2></header><ul className="lineas">{atencion.map(a => <li key={a.id}><div className="linea"><span style={{ color: ICONO_ATENCION[a.nivel][1] }}><Icono n={ICONO_ATENCION[a.nivel][0]} /></span><span className="centro"><span className="t">{a.titulo}</span><br /><span className="tenue">{a.detalle}{a.desde ? ` ${hace(a.desde)}.` : ''}</span></span></div></li>)}</ul></section>}
+      <section className="panel"><header><h2>Última semana</h2></header><dl className="relleno" style={{ display: 'grid', gap: 12 }}>
+        {[['Combis por día', String(s.combis).replace('.', ','), <Cambio ahora={s.combis} antes={s.combisAntes} />], ['Vueltas completas', s.vueltas, <Cambio ahora={s.vueltas} antes={s.vueltasAntes} />], ['Cumplimiento de la brecha', s.cumplimiento === null ? 'Sin datos' : s.cumplimiento + ' %', <Cambio ahora={s.cumplimiento} antes={s.cumplimientoAntes} unidad=" puntos" />]].map(([k, v, c]) =>
+          <div key={k} style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><dt className="tenue" style={{ flex: 1 }}>{k}</dt><dd style={{ textAlign: 'right' }}><b className="num" style={{ fontSize: 18 }}>{v}</b><br />{c}</dd></div>)}
+        <p className="chico tenue">Los 7 días hasta ayer, contra los 7 anteriores.</p></dl></section>
+      {!r.lista && <section className="panel"><header><h2>Puesta en marcha</h2></header><ul className="lineas">{PASOS.map(([k, t]) => <li key={k}><div className="linea" style={{ minHeight: 48, padding: '12px 20px' }}><span style={{ color: r.pasos[k] ? 'var(--green)' : 'var(--dim3)' }}><Icono n={r.pasos[k] ? 'bien' : 'reloj'} /></span><span className="centro">{t}</span><span className="chico tenue">{r.pasos[k] ? 'Listo' : 'Falta'}</span></div></li>)}</ul></section>}
+      <section className="panel"><header><h2>Asuntos abiertos</h2></header>{asuntos.length ? <ul className="lineas">{asuntos.map(a => <LineaAsunto key={a.id} a={a} />)}</ul> : <Vacio titulo="Ninguno">Si algo de esta ruta no se resuelve hoy, abre un asunto.</Vacio>}</section>
+    </div></div>
+    {nuevo && <NuevoAsunto yo={yo} routeId={r.routeId} alCerrar={(x) => { setNuevo(false); if (x) f.traer(); }} />}
+  </>;
+}
+function Historia({ dias }) {
+  const [i, setI] = useState(dias.length - 1), max = Math.max(1, ...dias.map(d => d.combis)), d = dias[Math.min(i, dias.length - 1)];
+  const vacia = !dias.some(x => x.combis);
+  return <section className="panel"><header><h2>Combis que salieron cada día</h2></header><div className="relleno">
+    {vacia ? <p className="tenue">Todavía no salió ninguna combi en las últimas cuatro semanas.</p> : <>
+      <p style={{ marginBottom: 12, minHeight: 46 }} role="status"><b>{diaLargo(d.dia)}{i === dias.length - 1 ? ' (hoy)' : ''}:</b> {n1(d.combis, 'combi', 'combis')}, {n1(d.vueltas, 'vuelta', 'vueltas')}{d.cumplimiento === null ? '' : `, ${d.cumplimiento} % en objetivo`}.</p>
+      <div className="columnas" role="group" aria-label={`Un botón por día. El día con más combis tuvo ${max}.`}>{dias.map((x, k) => <button key={x.dia} type="button" aria-pressed={k === i} aria-label={`${diaCorto(x.dia)}: ${n1(x.combis, 'combi', 'combis')}`} onMouseEnter={() => setI(k)} onFocus={() => setI(k)} onClick={() => setI(k)}><i style={{ height: `${x.combis / max * 100}%` }} /></button>)}</div>
+      <div className="chico tenue" style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}><span>{diaCorto(dias[0].dia)}</span><span>Máximo: {n1(max, 'combi', 'combis')}</span><span>Hoy</span></div>
+      <details style={{ marginTop: 12 }}><summary className="chico" style={{ cursor: 'pointer', color: 'var(--bright)', fontWeight: 600, minHeight: 32 }}>Ver como tabla</summary>
+        <table className="tabla chico"><thead><tr><th>Día</th><th className="der">Combis</th><th className="der">Vueltas</th><th className="der">En objetivo</th></tr></thead><tbody>{[...dias].reverse().map(x => <tr key={x.dia}><td style={{ padding: '8px 20px' }}>{diaCorto(x.dia)}</td><td className="der num" style={{ padding: 8 }}>{x.combis}</td><td className="der num" style={{ padding: 8 }}>{x.vueltas}</td><td className="der num" style={{ padding: '8px 20px' }}>{x.cumplimiento === null ? 'Sin datos' : x.cumplimiento + ' %'}</td></tr>)}</tbody></table></details></>}
+  </div></section>;
+}
+
+// ─── PARTES ────────────────────────────────────────────────────
+const ESTADOS = { bien: ['Bien', 'bien', 'verde'], atencion: ['Con problemas', 'alerta', 'ambar'], grave: ['Grave', 'sos', 'rojo'] };
+const fraseFoto = (f) => !f ? '' : [
+  `${f.combisHoy} de ${n1(f.flota, 'combi', 'combis')} ${f.combisHoy === 1 ? 'salió' : 'salieron'}`, n1(f.vueltas, 'vuelta', 'vueltas'),
+  f.brechas ? `${Math.round(f.enObjetivo / f.brechas * 100)} % en objetivo` : null, f.sinSenal ? `${f.sinSenal} sin señal` : null, f.sos ? `${f.sos} SOS sin atender` : null,
+].filter(Boolean).join(' · ');
+
+function LineaParte({ l }) {
+  const [t, icono, tono] = ESTADOS[l.estado];
+  return <li><div className="linea" style={{ minHeight: 0 }}><span className="centro"><span className="t">{l.cooperativa}</span>{l.nota && <p className="prosa">{l.nota}</p>}<p className="chico tenue num">{fraseFoto(l.foto)}</p></span><Etiqueta tono={tono} icono={icono}>{t}</Etiqueta></div></li>;
+}
+function Partes({ yo, alMandar }) {
+  return yo.rol === 'direccion' ? <PartesDireccion alLeer={alMandar} /> : <MiParte yo={yo} alMandar={alMandar} />;
+}
+function PartesDireccion({ alLeer }) {
+  const [dia, setDia] = useState(null);
+  const p = useDatos('/partes' + (dia ? '?dia=' + dia : ''), 60000);
+  const ultima = useRef(null); if (p.datos) ultima.current = p.datos.tira;
+  const tira = ultima.current, d = p.datos;
+  return <>
+    <header className="cabecera"><div><h1 className="negra titular">Partes del día</h1><p className="tenue">Lo que tu equipo te cuenta, con los números del sistema al lado.</p></div></header>
+    {tira && <div className="dias" role="group" aria-label="Día">{tira.map(x => <button key={x.dia} type="button" aria-pressed={(d ? d.dia : dia) === x.dia} onClick={() => setDia(x.dia)}>{aFecha(x.dia).toLocaleDateString('es-PE', { weekday: 'short' }).replace('.', '')}<b className="num">{Number(x.dia.slice(8))}</b><span className="num">{x.partes ? n1(x.partes, 'parte', 'partes') : 'nada'}</span></button>)}</div>}
+    {!d ? (p.error ? <NoLlego {...p} /> : <Cargando que="los partes" />) : <div className="dos"><div className="pila">
+      {d.partes.length ? d.partes.map(x => <ParteLeido key={x.id} x={x} alCambiar={() => { p.traer(); alLeer(); }} />) : <div className="panel"><Vacio titulo={`Nadie mandó su parte el ${diaLargo(d.dia).toLowerCase()}`}>{d.esperados ? 'Cuando alguien lo mande, aparece aquí.' : 'Primero crea las cuentas de tu equipo en el panel del creador.'}</Vacio></div>}
+    </div><section className="panel"><header><h2>Quiénes faltan</h2></header>{d.faltan.length ? <ul className="lineas">{d.faltan.map(f => <li key={f.usuario}><div className="linea" style={{ minHeight: 48 }}><span className="centro t">{f.nombre}</span></div></li>)}</ul> : <Vacio titulo={d.esperados ? 'Están todos' : 'No hay nadie en el equipo'} />}</section></div>}
+  </>;
+}
+function ParteLeido({ x, alCambiar }) {
+  const [resp, setResp] = useState(null);
+  const a = useAccion();
+  const marcar = (respuesta) => a.correr(async () => { await pedir(`/partes/${x.id}/leido`, respuesta ? { respuesta } : {}); setResp(null); alCambiar(); });
+  return <article className="panel"><header style={{ alignItems: 'flex-start' }}><div style={{ flex: 1 }}><h2>{x.autorNombre}</h2><p className="chico tenue">{x.editadoEn ? `Corregido a las ${hora(x.editadoEn)}` : `Enviado a las ${hora(x.creadoEn)}`}</p></div>{x.vistoEn ? <Etiqueta>Leído</Etiqueta> : <Etiqueta tono="azul">Sin leer</Etiqueta>}</header>
+    <div className="relleno" style={{ display: 'grid', gap: 16 }}><p className="prosa">{x.resumen}</p>
+      {x.necesito && <div className="pide"><p className="fuerte">Necesita de ti</p><p className="prosa">{x.necesito}</p></div>}
+      {x.respuesta && <div className="contesta"><p className="fuerte">Tu respuesta <span className="chico tenue" style={{ fontWeight: 400 }}>{cuando(x.respuestaEn)}</span></p><p className="prosa">{x.respuesta}</p></div>}</div>
+    {x.lineas.length > 0 && <ul className="lineas" style={{ borderTop: '1px solid var(--divider)' }}>{x.lineas.map(l => <LineaParte key={l.companyId} l={l} />)}</ul>}
+    <div className="relleno" style={{ borderTop: '1px solid var(--divider)', display: 'grid', gap: 12 }}>
+      {resp !== null ? <form onSubmit={e => { e.preventDefault(); if (resp.trim()) marcar(resp); }} style={{ display: 'grid', gap: 12 }}><label className="campo"><span>Tu respuesta para {x.autorNombre.split(' ')[0]}</span><textarea autoFocus maxLength={1000} value={resp} onChange={e => setResp(e.target.value)} /></label>
+        <div style={{ display: 'flex', gap: 8 }}><button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Enviando…' : 'Responder'}</button><Boton clase="plano" onClick={() => setResp(null)}>Cancelar</Boton></div></form>
+        : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Boton clase={x.necesito && !x.respuesta ? 'primario' : ''} onClick={() => setResp(x.respuesta || '')}>{x.respuesta ? 'Cambiar la respuesta' : 'Responder'}</Boton>{!x.vistoEn && <Boton onClick={() => marcar()}><Icono n="bien" />Marcar leído</Boton>}</div>}
+      <Fallo e={a.error} /></div>
+  </article>;
+}
+
+// El borrador vive en esta pestaña: si se cae la red o se apaga la pantalla a
+// medio escribir, el parte sigue ahí. Se borra al enviarlo o al salir.
+const claveBorrador = (yo, dia) => `parte ${yo.usuario} ${dia}`;
+function MiParte({ yo, alMandar }) {
+  const b = useDatos('/partes/borrador');
+  const [corrigiendo, setCorrigiendo] = useState(false);
+  if (!b.datos) return b.error ? <NoLlego {...b} /> : <Cargando que="tu parte" />;
+  const p = b.datos.parte;
+  return <>
+    <header className="cabecera"><div><h1 className="negra titular">{p && !corrigiendo ? 'Tu parte de hoy está enviado' : 'Tu parte de hoy'}</h1><p className="tenue">{diaLargo(b.datos.dia)}. {p && !corrigiendo ? `Lo mandaste a las ${hora(p.editadoEn || p.creadoEn)}. ${p.vistoEn ? 'Dirección ya lo leyó.' : 'Dirección todavía no lo lee.'}` : 'Los números los pone el sistema. Tú cuentas lo que los números no dicen.'}</p></div>
+      {p && !corrigiendo && <div className="acciones"><Boton onClick={() => setCorrigiendo(true)}>Corregir</Boton></div>}</header>
+    {p && !corrigiendo ? <div style={{ maxWidth: 760, display: 'grid', gap: 24 }}>
+      {p.respuesta && <div className="contesta"><p className="fuerte">Dirección te respondió</p><p className="prosa">{p.respuesta}</p></div>}
+      <article className="panel"><div className="relleno" style={{ display: 'grid', gap: 16 }}><p className="prosa">{p.resumen}</p>{p.necesito && <div className="pide"><p className="fuerte">Lo que pediste</p><p className="prosa">{p.necesito}</p></div>}</div>
+        {p.lineas.length > 0 && <ul className="lineas" style={{ borderTop: '1px solid var(--divider)' }}>{p.lineas.map(l => <LineaParte key={l.companyId} l={l} />)}</ul>}</article>
+      <Anteriores yo={yo} hoy={b.datos.dia} /></div>
+      : <><FormParte yo={yo} d={b.datos} alMandar={() => { setCorrigiendo(false); b.traer(); alMandar(); }} alCancelar={p ? () => setCorrigiendo(false) : null} />{!p && <Anteriores yo={yo} hoy={b.datos.dia} />}</>}
+  </>;
+}
+function FormParte({ yo, d, alMandar, alCancelar }) {
+  const llave = claveBorrador(yo, d.dia);
+  const inicial = () => {
+    try { const g = JSON.parse(sessionStorage.getItem(llave)); if (g) return g; } catch (e) {}
+    const p = d.parte;
+    return { resumen: p ? p.resumen : '', necesito: p ? p.necesito || '' : '', lineas: Object.fromEntries((p ? p.lineas : []).map(l => [l.companyId, { estado: l.estado, nota: l.nota || '' }])) };
+  };
+  const [v, setV] = useState(inicial), [revisar, setRevisar] = useState(false);
+  const a = useAccion(), form = useRef(null);
+  useEffect(() => { try { sessionStorage.setItem(llave, JSON.stringify(v)); } catch (e) {} }, [v]);
+  const linea = (id, c) => setV(x => ({ ...x, lineas: { ...x.lineas, [id]: { estado: null, nota: '', ...x.lineas[id], ...c } } }));
+  const faltaDe = (c) => { const l = v.lineas[c.companyId]; return !l || !l.estado ? 'Marca cómo está' : l.estado !== 'bien' && !l.nota.trim() ? 'Cuenta qué pasa' : null; };
+  const pendientes = d.cooperativas.filter(faltaDe).length + (v.resumen.trim() ? 0 : 1);
+  const enviar = (e) => {
+    e.preventDefault(); setRevisar(true);
+    if (pendientes) { setTimeout(() => { const m = form.current.querySelector('[data-falta] input, [data-falta] textarea'); if (m) { m.focus(); m.scrollIntoView({ block: 'center' }); } }, 0); return; }
+    a.correr(async () => {
+      await pedir('/partes', { resumen: v.resumen, necesito: v.necesito, lineas: d.cooperativas.map(c => ({ companyId: c.companyId, ...v.lineas[c.companyId] })) });
+      try { sessionStorage.removeItem(llave); } catch (e) {}
+      alMandar();
+    });
+  };
+  return <form ref={form} onSubmit={enviar} noValidate style={{ maxWidth: 760 }}>
+    {d.cooperativas.length > 0 && <section className="panel" style={{ marginBottom: 24 }}><header><h2>Cómo está cada cooperativa</h2></header>
+      {d.cooperativas.map(c => { const l = v.lineas[c.companyId] || {}, f = revisar && faltaDe(c); return <div key={c.companyId} className="coop" data-falta={faltaDe(c) || undefined}>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}><Escudo c={c} /><div style={{ flex: 1, minWidth: 0 }}><h3 style={{ fontSize: 15, fontWeight: 700 }}>{c.nombre}</h3><p className="chico tenue num">{fraseFoto(c.foto)}</p></div><span style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: 180 }}>{c.rutas.slice(0, 3).map(r => <Letrero key={r} ruta={r} />)}{c.rutas.length > 3 && <span className="chico tenue">y {c.rutas.length - 3} más</span>}</span></div>
+        {c.senales.length > 0 && <ul className="chico" style={{ marginBottom: 12, color: 'var(--ambarTinta)' }}>{c.senales.map((s, i) => <li key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}><Icono n={s.nivel === 1 ? 'sos' : 'alerta'} tam={15} />El sistema ve: {s.titulo.toLowerCase()}{s.routeId ? ` en la ${s.routeId}` : ''}</li>)}</ul>}
+        <fieldset className="opciones"><legend className="oculto">Cómo está {c.nombre}</legend>{Object.entries(ESTADOS).map(([k, [t, icono]]) => <label key={k} className={'opcion ' + k}><input type="radio" name={'e-' + c.companyId} checked={l.estado === k} onChange={() => linea(c.companyId, { estado: k })} /><span><Icono n={icono} tam={18} />{t}</span></label>)}</fieldset>
+        {l.estado && (l.estado !== 'bien' || l.nota) && <label className="campo" style={{ marginTop: 12 }}><span>¿Qué pasa?</span><textarea style={{ minHeight: 72 }} maxLength={1000} value={l.nota || ''} onChange={e => linea(c.companyId, { nota: e.target.value })} /></label>}
+        {l.estado === 'bien' && !l.nota && <Boton clase="plano bajo" style={{ marginTop: 8, marginLeft: -12 }} onClick={() => linea(c.companyId, { nota: ' ' })}>Agregar un comentario</Boton>}
+        {f && <p className="falta">{f}</p>}</div>; })}</section>}
+    <section className="panel"><div className="relleno" style={{ display: 'grid', gap: 20 }}>
+      <label className="campo" data-falta={v.resumen.trim() ? undefined : true}><span>Cómo estuvo el día</span><textarea maxLength={2000} value={v.resumen} onChange={e => setV({ ...v, resumen: e.target.value })} placeholder="Qué hiciste, a quién visitaste, qué cambió desde ayer" />{revisar && !v.resumen.trim() && <span className="falta" style={{ display: 'block' }}>Falta contar cómo estuvo el día</span>}</label>
+      <label className="campo"><span>Qué necesitas de dirección <span className="tenue" style={{ fontWeight: 400 }}>(si no necesitas nada, déjalo vacío)</span></span><textarea maxLength={1000} style={{ minHeight: 72 }} value={v.necesito} onChange={e => setV({ ...v, necesito: e.target.value })} /></label></div></section>
+    <div className="enviar"><button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Enviando…' : d.parte ? 'Enviar corregido' : 'Enviar mi parte'}</button>{alCancelar && <Boton clase="plano" style={{ minWidth: 0 }} onClick={() => { try { sessionStorage.removeItem(llave); } catch (e) {} alCancelar(); }}>Dejarlo como estaba</Boton>}
+      {revisar && pendientes > 0 ? <span className="falta" role="alert" style={{ margin: 0 }}>{n1(pendientes, 'cosa por completar', 'cosas por completar')}</span> : <Fallo e={a.error} dudoso="No sabemos si llegó. Envíalo otra vez: no se duplica." />}</div>
+  </form>;
+}
+function Anteriores({ yo, hoy }) {
+  const [dia, setDia] = useState(null);
+  const t = useDatos('/partes'), p = useDatos(dia ? '/partes?dia=' + dia : null);
+  const dias = ((t.datos || {}).tira || []).filter(x => x.partes && x.dia !== hoy).reverse();
+  if (!dias.length) return null;
+  return <section style={{ maxWidth: 760, marginTop: 8 }}><h2 style={{ fontSize: 18, marginBottom: 8 }}>Tus partes anteriores</h2>
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>{dias.map(x => <button key={x.dia} type="button" className="pildora" aria-pressed={dia === x.dia} onClick={() => setDia(dia === x.dia ? null : x.dia)}>{diaCorto(x.dia)}</button>)}</div>
+    {dia && p.datos && p.datos.partes.map(x => <article key={x.id} className="panel"><div className="relleno" style={{ display: 'grid', gap: 12 }}><p className="prosa">{x.resumen}</p>{x.necesito && <div className="pide"><p className="fuerte">Lo que pediste</p><p className="prosa">{x.necesito}</p></div>}{x.respuesta && <div className="contesta"><p className="fuerte">Dirección te respondió</p><p className="prosa">{x.respuesta}</p></div>}</div><ul className="lineas" style={{ borderTop: '1px solid var(--divider)' }}>{x.lineas.map(l => <LineaParte key={l.companyId} l={l} />)}</ul></article>)}</section>;
+}
+
+// ─── ASUNTOS ───────────────────────────────────────────────────
+// Lo que no se resuelve en el día. Cada uno tiene dueño, y los que esperan
+// una decisión van arriba hasta que alguien la da.
+function LineaAsunto({ a }) {
+  return <li><a className="linea" href={enlace('asuntos', a.id)}><span className="centro"><span className="t">{a.titulo}</span><br /><span className="chico tenue">{[a.cooperativa, a.resueltoEn ? `lo cerró ${a.resueltoPorNombre} ${cuando(a.resueltoEn)}` : a.responsableNombre && 'a cargo de ' + a.responsableNombre, a.comentarios ? n1(a.comentarios, 'comentario', 'comentarios') : null].filter(Boolean).join(' · ')}</span>
+    <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: a.pideDecision || a.urgente || a.vence ? 6 : 0 }}>{a.pideDecision && <Etiqueta tono="ambar">Espera decisión</Etiqueta>}{a.urgente && !a.resueltoEn && <Etiqueta tono="rojo">Urgente</Etiqueta>}{a.vence && !a.resueltoEn && <Etiqueta tono={a.vencido ? 'ambar' : ''} icono="reloj">{a.vencido ? 'Venció' : 'Para'} el {diaCorto(a.vence)}</Etiqueta>}</span></span>{a.routeId && <Letrero ruta={a.routeId} />}</a></li>;
+}
+function Asuntos({ yo }) {
+  const [vista, setVista] = useState('todos'), [nuevo, setNuevo] = useState(false);
+  const d = useDatos('/asuntos' + (vista === 'resueltos' ? '?resueltos=1' : ''), 60000);
+  const mio = (a) => (a.responsable || '').toLowerCase() === yo.usuario.toLowerCase();
+  const todos = d.datos ? d.datos.asuntos : [], ver = vista === 'mios' ? todos.filter(mio) : todos;
+  const grupos = vista === 'resueltos' ? [['Resueltos', ver]] : [['Esperan la decisión de dirección', ver.filter(a => a.pideDecision)], ['Abiertos', ver.filter(a => !a.pideDecision)]];
+  return <>
+    <header className="cabecera"><div><h1 className="negra titular">Asuntos</h1><p className="tenue">Lo que no se resolvió en el día, con quién lo lleva.</p></div><div className="acciones"><Boton clase="primario" onClick={() => setNuevo(true)}><Icono n="sumar" />Abrir un asunto</Boton></div></header>
+    <div className="filtros">{[['todos', 'Abiertos'], ['mios', 'A mi cargo'], ['resueltos', 'Resueltos']].map(([k, t]) => <button key={k} type="button" className="pildora" aria-pressed={vista === k} onClick={() => setVista(k)}>{t}</button>)}</div>
+    {!d.datos ? (d.error ? <NoLlego {...d} /> : <Cargando que="los asuntos" />) : !ver.length ? <div className="panel" style={{ maxWidth: 860 }}><Vacio titulo={vista === 'resueltos' ? 'Todavía no se resolvió ninguno' : vista === 'mios' ? 'No tienes nada a tu cargo' : 'No hay asuntos abiertos'}>{vista === 'resueltos' ? 'Los que cierres quedan aquí, con su historia.' : 'Un asunto sirve para lo que va a tomar más de un día o necesita que alguien decida.'}</Vacio></div>
+      : <div className="pila" style={{ maxWidth: 860 }}>{grupos.filter(g => g[1].length).map(([t, l]) => <section key={t} className="panel"><header><h2>{t}</h2><Etiqueta>{l.length}</Etiqueta></header><ul className="lineas">{l.map(a => <LineaAsunto key={a.id} a={a} />)}</ul></section>)}</div>}
+    {nuevo && <NuevoAsunto yo={yo} alCerrar={(id) => { setNuevo(false); if (id) ir('asuntos', id); }} />}
+  </>;
+}
+function AsuntoFicha({ id, yo, equipo, alCambiar }) {
+  const d = useDatos('/asuntos/' + id, 30000);
+  const [t, setT] = useState('');
+  const a = useAccion();
+  if (!d.datos) return d.error ? <NoLlego {...d} /> : <Cargando que="el asunto" />;
+  const { asunto: x, hilo } = d.datos, dir = yo.rol === 'direccion';
+  const mandar = (tipo) => a.correr(async () => { await pedir(`/asuntos/${id}/hilo`, { tipo, texto: t }); setT(''); await d.traer(); alCambiar(); });
+  const cambiar = (c) => a.correr(async () => { await pedir('/asuntos/' + id, c); await d.traer(); alCambiar(); });
+  const TITULO = { decision: 'decidió', resuelto: 'lo dio por resuelto', reabierto: 'lo volvió a abrir', comentario: '' };
+  return <>
+    <a className="boton plano bajo" style={{ marginLeft: -12, marginBottom: 8 }} href={enlace('asuntos')}><Icono n="volver" tam={18} />Asuntos</a>
+    <header className="cabecera"><div><h1 className="negra titulo">{x.titulo}</h1><p className="tenue">{x.creadoPorNombre} lo abrió {cuando(x.creadoEn)}{x.cooperativa ? <> · {x.clienteId ? <a href={enlace('cooperativas', x.clienteId)}>{x.cooperativa}</a> : x.cooperativa}</> : ''}</p></div>
+      <div className="acciones">{x.resueltoEn ? <Boton onClick={() => mandar('reabierto')}>Volver a abrirlo</Boton> : <Boton onClick={() => mandar('resuelto')}><Icono n="bien" />Dar por resuelto</Boton>}</div></header>
+    <div className="dos"><div className="pila">
+      {x.pideDecision && !x.resueltoEn && <div className="pide"><p className="fuerte">{dir ? 'Esperan tu decisión' : 'Espera la decisión de dirección'}</p>{dir && <p>Escríbela abajo y aprieta «Dar mi decisión».</p>}</div>}
+      <section className="panel"><div className="relleno">{x.detalle ? <p className="prosa">{x.detalle}</p> : <p className="tenue">Sin más detalle.</p>}</div>
+        {hilo.length > 0 && <ul className="lineas" style={{ borderTop: '1px solid var(--divider)' }}>{hilo.map(c => <li key={c.id}><div className="linea" style={{ minHeight: 0, background: c.tipo === 'decision' ? 'var(--azulFondo)' : undefined }}><span className="centro"><span className="t">{c.autor}</span> <span className={c.tipo === 'comentario' ? '' : 'fuerte'}>{TITULO[c.tipo]}</span> <span className="chico tenue">{cuando(c.creadoEn)}</span>{c.texto && <p className="prosa">{c.texto}</p>}</span></div></li>)}</ul>}
+        {!x.resueltoEn && <form className="relleno" style={{ borderTop: '1px solid var(--divider)', display: 'grid', gap: 12 }} onSubmit={e => { e.preventDefault(); if (t.trim()) mandar(dir && x.pideDecision ? 'decision' : 'comentario'); }}>
+          <label className="campo"><span>{dir && x.pideDecision ? 'Tu decisión' : 'Agregar un comentario'}</span><textarea maxLength={2000} value={t} onChange={e => setT(e.target.value)} /></label>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button className="boton primario" aria-busy={a.ocupado || undefined}>{dir && x.pideDecision ? 'Dar mi decisión' : 'Comentar'}</button>{dir && x.pideDecision && <Boton onClick={() => t.trim() && mandar('comentario')}>Solo comentar</Boton>}</div><Fallo e={a.error} /></form>}</section>
+    </div><section className="panel"><div className="relleno" style={{ display: 'grid', gap: 16 }}>
+      {x.routeId && <div><span className="rotulo">Ruta</span><a href={enlace('rutas', x.routeId)}><Letrero ruta={x.routeId} /></a></div>}
+      <label className="campo"><span>A cargo de</span><select disabled={!!x.resueltoEn} value={x.responsable || ''} onChange={e => cambiar({ responsable: e.target.value || null })}><option value="">Nadie todavía</option>{equipo.map(p => <option key={p.usuario} value={p.usuario}>{p.nombre}</option>)}</select></label>
+      <label className="campo"><span>Para cuándo</span><input type="date" disabled={!!x.resueltoEn} value={x.vence || ''} onChange={e => cambiar({ vence: e.target.value || null })} /></label>
+      <label className="marcar"><input type="checkbox" disabled={!!x.resueltoEn} checked={x.urgente} onChange={e => cambiar({ urgente: e.target.checked })} />Es urgente</label>
+      <label className="marcar"><input type="checkbox" disabled={!!x.resueltoEn} checked={x.pideDecision} onChange={e => cambiar({ pideDecision: e.target.checked })} />Espera la decisión de dirección</label></div></section></div>
+  </>;
+}
+function NuevoAsunto({ yo, routeId, clienteId, alCerrar }) {
+  const ks = useDatos('/clientes'), eq = useDatos('/yo'), tab = useDatos('/tablero');
+  const [v, setV] = useState({ titulo: '', detalle: '', routeId: routeId || '', clienteId: clienteId || '', responsable: yo.usuario, vence: '', urgente: false, pideDecision: false });
+  const [falta, setFalta] = useState(false);
+  const a = useAccion(), pon = (c) => setV({ ...v, ...c });
+  const k = ks.datos && ks.datos.clientes.find(c => c.id === Number(v.clienteId));
+  const rutas = tab.datos ? tab.datos.rutas.filter(r => !k || r.companyId === k.companyId) : routeId ? [{ routeId, nombre: '' }] : [];
+  return <Dialogo titulo="Abrir un asunto" alCerrar={() => alCerrar()}><form noValidate onSubmit={e => { e.preventDefault(); if (!v.titulo.trim()) { setFalta(true); return; } a.correr(async () => { const r = await pedir('/asuntos', { ...v, clienteId: v.clienteId || null, routeId: v.routeId || null, vence: v.vence || null }); alCerrar(r.id); }); }}>
+    <h2 className="negra titulo">Abrir un asunto</h2>
+    <label className="campo"><span>Qué pasa</span><input autoFocus maxLength={120} value={v.titulo} onChange={e => pon({ titulo: e.target.value })} placeholder="Ej.: tres combis de la 18A sin teléfono" />{falta && !v.titulo.trim() && <span className="falta">Escribe qué pasa</span>}</label>
+    <label className="campo"><span>Detalle</span><textarea maxLength={2000} value={v.detalle} onChange={e => pon({ detalle: e.target.value })} /></label>
+    <div className="pareja"><label className="campo"><span>Cooperativa</span><select value={v.clienteId} onChange={e => pon({ clienteId: e.target.value, routeId: '' })}><option value="">Ninguna</option>{(ks.datos ? ks.datos.clientes : []).map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
+      <label className="campo"><span>Ruta</span><select value={v.routeId} onChange={e => pon({ routeId: e.target.value })}><option value="">Ninguna</option>{rutas.map(r => <option key={r.routeId} value={r.routeId}>{r.routeId} {r.nombre}</option>)}</select></label>
+      <label className="campo"><span>A cargo de</span><select value={v.responsable} onChange={e => pon({ responsable: e.target.value })}>{(eq.datos ? eq.datos.equipo : [yo]).map(p => <option key={p.usuario} value={p.usuario}>{p.nombre}</option>)}</select></label>
+      <label className="campo"><span>Para cuándo</span><input type="date" value={v.vence} onChange={e => pon({ vence: e.target.value })} /></label></div>
+    <div><label className="marcar"><input type="checkbox" checked={v.urgente} onChange={e => pon({ urgente: e.target.checked })} />Es urgente</label>
+      <label className="marcar"><input type="checkbox" checked={v.pideDecision} onChange={e => pon({ pideDecision: e.target.checked })} />Necesita la decisión de dirección</label></div>
+    <Fallo e={a.error} /><div className="pieDialogo"><Boton clase="plano" onClick={() => alCerrar()}>Cancelar</Boton><button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Abriendo…' : 'Abrir asunto'}</button></div></form></Dialogo>;
+}
+
+// ─── COOPERATIVAS ──────────────────────────────────────────────
+const ETAPAS = { conversando: 'Conversando', prueba: 'En prueba', servicio: 'En servicio', pausa: 'En pausa' };
+const TONO_ETAPA = { conversando: 'azul', prueba: 'ambar', servicio: 'verde', pausa: '' };
+function Cooperativas({ yo, equipo }) {
+  const d = useDatos('/clientes', 60000);
+  const [etapa, setEtapa] = useState(null), [nueva, setNueva] = useState(false);
+  if (!d.datos) return d.error ? <NoLlego {...d} /> : <Cargando que="las cooperativas" />;
+  const ks = d.datos.clientes, ver = ks.filter(k => !etapa || k.etapa === etapa);
+  const sinDueno = ks.filter(k => k.companyId && !k.responsable && k.etapa !== 'pausa').length;
+  return <>
+    <header className="cabecera"><div><h1 className="negra titular">Cooperativas</h1><p className="tenue">Con quién se habló, qué se prometió y quién la lleva.</p></div><div className="acciones"><Boton onClick={() => setNueva(true)}><Icono n="sumar" />Nueva en conversación</Boton></div></header>
+    <div className="filtros"><button type="button" className="pildora" aria-pressed={!etapa} onClick={() => setEtapa(null)}>Todas <span className="num">{ks.length}</span></button>{Object.entries(ETAPAS).map(([k, t]) => <button key={k} type="button" className="pildora" aria-pressed={etapa === k} onClick={() => setEtapa(k)}>{t} <span className="num">{ks.filter(x => x.etapa === k).length}</span></button>)}</div>
+    {yo.rol === 'direccion' && sinDueno > 0 && equipo.some(e => e.rol === 'equipo') && <p className="aviso" style={{ marginBottom: 16 }}>{n1(sinDueno, 'cooperativa no tiene', 'cooperativas no tienen')} a nadie a cargo. Asígnalas para que cada quien informe de las suyas.</p>}
+    {!ver.length ? <div className="panel"><Vacio titulo="Ninguna en esta etapa" /></div> : <div className="panel"><ul className="lineas">{ver.map(k => <li key={k.id}><a className="linea" style={{ alignItems: 'center' }} href={enlace('cooperativas', k.id)}><Escudo c={k} />
+      <span className="centro"><span className="t">{k.nombre}</span><br /><span className="chico tenue">{[k.companyId ? `${n1(k.rutas, 'ruta', 'rutas')}, ${n1(k.combis, 'combi', 'combis')}` : 'Todavía no está en el sistema', k.responsableNombre ? 'la lleva ' + k.responsableNombre : null, k.asuntos ? n1(k.asuntos, 'asunto abierto', 'asuntos abiertos') : null].filter(Boolean).join(' · ')}</span><span className="chico tenue soloCelu"><br />{k.ultimoContacto ? 'Último contacto ' + hace(k.ultimoContacto) : 'Sin contacto anotado'}</span></span>
+      <span className="chico tenue soloAncha">{k.ultimoContacto ? 'Último contacto ' + hace(k.ultimoContacto) : 'Sin contacto anotado'}</span><Etiqueta tono={TONO_ETAPA[k.etapa]}>{ETAPAS[k.etapa]}</Etiqueta></a></li>)}</ul></div>}
+    {nueva && <NuevaCooperativa alCerrar={(id) => { setNueva(false); if (id) ir('cooperativas', id); }} />}
+  </>;
+}
+function NuevaCooperativa({ alCerrar }) {
+  const [nombre, setNombre] = useState(''); const a = useAccion();
+  return <Dialogo titulo="Nueva cooperativa en conversación" alCerrar={() => alCerrar()}><form onSubmit={e => { e.preventDefault(); a.correr(async () => alCerrar((await pedir('/clientes', { nombre })).id)); }}>
+    <div><h2 className="negra titulo">Nueva en conversación</h2><p className="tenue">Para anotar a una cooperativa con la que recién se está hablando. Al sistema entra después, desde el panel del creador.</p></div>
+    <label className="campo"><span>Nombre</span><input autoFocus maxLength={80} value={nombre} onChange={e => setNombre(e.target.value)} /></label><Fallo e={a.error} />
+    <div className="pieDialogo"><Boton clase="plano" onClick={() => alCerrar()}>Cancelar</Boton><button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Anotando…' : 'Anotar'}</button></div></form></Dialogo>;
+}
+// Un celular peruano son nueve dígitos y empieza en 9; WhatsApp pide el 51
+const digitos = (t) => t.replace(/\D/g, '');
+const whatsapp = (t) => { const d = digitos(t); return /^9\d{8}$/.test(d) ? 'https://wa.me/51' + d : /^519\d{8}$/.test(d) ? 'https://wa.me/' + d : null; };
+const TIPOS = { llamada: 'Llamada', visita: 'Visita', mensaje: 'Mensaje', nota: 'Nota' };
+function CooperativaFicha({ id, yo, equipo }) {
+  const d = useDatos('/clientes/' + id, 60000);
+  const [nota, setNota] = useState({ tipo: 'llamada', texto: '' }), [cont, setCont] = useState(null), [nuevo, setNuevo] = useState(false);
+  const a = useAccion(), b = useAccion(), c = useAccion();
+  if (!d.datos) return d.error ? <NoLlego {...d} /> : <Cargando que="la cooperativa" />;
+  const { cliente: k, contactos, notas, asuntos, lineas } = d.datos, p = '/clientes/' + id;
+  return <>
+    <a className="boton plano bajo" style={{ marginLeft: -12, marginBottom: 8 }} href={enlace('cooperativas')}><Icono n="volver" tam={18} />Cooperativas</a>
+    <header className="cabecera"><div style={{ display: 'flex', gap: 16, alignItems: 'center' }}><Escudo c={k} /><div><h1 className="negra titulo">{k.nombre}</h1><p className="tenue">{k.companyId ? `${n1(k.rutas, 'ruta', 'rutas')}, ${n1(k.combis, 'combi', 'combis')}` : 'Todavía no está en el sistema'}</p></div></div>
+      <div className="acciones">{k.companyId && <a className="boton" href={enlace('mensajes', k.companyId)}><Icono n="mensajes" />Mensajes</a>}<Boton onClick={() => setNuevo(true)}><Icono n="sumar" />Abrir un asunto</Boton></div></header>
+    <div className="dos"><div className="pila">
+      <section className="panel"><header><h2>Bitácora</h2></header>
+        <form className="relleno" style={{ display: 'grid', gap: 12 }} onSubmit={e => { e.preventDefault(); if (nota.texto.trim()) a.correr(async () => { await pedir(p + '/notas', nota); setNota({ ...nota, texto: '' }); await d.traer(); }); }}>
+          <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', gap: 8, flexWrap: 'wrap' }}><legend className="rotulo">Qué hubo</legend>{Object.entries(TIPOS).map(([t, n]) => <button key={t} type="button" className="pildora" aria-pressed={nota.tipo === t} onClick={() => setNota({ ...nota, tipo: t })}>{n}</button>)}</fieldset>
+          <label className="campo"><span>Qué se habló</span><textarea style={{ minHeight: 72 }} maxLength={1000} value={nota.texto} onChange={e => setNota({ ...nota, texto: e.target.value })} /></label>
+          <div><button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Anotando…' : 'Anotar'}</button></div><Fallo e={a.error} /></form>
+        {notas.length ? <ul className="lineas" style={{ borderTop: '1px solid var(--divider)' }}>{notas.map(n => <li key={n.id}><div className="linea" style={{ minHeight: 0 }}><span className="centro"><span className="t">{TIPOS[n.tipo]}</span> <span className="chico tenue">{n.autor}, {cuando(n.creadoEn)}</span><p className="prosa">{n.texto}</p></span></div></li>)}</ul> : <Vacio titulo="Todavía no hay nada anotado">Lo primero que anotes le sirve al siguiente que hable con ellos.</Vacio>}</section>
+      {lineas.length > 0 && <section className="panel"><header><h2>En los últimos partes</h2></header><ul className="lineas">{lineas.map((l, i) => <li key={i}><div className="linea" style={{ minHeight: 0 }}><span className="centro"><span className="fuerte">{diaCorto(l.dia)}</span> <span className="chico tenue">{l.autor}</span>{l.nota && <p className="prosa">{l.nota}</p>}</span><Etiqueta tono={ESTADOS[l.estado][2]} icono={ESTADOS[l.estado][1]}>{ESTADOS[l.estado][0]}</Etiqueta></div></li>)}</ul></section>}
+    </div><div className="pila">
+      <section className="panel"><div className="relleno" style={{ display: 'grid', gap: 16 }}>
+        <label className="campo"><span>Etapa</span><select value={k.etapa} onChange={e => c.correr(async () => { await pedir(p, { etapa: e.target.value }); await d.traer(); })}>{Object.entries(ETAPAS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+        {yo.rol === 'direccion' ? <label className="campo"><span>Quién la lleva</span><select value={k.responsable || ''} onChange={e => c.correr(async () => { await pedir(p, { responsable: e.target.value || null }); await d.traer(); })}><option value="">Nadie todavía</option>{equipo.map(x => <option key={x.usuario} value={x.usuario}>{x.nombre}</option>)}</select><small>Es quien informa de ella en su parte.</small></label>
+          : <div><span className="rotulo">Quién la lleva</span>{k.responsableNombre || <span className="tenue">Nadie todavía. Lo asigna dirección.</span>}</div>}<Fallo e={c.error} /></div></section>
+      <section className="panel"><header><h2>Contactos</h2><Boton clase="plano bajo" onClick={() => setCont({ nombre: '', cargo: '', telefono: '' })}>Agregar</Boton></header>
+        {cont && <form className="relleno" style={{ display: 'grid', gap: 12, borderBottom: '1px solid var(--divider)' }} onSubmit={e => { e.preventDefault(); b.correr(async () => { await pedir(p + '/contactos', cont); setCont(null); await d.traer(); }); }}>
+          <label className="campo"><span>Nombre</span><input autoFocus maxLength={60} value={cont.nombre} onChange={e => setCont({ ...cont, nombre: e.target.value })} /></label>
+          <label className="campo"><span>Cargo</span><input maxLength={60} value={cont.cargo} onChange={e => setCont({ ...cont, cargo: e.target.value })} placeholder="Presidente, despachador…" /></label>
+          <label className="campo"><span>Teléfono</span><input type="tel" maxLength={20} value={cont.telefono} onChange={e => setCont({ ...cont, telefono: e.target.value })} /></label><Fallo e={b.error} />
+          <div style={{ display: 'flex', gap: 8 }}><button className="boton primario" aria-busy={b.ocupado || undefined}>Guardar</button><Boton clase="plano" onClick={() => setCont(null)}>Cancelar</Boton></div></form>}
+        {contactos.length || k.telefonoCentral ? <ul className="lineas">{contactos.map(x => <Contacto key={x.id} x={x} quitar={() => b.correr(async () => { await pedir(`${p}/contactos/${x.id}/quitar`, {}); await d.traer(); })} />)}{k.telefonoCentral && <Contacto x={{ nombre: 'Su central', cargo: 'El teléfono que cargó la cooperativa', telefono: k.telefonoCentral }} />}</ul> : !cont && <Vacio titulo="Sin contactos">Agrega a quién llamar.</Vacio>}</section>
+      <section className="panel"><header><h2>Asuntos abiertos</h2></header>{asuntos.length ? <ul className="lineas">{asuntos.map(x => <LineaAsunto key={x.id} a={x} />)}</ul> : <Vacio titulo="Ninguno" />}</section>
+    </div></div>
+    {nuevo && <NuevoAsunto yo={yo} clienteId={k.id} alCerrar={(x) => { setNuevo(false); if (x) d.traer(); }} />}
+  </>;
+}
+function Contacto({ x, quitar }) {
+  const [seguro, setSeguro] = useState(false), w = x.telefono && whatsapp(x.telefono);
+  return <li><div className="linea" style={{ flexWrap: 'wrap', alignItems: 'center' }}><span className="centro" style={{ flexBasis: 180 }}><span className="t">{x.nombre}</span>{x.cargo && <><br /><span className="chico tenue">{x.cargo}</span></>}{x.telefono && <><br /><span className="num">{x.telefono}</span></>}</span>
+    <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>{x.telefono && <a className="boton bajo" href={'tel:' + x.telefono.replace(/[^\d+]/g, '')}><Icono n="telefono" tam={16} />Llamar</a>}{w && <a className="boton bajo" href={w} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+      {quitar && (seguro ? <><Boton clase="bajo" onClick={quitar} style={{ color: 'var(--red)' }}>Quitar a {x.nombre.split(' ')[0]}</Boton><Boton clase="plano bajo" onClick={() => setSeguro(false)}>No</Boton></> : <Boton clase="plano bajo" onClick={() => setSeguro(true)}>Quitar</Boton>)}</span></div></li>;
+}
+
+// ─── MENSAJES ──────────────────────────────────────────────────
+function Mensajes({ yo, quien, alLeer }) {
+  const d = useDatos('/mensajes', 20000);
+  const [aviso, setAviso] = useState(null);
+  const cs = d.datos ? d.datos.conversaciones : [], x = quien ? cs.find(c => c.companyId === quien) : null;
+  useEffect(() => { if (x && x.porLeer) pedir(`/mensajes/${encodeURIComponent(x.companyId)}/leido`, {}).then(() => { d.traer(); alLeer(); }).catch(() => {}); }, [x && x.companyId, x && x.porLeer]);
+  if (!d.datos) return d.error ? <NoLlego {...d} /> : <Cargando que="los mensajes" />;
+  return <>
+    <header className={'cabecera' + (x ? ' soloAncha' : '')}><div><h1 className="negra titular">Mensajes</h1><p className="tenue">Tu aviso queda fijo en el panel de Despacho hasta que alguien lo marca visto o lo contesta.</p></div>
+      <div className="acciones">{yo.puedeAvisar ? <Boton clase="primario" onClick={() => setAviso([])}><Icono n="sumar" />Nuevo aviso</Boton> : <p className="chico tenue">Tu cuenta lee los mensajes. Para mandar avisos, pide el permiso a dirección.</p>}</div></header>
+    {!cs.length ? <div className="panel"><Vacio titulo="Todavía no hay cooperativas" /></div> : <div className="panel chat">
+      <ul className={'lineas lista' + (x ? ' soloAncha' : '')}>{cs.map(c => { const u = c.hilo[c.hilo.length - 1]; return <li key={c.companyId}><a className="linea" href={enlace('mensajes', c.companyId)} aria-current={quien === c.companyId || undefined}><Escudo c={c} /><span className="centro"><span className="t">{c.nombre}</span><br /><span className="chico tenue corta" style={{ display: 'block' }}>{u ? (u.de === 'central' ? 'Tú: ' : '') + u.texto : 'Sin mensajes'}</span>{c.sinVer > 0 && <span className="chico" style={{ color: 'var(--ambarTinta)', fontWeight: 600 }}>{n1(c.sinVer, 'aviso sin ver', 'avisos sin ver')}</span>}</span><Cuenta n={c.porLeer} que="por leer" /></a></li>; })}</ul>
+      {x ? <section style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><header style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '12px 20px', borderBottom: '1px solid var(--divider)' }}><a className="soloCelu" href={enlace('mensajes')} style={{ minWidth: 44, minHeight: 44, display: 'inline-flex', alignItems: 'center' }}><Icono n="volver" /><span className="oculto">Volver a los mensajes</span></a><div style={{ flex: 1 }}><h2 style={{ fontSize: 18 }}>{x.nombre}</h2><p className="chico tenue">{x.paneles ? 'Despacho está conectado' : 'Despacho no está conectado ahora'}</p></div></header>
+        <div className="burbujas" style={{ minHeight: 200 }}>{x.hilo.length ? x.hilo.map(m => <div key={m.de + m.id} className={'burbuja' + (m.de === 'central' ? ' nuestra' : '')}>{m.routeId && <Letrero ruta={m.routeId} />}<p className="prosa">{m.texto}</p><footer>{m.de === 'central' ? <>Aviso, {cuando(m.creadoEn)} · {m.vistoEn ? `visto por ${m.vistoPor} ${cuando(m.vistoEn)}` : 'sin ver'}</> : <>{m.autor}, {cuando(m.creadoEn)}</>}</footer></div>) : <p className="tenue">Todavía no hay mensajes con esta cooperativa.</p>}</div>
+        {yo.puedeAvisar && <div style={{ padding: 16, borderTop: '1px solid var(--divider)' }}><Boton onClick={() => setAviso([x.companyId])}>Mandar un aviso a {x.nombre}</Boton></div>}</section>
+        : <div className="soloAncha vacio" style={{ alignSelf: 'center', justifySelf: 'center' }}><b>Elige una cooperativa</b>para leer la conversación.</div>}
+    </div>}
+    {aviso && <NuevoAviso cs={cs} elegidas={aviso} alCerrar={(ok) => { setAviso(null); if (ok) d.traer(); }} />}
+  </>;
+}
+function NuevoAviso({ cs, elegidas, alCerrar }) {
+  const [a, setA] = useState(new Set(elegidas)), [t, setT] = useState(''), [paso, setPaso] = useState(1), [falta, setFalta] = useState(false);
+  const x = useAccion(), clave = useRef(Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16)).join(''));
+  const nombres = cs.filter(c => a.has(c.companyId)).map(c => c.nombre);
+  const tocar = (id) => { const s = new Set(a); s.has(id) ? s.delete(id) : s.add(id); setA(s); };
+  return <Dialogo titulo="Nuevo aviso" alCerrar={() => alCerrar()}><form noValidate onSubmit={e => { e.preventDefault(); if (!a.size || !t.trim()) { setFalta(true); return; } if (paso === 1) { setPaso(2); return; } x.correr(async () => { await pedir('/mensajes', { companyIds: [...a], texto: t, clave: clave.current }); alCerrar(true); }); }}>
+    <h2 className="negra titulo">{paso === 1 ? 'Nuevo aviso' : `¿Lo mandamos a ${n1(a.size, 'cooperativa', 'cooperativas')}?`}</h2>
+    {paso === 1 ? <><label className="campo"><span>Mensaje</span><textarea autoFocus maxLength={500} value={t} onChange={e => setT(e.target.value)} /><small className="num">{t.length} de 500</small>{falta && !t.trim() && <span className="falta">Escribe el mensaje</span>}</label>
+      <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}><legend className="rotulo">Para quién</legend><label className="marcar"><input type="checkbox" checked={a.size === cs.length} ref={el => { if (el) el.indeterminate = a.size > 0 && a.size < cs.length; }} onChange={e => setA(new Set(e.target.checked ? cs.map(c => c.companyId) : []))} /><b>Todas ({cs.length})</b></label>
+        <div style={{ maxHeight: 220, overflowY: 'auto', borderTop: '1px solid var(--divider)' }}>{cs.map(c => <label key={c.companyId} className="marcar"><input type="checkbox" checked={a.has(c.companyId)} onChange={() => tocar(c.companyId)} />{c.nombre}</label>)}</div>{falta && !a.size && <p className="falta">Elige al menos una</p>}</fieldset></>
+      : <><p>Lo van a ver en su panel de Despacho: <b>{nombres.join(', ')}</b>. Un aviso enviado no se puede retirar.</p><div className="contesta prosa">{t}</div></>}
+    <Fallo e={x.error} dudoso="No sabemos si salió. Vuelve a mandarlo: no se duplica." />
+    <div className="pieDialogo"><Boton clase="plano" onClick={() => paso === 2 ? setPaso(1) : alCerrar()}>{paso === 2 ? 'Volver a editar' : 'Cancelar'}</Boton><button className="boton primario" aria-busy={x.ocupado || undefined}>{x.ocupado ? 'Mandando…' : paso === 1 ? 'Revisar' : `Mandar a ${a.size}`}</button></div></form></Dialogo>;
+}
+
+// ─── ARMADO ────────────────────────────────────────────────────
+function SinRed({ desde }) {
+  return <p className="aviso sinred" role="status"><b>Sin conexión con el servidor.</b> {desde ? `Lo que ves es de las ${hora(desde)}.` : ''} Se actualiza solo cuando vuelva.</p>;
+}
+function Adentro({ yo, equipo, pend0 }) {
+  const sitio = useSitio(), aqui = sitio[0] || 'hoy';
+  const tab = useDatos('/tablero', 10000);
+  const [cuenta, setCuenta] = useState(false);
+  const pend = (tab.datos && tab.datos.pendientes) || pend0;
+  useEffect(() => { document.title = `${{ hoy: 'Hoy', rutas: 'Rutas', partes: 'Partes', asuntos: 'Asuntos', cooperativas: 'Cooperativas', mensajes: 'Mensajes' }[aqui] || 'Central'} · Central Micros Tempo`; }, [aqui]);
+  const que = () => {
+    if (aqui === 'rutas') return sitio[1] ? <RutaFicha key={sitio[1]} id={sitio[1]} yo={yo} /> : <Rutas tab={tab} />;
+    if (aqui === 'partes') return <Partes yo={yo} alMandar={tab.traer} />;
+    if (aqui === 'asuntos') return sitio[1] ? <AsuntoFicha key={sitio[1]} id={sitio[1]} yo={yo} equipo={equipo} alCambiar={tab.traer} /> : <Asuntos yo={yo} />;
+    if (aqui === 'cooperativas') return sitio[1] ? <CooperativaFicha key={sitio[1]} id={sitio[1]} yo={yo} equipo={equipo} /> : <Cooperativas yo={yo} equipo={equipo} />;
+    if (aqui === 'mensajes') return <Mensajes yo={yo} quien={sitio[1]} alLeer={tab.traer} />;
+    return <Hoy yo={yo} tab={tab} pend={pend} />;
+  };
+  return <Marco yo={yo} pend={pend} sitio={sitio} alCuenta={() => setCuenta(true)}>
+    {tab.error && tab.datos && !(aqui === 'rutas' && sitio[1]) && <SinRed desde={tab.en} />}
+    {que()}
+    {tab.datos && !tab.error && (aqui === 'hoy' || (aqui === 'rutas' && !sitio[1])) && <p className="chico tenue" style={{ marginTop: 24 }}>Actualizado a las {hora(tab.en)}. Se renueva solo cada 10 segundos.</p>}
+    {cuenta && <MiCuenta yo={yo} alCerrar={() => setCuenta(false)} />}
+  </Marco>;
+}
+function App() {
+  const [s, setS] = useState({ paso: 'viendo' });
+  const mirar = useCallback(async () => {
+    try { const d = await pedir('/yo'); setS({ paso: 'adentro', ...d }); }
+    catch (e) { setS(e.sinRed ? { paso: 'sinred' } : { paso: 'puerta' }); }
+  }, []);
+  useEffect(() => {
+    // Se acabó la sesión a mitad de algo: se dice, y el borrador del parte sigue
+    alSalir = (aProposito) => setS(a => a.paso === 'adentro' ? { paso: 'puerta', motivo: aProposito === true ? null : 'Tu sesión terminó. Entra de nuevo y sigues donde estabas.' } : { paso: 'puerta' });
+    mirar();
+  }, []);
+  if (s.paso === 'viendo') return <Cargando que="la central" />;
+  if (s.paso === 'sinred') return <div style={{ maxWidth: 480, margin: '80px auto', padding: 16 }}><NoLlego error={{ sinRed: true }} traer={mirar} /></div>;
+  if (s.paso === 'puerta') return <Puerta motivo={s.motivo} entrar={mirar} />;
+  return <Adentro key={s.cuenta.usuario} yo={s.cuenta} equipo={s.equipo} pend0={s.pendientes} />;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
