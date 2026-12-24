@@ -290,9 +290,13 @@ medir('apk', require(RAIZ + '/app/tema.js').PALETAS, PARES_APK);
     ['placeholder / campo',       centr.dim3, centr.campo, AA],
     ['enlace / superficie',       centr.bright, centr.surface, AA],
     ['blanco / botón principal',  '#FFFFFF',  centr.bright, AA],
-    ['menú / riel',               centr.rielTinta, centr.riel, AA],
-    ['menú / riel, donde estoy',  '#FFFFFF',  centr.rielActivo, AA],
-    ['contador / amarillo',       centr.fg,   centr.franjaAmarilla, AA],
+    ['menú / donde estoy',        centr.azulTinta, centr.azulFondo, AA],
+    ['contador que pide',         centr.sobrePin, centr.pinAmbar, AA],
+    ['contador / su fondo',       centr.dim2, centr.hueco, AA],
+    ['SOS / su franja',           '#FFFFFF',  centr.red, AA],
+    ['estado verde / fila bajo el cursor', centr.verdeTinta, centr.realce, AA],
+    ['estado ámbar / fila bajo el cursor', centr.ambarTinta2, centr.realce, AA],
+    ['aviso propio en el chat',   centr.azulTinta, centr.burbujaPropia, AA],
     ['tinta verde / su fondo',    centr.verdeTinta, centr.verdeFondo, AA],
     ['tinta ámbar / su fondo',    centr.ambarTinta, centr.ambarFondo, AA],
     ['tinta roja / su fondo',     centr.rojoTinta,  centr.rojoFondo, AA],
@@ -300,7 +304,7 @@ medir('apk', require(RAIZ + '/app/tema.js').PALETAS, PARES_APK);
     ['marca verde / superficie',  centr.green, centr.surface, 3],
     ['marca ámbar / superficie',  centr.amber, centr.surface, 3],
     ['marca roja / superficie',   centr.red,   centr.surface, 3],
-    ['barra azul / superficie',   centr.franjaAzul, centr.surface, 3],
+    ['barra azul / su tubo',      centr.bright, centr.hueco, 3],
   ]) {
     if (!esHex(f) || !esHex(b)) { ok(`${nombre}: par medible`, false, [f, b]); continue; }
     const r = contraste(f, b);
@@ -377,6 +381,9 @@ console.log('\nEL CREADOR ES LA MISMA PALETA QUE DESPACHO');
   ok('y todas coinciden con day de Despacho', distintas.length === 0, distintas);
   const otras = Object.keys(centr).filter(k => cread[k] !== undefined && limpio(cread[k]) !== limpio(centr[k]));
   const comunes = Object.keys(centr).filter(k => cread[k] !== undefined).length;
+  // La central es Despacho un piso más arriba: ningún color propio
+  const dia = desp.temas.day, propios = Object.keys(centr).filter(k => /^#/.test(centr[k]) && limpio(dia[k] || '') !== limpio(centr[k]));
+  ok('la central no tiene ni un color que no sea de Despacho', propios.length === 0, propios);
   ok('la central es la misma copia que el creador', comunes >= 20 && otras.length === 0, { comunes, otras });
 }
 
