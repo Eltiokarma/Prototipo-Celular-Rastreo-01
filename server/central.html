@@ -118,6 +118,8 @@
   .grupo + .grupo { margin-top: 24px; }
   .dos { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
   .pila { display: grid; gap: 24px; }
+  /* Sin esto una línea que no corta estira la columna y con ella la página */
+  .pila, .relleno, dialog > form, dialog > div { grid-template-columns: minmax(0, 1fr); }
   .etiqueta { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; line-height: 1; padding: 5px 9px; border-radius: 6px; background: var(--hueco); color: var(--fg2); white-space: nowrap; }
   .etiqueta.verde { background: var(--verdeFondo); color: var(--verdeTinta); }
   .etiqueta.ambar { background: var(--ambarFondo); color: var(--ambarTinta); box-shadow: inset 0 0 0 1px var(--ambarBorde); }
@@ -260,6 +262,8 @@
   @media (max-width: 1180px) {
     .dos { grid-template-columns: minmax(0, 1fr); }
     .cuerpo { padding: 24px 24px 64px; }
+    .amplia { display: none; }
+    .tabla th { white-space: normal; }
   }
   /* En el celular el menú va abajo, donde llega el pulgar: esta pantalla se
      usa parado en un paradero, no solo en un escritorio */
@@ -280,6 +284,7 @@
     .linea { padding: 14px 16px; } .panel > header { padding: 16px 16px 8px; } .relleno, .coop { padding: 16px; }
     .cabecera .acciones { width: 100%; } .cabecera .acciones .boton { flex: 1; }
     .soloAncha { display: none !important; }
+    .boton.bajo { min-height: 44px; }
     .mosaico { grid-template-columns: minmax(0, 1fr); gap: 8px; }
     .loza { min-height: 0; }
     .enviar { bottom: calc(66px + env(safe-area-inset-bottom)); }
@@ -731,8 +736,8 @@ function Rutas({ tab }) {
     </div>
     <p className="oculto" role="status">{n1(ver.length, 'ruta', 'rutas')}</p>
     {!ver.length ? <div className="panel"><Vacio titulo="Ninguna ruta con ese filtro"><Boton clase="plano" style={{ marginLeft: -12 }} onClick={() => { setQ(''); setF('todas'); }}>Quitar los filtros</Boton></Vacio></div> : <>
-      <div className="panel soloAncha"><table className="tabla">
-        <thead><tr><th>Ruta</th><th>Ahora</th><th className="der">En objetivo</th><th className="der">Cumplimiento, 7 días</th><th>Combis por día, 2 semanas</th><th>Estado</th></tr></thead>
+      <div className="panel soloAncha" style={{ overflowX: 'auto' }}><table className="tabla">
+        <thead><tr><th>Ruta</th><th>Ahora</th><th className="der">En objetivo</th><th className="der amplia">Cumplimiento, 7 días</th><th>Combis por día, 2 semanas</th><th>Estado</th></tr></thead>
         <tbody>{ver.map(r => <FilaRuta key={r.routeId} r={r} ahora={t.ahora} />)}</tbody></table></div>
       <div className="mosaico soloCelu">{ver.map(r => <Loza key={r.routeId} r={r} ahora={t.ahora} atento={(at.get(r.routeId) || 9) <= 2} />)}</div>
     </>}
@@ -755,7 +760,7 @@ function FilaRuta({ r, ahora }) {
     <td style={{ maxWidth: 280 }}><a href={enlace('rutas', r.routeId)} style={{ display: 'flex', alignItems: 'center', gap: 12 }}><Letrero ruta={r.routeId} apagado={!r.vivo.enRuta} /><span style={{ minWidth: 0 }}><span className="fuerte corta" style={{ display: 'block' }}>{r.nombre}</span><span className="chico tenue corta" style={{ display: 'block' }}>{r.cooperativa}</span></span></a></td>
     <td><FilaCombis vivo={r.vivo} /><span className="chico tenue num">{r.vivo.enRuta} de {r.vivo.flota} en ruta{r.vivo.sinSenal ? `, ${r.vivo.sinSenal} sin señal` : ''}</span></td>
     <td className="der num fuerte">{o === null ? <span className="tenue">Sin medir</span> : `${o} %`}</td>
-    <td className="der num">{s.cumplimiento === null ? <span className="tenue">Sin datos</span> : <><span className="fuerte">{s.cumplimiento} %</span><br /><Cambio ahora={s.cumplimiento} antes={s.cumplimientoAntes} /></>}</td>
+    <td className="der num amplia">{s.cumplimiento === null ? <span className="tenue">Sin datos</span> : <><span className="fuerte">{s.cumplimiento} %</span><br /><Cambio ahora={s.cumplimiento} antes={s.cumplimientoAntes} /></>}</td>
     <td><Barritas dias={r.dias} /></td>
     <td><Etiqueta tono={e.tono} icono={e.icono}>{e.t}</Etiqueta></td>
   </tr>;
