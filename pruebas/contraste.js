@@ -89,6 +89,7 @@ const esHex = (v) => /^#[0-9A-Fa-f]{6}$/.test(v);
 const proto = extraerTemas(RAIZ + '/project/Prototipo.html');
 const desp = extraerTemas(RAIZ + '/project/despacho.html');
 const cread = extraerRoot(RAIZ + '/server/creador.html');
+const centr = extraerRoot(RAIZ + '/server/central.html');
 
 // ── los pares COMO EL CÓDIGO LOS COMPONE ────────────────────────────────
 // No "todo contra todo": cada par existe en un style={} concreto. El héroe
@@ -280,6 +281,34 @@ medir('apk', require(RAIZ + '/app/tema.js').PALETAS, PARES_APK);
   }
 }
 
+{
+  console.log('\ncentral · tema único');
+  for (const [nombre, f, b, piso] of [
+    ['texto primario / fondo',    centr.fg,   centr.bg, AA],
+    ['texto secundario / fondo',  centr.dim2, centr.bg, AA],
+    ['texto secundario / fila bajo el cursor', centr.dim2, centr.realce, AA],
+    ['placeholder / campo',       centr.dim3, centr.campo, AA],
+    ['enlace / superficie',       centr.bright, centr.surface, AA],
+    ['blanco / botón principal',  '#FFFFFF',  centr.bright, AA],
+    ['menú / riel',               centr.rielTinta, centr.riel, AA],
+    ['menú / riel, donde estoy',  '#FFFFFF',  centr.rielActivo, AA],
+    ['contador / amarillo',       centr.fg,   centr.franjaAmarilla, AA],
+    ['tinta verde / su fondo',    centr.verdeTinta, centr.verdeFondo, AA],
+    ['tinta ámbar / su fondo',    centr.ambarTinta, centr.ambarFondo, AA],
+    ['tinta roja / su fondo',     centr.rojoTinta,  centr.rojoFondo, AA],
+    // Las marcas de la fila de combis y de las barras: gráfico, piso 3:1
+    ['marca verde / superficie',  centr.green, centr.surface, 3],
+    ['marca ámbar / superficie',  centr.amber, centr.surface, 3],
+    ['marca roja / superficie',   centr.red,   centr.surface, 3],
+    ['barra azul / superficie',   centr.franjaAzul, centr.surface, 3],
+  ]) {
+    if (!esHex(f) || !esHex(b)) { ok(`${nombre}: par medible`, false, [f, b]); continue; }
+    const r = contraste(f, b);
+    paresTotal++; if (r >= 7) paresAAA++;
+    ok(`${nombre} ≥ ${piso}:1`, r >= piso, r.toFixed(2));
+  }
+}
+
 console.log('\nEL SOL EXTREMO EXISTE PARA LEERSE MEJOR');
 {
   // Si el tema sun mide peor que day en algún par, no es un tema: es un
@@ -309,6 +338,7 @@ console.log('\nEL ROJO DE EMERGENCIA ESTÁ RESERVADO');
      usos.every(u => u.endsWith('.night.red')) && usos.length > 0, usos);
   ok('en el creador no aparece nunca',
      !Object.values(cread).some(v => String(v).toUpperCase().includes('FF2D55')));
+  ok('en la central tampoco, ni suelto en el archivo', !/FF2D55/i.test(fs.readFileSync(RAIZ + '/server/central.html', 'utf8')));
 }
 
 console.log('\nLOS ESTADOS SIGUEN SIENDO SU COLOR');
@@ -345,6 +375,9 @@ console.log('\nEL CREADOR ES LA MISMA PALETA QUE DESPACHO');
   // comparaciones. Por eso el piso.
   ok('se comparan al menos 20 variables compartidas', compartidas >= 20, compartidas);
   ok('y todas coinciden con day de Despacho', distintas.length === 0, distintas);
+  const otras = Object.keys(centr).filter(k => cread[k] !== undefined && limpio(cread[k]) !== limpio(centr[k]));
+  const comunes = Object.keys(centr).filter(k => cread[k] !== undefined).length;
+  ok('la central es la misma copia que el creador', comunes >= 20 && otras.length === 0, { comunes, otras });
 }
 
 console.log('\nINFORMATIVO — pasa su piso pero no llega a AA (4.5:1)');

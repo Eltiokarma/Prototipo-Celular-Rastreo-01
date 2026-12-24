@@ -17,6 +17,7 @@ const ok = (n, c, e) => {
 const sw = leer('project/service-worker.js');
 const despacho = leer('project/despacho.html');
 const creador = leer('server/creador.html');
+const central = leer('server/central.html');
 const prototipo = leer('project/Prototipo.html');
 const realtime = leer('project/realtime.js');
 
@@ -28,7 +29,7 @@ console.log('\nP1. EL SERVICE WORKER NO GUARDA LO QUE ES DE ALGUIEN');
   const iTile = sw.indexOf('ES_TILE.test(url)');
   ok('toda petición con Authorization va a la red', iAuth > iFetch && iFetch > 0);
   ok('y se decide antes que las tiles y las librerías', iAuth < iTile);
-  for (const ruta of ['marca', 'gerencia', 'perfil', 'grabacion', 'informe', 'creador']) {
+  for (const ruta of ['marca', 'gerencia', 'perfil', 'grabacion', 'informe', 'creador', 'central']) {
     ok(`/${ruta} está en NUNCA_CACHEAR`, new RegExp('NUNCA_CACHEAR = \\[[\\s\\S]*?\\\\/' + ruta + '[\\s\\S]*?\\];').test(sw));
   }
   ok('/auth/ y /admin/ siguen ahí', /\/\\\/auth\\\/\//.test(sw) && /\/\\\/admin\\\/\//.test(sw));
@@ -40,7 +41,7 @@ console.log('\nP2. BABEL CON INTEGRITY EN LOS TRES');
 {
   const hash = (prototipo.match(/babel\.min\.js" integrity="(sha384-[^"]+)"/) || [])[1];
   ok('Prototipo.html lo tiene', !!hash, hash);
-  for (const [n, h] of [['despacho.html', despacho], ['creador.html', creador]]) {
+  for (const [n, h] of [['despacho.html', despacho], ['creador.html', creador], ['central.html', central]]) {
     const tag = (h.match(/<script src="https:\/\/unpkg\.com\/@babel\/standalone@[^"]+"[^>]*>/) || [])[0] || '';
     ok(`${n} lleva el mismo hash`, !!hash && tag.includes(`integrity="${hash}"`), tag.slice(0, 90));
     ok(`${n} con crossorigin`, /crossorigin="anonymous"/.test(tag));
@@ -147,6 +148,10 @@ console.log('\nLO QUE SALIÓ DE RECORRER LAS PANTALLAS (28/10)');
   const definidas = new Set([...creador.matchAll(/--([A-Za-z0-9]+)\s*:/g)].map(m => m[1]));
   const sueltas = [...new Set([...creador.matchAll(/var\(--([A-Za-z0-9]+)/g)].map(m => m[1]))].filter(v => !definidas.has(v));
   ok('el creador no usa colores sin definir', sueltas.length === 0, sueltas);
+  const defC = new Set([...central.matchAll(/--([A-Za-z0-9]+)\s*:/g)].map(m => m[1]));
+  const suelC = [...new Set([...central.matchAll(/var\(--([A-Za-z0-9]+)/g)].map(m => m[1]))].filter(v => !defC.has(v));
+  ok('ni la central', suelC.length === 0, suelC);
+  ok('la central no guarda nada en localStorage', !/localStorage/.test(central.replace(/\/\/.*$/gm, '')));
   ok('la web del chofer va a pantalla completa en el teléfono', /html\.telefono \.header/.test(prototipo) && /completo=\{telefono\}/.test(prototipo));
   ok('«Olvidé mi contraseña» dice qué hacer (no es un enlace muerto)', !/href="#"/.test(prototipo) && /Pídele a Despacho/.test(prototipo));
   ok('nada de pasajeros ni vueltas inventadas en la puerta', !/42 pasajeros/.test(prototipo) && !/RAÚL MAMANI/.test(prototipo));
