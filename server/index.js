@@ -1834,11 +1834,17 @@ for (const a of ['desvio', 'vuelta_parcial', 'entrada_tardia', 'gps_simulado', '
                  'salio_solo', 'relevo', 'cambio_combi', 'sos', 'sos_atendido', 'grabacion',
                  'grabacion_pedida', 'grabacion_pedido_cancelado', 'aviso_visto', 'mensaje_a_central'])
   CLASE_AUDIT[a] = 'operacion';
+// Lo interno del portal de la central, en bolsa aparte: el equipo escribe todos
+// los días, y en la misma bolsa le borraba al creador sus altas y sus claves
+for (const a of ['parte_enviado', 'parte_corregido', 'parte_respondido', 'asunto_abierto', 'asunto_editado', 'asunto_decision',
+                 'asunto_resuelto', 'asunto_reabierto', 'cliente_nuevo', 'cliente_editado', 'contacto_quitado', 'central_clave'])
+  CLASE_AUDIT[a] = 'central';
 const claseDeAudit = (action) => CLASE_AUDIT[action] || 'gestion';
 const AUDIT_CLASES = {
   acceso:    { dias: Number(process.env.AUDIT_ACCESO_DIAS || 90),     tope: Number(process.env.AUDIT_ACCESO_MAX || 20_000) },
   operacion: { dias: Number(process.env.AUDIT_OPERACION_DIAS || 365), tope: Number(process.env.AUDIT_OPERACION_MAX || 50_000) },
   gestion:   { dias: Number(process.env.AUDIT_GESTION_DIAS || 730),   tope: Number(process.env.AUDIT_GESTION_MAX || 20_000) },
+  central:   { dias: Number(process.env.AUDIT_CENTRAL_DIAS || 730),   tope: Number(process.env.AUDIT_CENTRAL_MAX || 20_000) },
 };
 addColumnIfMissing('audit', 'clase', 'TEXT');
 {
@@ -7497,7 +7503,7 @@ app.get('/admin/audit', requireDispatch, (req, res) => {
   const hayMas = events.length > POR_PAGINA_AUDIT;
   res.json({
     events: events.slice(0, POR_PAGINA_AUDIT), hayMas,
-    plazos: Object.fromEntries(Object.entries(AUDIT_CLASES).map(([c, v]) => [c, v.dias])),
+    plazos: Object.fromEntries(Object.entries(AUDIT_CLASES).filter(([c]) => c !== 'central').map(([c, v]) => [c, v.dias])),
   });
 });
 

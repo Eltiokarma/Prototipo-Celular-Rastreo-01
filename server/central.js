@@ -185,11 +185,12 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
     res.json({ ok: true });
   }));
 
+  const elEquipo = () => cuentas(db).filter(c => c.activa).map(c => ({ usuario: c.usuario, nombre: c.nombre, rol: c.rol }));
   // Quién soy, con quién trabajo y qué hay por leer
   app.get(BASE + '/yo', requiereCentral, (req, res) => {
     res.json({
       cuenta: req.cuenta, pendientes: central.pendientes(req.cuenta),
-      equipo: cuentas(db).filter(c => c.activa).map(c => ({ usuario: c.usuario, nombre: c.nombre, rol: c.rol })),
+      equipo: elEquipo(),
     });
   });
 
@@ -199,7 +200,9 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
   let foto = null;
   app.get(BASE + '/tablero', requiereCentral, (req, res) => {
     if (!foto || Date.now() - foto.ahora > 4000) foto = central.tablero();
-    res.json({ ...foto, pendientes: central.pendientes(req.cuenta) });
+    // Con quién soy y quiénes somos: un permiso que cambia o alguien nuevo en el
+    // equipo se ve sin recargar la página
+    res.json({ ...foto, pendientes: central.pendientes(req.cuenta), cuenta: req.cuenta, equipo: elEquipo() });
   });
   app.get(BASE + '/rutas/:routeId', requiereCentral, (req, res) => mandar(res, central.ruta(String(req.params.routeId))));
 
@@ -215,7 +218,7 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
     mandar(res, r);
   });
   app.post(BASE + '/partes/:id/leido', requiereCentral, soloDireccion, (req, res) => {
-    const r = central.parteVisto(req.params.id, req.cuenta.usuario, req.body?.respuesta);
+    const r = central.parteVisto(req.params.id, req.cuenta.usuario, req.body || {});
     if (!r.error && r.respondido) anotar(req, 'parte_respondido', r.id, `parte de ${r.autor}`);
     mandar(res, r);
   });
@@ -232,7 +235,7 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
     const r = central.editarAsunto(req.params.id, req.cuenta.usuario, req.body || {});
     // Sacarle el «espera decisión» a un asunto lo baja de la lista de
     // dirección: que quede quién lo hizo
-    if (!r.error) anotar(req, 'asunto_editado', req.params.id, Object.keys(req.body || {}).filter(k => ['titulo', 'detalle', 'responsable', 'vence', 'urgente', 'pideDecision'].includes(k)).map(k => `${k}: ${String(req.body[k]).slice(0, 40)}`).join(' · '));
+    if (!r.error && r.cambios.length) anotar(req, 'asunto_editado', r.id, r.cambios.join(' · '));
     mandar(res, r);
   });
   app.post(BASE + '/asuntos/:id/hilo', requiereCentral, (req, res) => {
@@ -256,11 +259,16 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
     // Quién se hace cargo de quién lo reparte dirección
     if (req.body?.responsable !== undefined && req.cuenta.rol !== 'direccion') return res.status(403).json({ error: 'Las cooperativas las reparte dirección' });
     const r = central.editarCliente(req.params.id, req.body || {});
-    if (!r.error) anotar(req, 'cliente_editado', r.id, `${r.nombre} · ${r.etapa}${r.responsable ? ' · a cargo de ' + r.responsable : ''}`);
+    if (!r.error && r.cambio) anotar(req, 'cliente_editado', r.id, `${r.nombre} · ${r.etapa}${r.responsable ? ' · a cargo de ' + r.responsable : ''}`);
     mandar(res, r);
   });
   app.post(BASE + '/clientes/:id/contactos', requiereCentral, (req, res) => mandar(res, central.altaContacto(req.params.id, req.body || {})));
-  app.post(BASE + '/clientes/:id/contactos/:contacto/quitar', requiereCentral, (req, res) => mandar(res, central.bajaContacto(req.params.id, req.params.contacto)));
+  // El contacto se borra de verdad; queda quién lo quitó y de dónde, sin el dato
+  app.post(BASE + '/clientes/:id/contactos/:contacto/quitar', requiereCentral, (req, res) => {
+    const r = central.bajaContacto(req.params.id, req.params.contacto);
+    if (!r.error) anotar(req, 'contacto_quitado', req.params.id);
+    mandar(res, r);
+  });
   app.post(BASE + '/clientes/:id/notas', requiereCentral, (req, res) => mandar(res, central.altaNota(req.params.id, req.cuenta.usuario, req.body || {})));
 
   // ─── MENSAJES ──────────────────────────────────────────────
@@ -285,7 +293,9 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
   // ─── LA PANTALLA ───────────────────────────────────────────
   // Como la del creador, no vive en project/: ahí se serviría sola aunque el
   // portal estuviera apagado.
-  app.get(BASE, (req, res) => res.type('html').sendFile(path.join(__dirname, 'central.html')));
+  app.get(BASE, (req, res) => req.path.replace(/\/+$/, '') !== BASE
+    // Express no distingue mayúsculas y la cookie sí: en /Central no se podía entrar
+    ? res.redirect(BASE) : res.type('html').sendFile(path.join(__dirname, 'central.html')));
 
   // Cualquier otra cosa bajo /central no existe. Sin esto caería en los
   // estáticos, que contestan distinto.

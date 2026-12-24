@@ -252,7 +252,7 @@
   .puerta .campo { margin-bottom: 16px; } .puerta .campo > span:first-child { font-size: 13px; font-weight: 700; color: var(--fg2); }
   .puerta input { min-height: 50px !important; padding: 0 16px !important; font-size: 17px !important; font-weight: 600; border-radius: 12px !important; }
   .puerta .primario { width: 100%; min-height: 50px; font-size: 16px; font-weight: 800; border-radius: 12px; margin-top: 2px; }
-  .puerta .ver { position: absolute; right: 6px; top: 6px; min-height: 38px; color: var(--dim2); }
+  .puerta .ver { position: absolute; right: 3px; top: 3px; min-height: 44px; color: var(--dim2); }
   summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--bright); padding: 8px 0; }
 
   @media (max-width: 1180px) { .cabecera .elegirRuta .corta, .soloMuyAncha { display: none; } .cuerpo { padding: 24px 24px 48px; } }
@@ -386,7 +386,10 @@ function useAccion() {
 
 // ─── DIRECCIONES ───────────────────────────────────────────────
 // En el # para que «atrás» del celular vuelva a la lista y no se salga
-const leerSitio = () => decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/').filter(Boolean);
+const leerSitio = () => {
+  const h = location.hash.replace(/^#\/?/, '');
+  try { return decodeURIComponent(h).split('/').filter(Boolean); } catch (e) { return []; }   // un enlace mal copiado abre Hoy
+};
 function useSitio() {
   const [s, setS] = useState(leerSitio);
   useEffect(() => {
@@ -558,7 +561,12 @@ const GRUPOS = [
   ['Las cooperativas', [['cooperativas', 'Cooperativas'], ['mensajes', 'Mensajes'], ['asuntos', 'Asuntos']]],
 ];
 const NOMBRES = Object.fromEntries(GRUPOS.flatMap(g => g[1]));
-const cerrarSesion = async () => { try { await pedir('/salir', {}); } catch (e) {} alSalir(true); };
+const cerrarSesion = async () => {
+  let como = true;
+  try { await pedir('/salir', {}); } catch (e) { if (e.sinRed) como = 'Sin conexión: esta computadora sigue con tu sesión abierta. Cuando vuelva la red, entra y sal otra vez.'; }
+  try { Object.keys(sessionStorage).filter(k => k.startsWith('parte ')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+  alSalir(como);
+};
 const Cuenta = ({ n, que, pide }) => !n ? null : <span className={'cuenta' + (pide ? ' pide' : '')}>{n > 99 ? '99+' : n}<span className="oculto"> {que}</span></span>;
 function Marco({ yo, pend, tab, sitio, children, alCuenta }) {
   const aqui = sitio[0] || 'hoy', t = tab.datos, dir = yo.rol === 'direccion';
@@ -668,7 +676,7 @@ function PartesDeHoy({ p }) {
     {!d ? (p.error ? <NoLlego {...p} /> : <Cargando que="los partes" />) : !d.esperados ? <div className="tabla"><Vacio icono="partes" titulo="Todavía no hay nadie en el equipo">Las cuentas de tus trabajadores se crean en el panel del creador, en Equipo.</Vacio></div> :
       <Tabla nombre="Partes de hoy" cols="1.1fr 2fr 130px 70px 60px" cabeceras={['Persona', 'Qué cuenta', 'Cómo va', 'Hora', '']}>
         {d.partes.map(x => { const peor = x.lineas[0]; return <Fila key={x.id}><C clase="entera"><Persona nombre={x.autorNombre} /></C><C clase="entera corta">{x.resumen}</C>
-          <C>{x.necesito && !x.respuesta ? <b className="ambar">Te pide algo</b> : !peor ? <span className="tenue">Sin rutas</span> : <b className={ESTADOS[peor.estado][1]}>{ESTADOS[peor.estado][0]}</b>}</C>
+          <C>{x.pideRespuesta ? <b className="ambar">Te pide algo</b> : !peor ? <span className="tenue">Sin rutas</span> : <b className={ESTADOS[peor.estado][1]}>{ESTADOS[peor.estado][0]}</b>}</C>
           <C clase="dato tenue">{hora(x.editadoEn || x.creadoEn)}</C><Ver a={enlace('partes')} que={'el parte de ' + x.autorNombre}>{x.vistoEn ? 'Ver' : 'Leer'}</Ver></Fila>; })}
         {d.faltan.map(f => <Fila key={f.usuario}><C clase="entera"><Persona nombre={f.nombre} /></C><C clase="tenue">Falta su parte</C><C clase="soloAncha tenue">—</C><C clase="soloAncha dato tenue">—</C><C clase="soloAncha" /></Fila>)}</Tabla>}</section>;
 }
@@ -774,7 +782,7 @@ function PartesDireccion({ alLeer }) {
   const tira = ultima.current, d = p.datos, hoy = tira && tira[tira.length - 1].dia, ayer = tira && tira[tira.length - 2].dia, mira = dia || hoy;
   return <Seccion titulo="Partes" bajada="Lo que tu equipo cuenta de cada cooperativa, con los números del sistema al lado.">
     {tira && <div className="herramientas"><span className="segmentado" role="group" aria-label="Día"><button type="button" aria-pressed={mira === hoy} onClick={() => setDia(null)}>Hoy</button><button type="button" aria-pressed={mira === ayer} onClick={() => setDia(ayer)}>Ayer</button></span>
-      <label><span className="oculto">Otro día</span><select value={mira === hoy || mira === ayer ? '' : mira} onChange={e => setDia(e.target.value || null)}><option value="">Otro día</option>{[...tira].reverse().slice(2).map(x => <option key={x.dia} value={x.dia}>{diaCorto(x.dia)} · {x.partes ? n1(x.partes, 'parte', 'partes') : 'sin partes'}</option>)}</select></label></div>}
+      <label><span className="oculto">Otro día</span><select value={mira === hoy || mira === ayer ? '' : mira} onChange={e => setDia(e.target.value || null)}><option value="">Otro día</option>{[...tira].reverse().slice(2).map(x => <option key={x.dia} value={x.dia}>{diaCorto(x.dia)} · {x.partes ? n1(x.partes, 'parte', 'partes') + (x.sinLeer ? `, ${x.sinLeer} sin leer` : '') : 'sin partes'}</option>)}</select></label></div>}
     {!d ? (p.error ? <NoLlego {...p} /> : <Cargando que="los partes" />) : <>
       {d.faltan.length > 0 && <p className="aviso" style={{ marginBottom: 14 }}>{d.faltan.length === 1 ? 'Falta el parte de' : `Faltan ${d.faltan.length} partes:`} {d.faltan.map(f => f.nombre).join(', ')}</p>}
       {d.partes.length ? d.partes.map(x => <ParteLeido key={x.id} x={x} alCambiar={() => { p.traer(); alLeer(); }} />)
@@ -784,7 +792,9 @@ function PartesDireccion({ alLeer }) {
 function ParteLeido({ x, alCambiar }) {
   const [resp, setResp] = useState(null);
   const a = useAccion();
-  const marcar = (respuesta) => a.correr(async () => { await pedir(`/partes/${x.id}/leido`, respuesta ? { respuesta } : {}); setResp(null); alCambiar(); });
+  const marcar = (respuesta) => a.correr(async () => { 
+    try { await pedir(`/partes/${x.id}/leido`, { version: x.version, ...(respuesta ? { respuesta } : {}) }); } catch (e) { if (e.status === 409) alCambiar(); throw e; }
+    setResp(null); alCambiar(); });
   return <article className="tarjeta pilaG">
     <header className="juntos"><Avatar nombre={x.autorNombre} tam={36} /><div style={{ flex: 1, minWidth: 0 }}><h2 className="negra" style={{ fontSize: 16, lineHeight: 1.3 }}>{x.autorNombre}</h2><p className="dato tenue">{x.editadoEn ? 'corregido' : 'enviado'} {hora(x.editadoEn || x.creadoEn)}</p></div><b className={'chico ' + (x.vistoEn ? 'tenue' : 'ambar')}>{x.vistoEn ? 'Leído' : 'Sin leer'}</b></header>
     <p className="prosa">{x.resumen}</p>
@@ -793,7 +803,7 @@ function ParteLeido({ x, alCambiar }) {
     {x.respuesta && <div className="aviso azul"><p>Tu respuesta · {cuando(x.respuestaEn)}</p><p className="prosa">{x.respuesta}</p></div>}
     {resp !== null ? <form className="pilaG" onSubmit={e => { e.preventDefault(); if (resp.trim()) marcar(resp); }}><label className="campo"><span>Tu respuesta para {x.autorNombre.split(' ')[0]}</span><textarea autoFocus maxLength={1000} value={resp} onChange={e => setResp(e.target.value)} /></label>
       <div className="juntos"><button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Enviando…' : 'Responder'}</button><Boton onClick={() => setResp(null)}>Cancelar</Boton></div></form>
-      : <div className="juntos"><Boton clase={x.necesito && !x.respuesta ? 'primario' : ''} onClick={() => setResp(x.respuesta || '')}>{x.respuesta ? 'Cambiar la respuesta' : 'Responder'}</Boton>{!x.vistoEn && <Boton onClick={() => marcar()}><Icono n="check" tam={16} />Marcar leído</Boton>}</div>}
+      : <div className="juntos"><Boton clase={x.pideRespuesta ? 'primario' : ''} onClick={() => setResp(x.respuesta || '')}>{x.respuesta ? 'Cambiar la respuesta' : 'Responder'}</Boton>{!x.vistoEn && <Boton onClick={() => marcar()}><Icono n="check" tam={16} />Marcar leído</Boton>}</div>}
     <Fallo e={a.error} />
   </article>;
 }
@@ -803,12 +813,13 @@ function ParteLeido({ x, alCambiar }) {
 const claveBorrador = (yo, dia) => `parte ${yo.usuario} ${dia}`;
 function MiParte({ yo, alMandar }) {
   const b = useDatos('/partes/borrador');
-  const [corrigiendo, setCorrigiendo] = useState(false);
+  const [corrigiendo, setCorrigiendo] = useState(false), [cerro, setCerro] = useState(null);
   if (!b.datos) return b.error ? <NoLlego {...b} /> : <Cargando que="tu parte" />;
-  const p = b.datos.parte, enviado = p && !corrigiendo;
-  return <Seccion titulo={enviado ? 'Tu parte de hoy está enviado' : 'Tu parte de hoy'} acciones={enviado && <Boton onClick={() => setCorrigiendo(true)}>Corregir</Boton>}
+  const p = b.datos.parte, enviado = p && !corrigiendo, cual = b.datos.dia < isoDe(Date.now()) ? 'Tu parte de ayer' : 'Tu parte de hoy';
+  return <Seccion titulo={enviado ? cual + ' está enviado' : cual} acciones={enviado && <Boton onClick={() => setCorrigiendo(true)}>Corregir</Boton>}
     bajada={`${diaLargo(b.datos.dia)}. ${enviado ? `Lo mandaste a las ${hora(p.editadoEn || p.creadoEn)}. ${p.vistoEn ? 'Dirección ya lo leyó.' : 'Dirección todavía no lo lee.'}` : 'Los números los pone el sistema: tú cuentas lo que los números no dicen.'}`}>
-    {enviado ? <ParteMio p={p} /> : <FormParte yo={yo} d={b.datos} alMandar={() => { setCorrigiendo(false); b.traer(); alMandar(); }} alCancelar={p ? () => setCorrigiendo(false) : null} />}
+    {cerro && <p className="aviso verde" role="status" style={{ marginBottom: 14 }}>Tu parte del {diaLargo(cerro).toLowerCase()} quedó enviado.</p>}
+    {enviado ? <ParteMio p={p} /> : <FormParte key={b.datos.dia} yo={yo} d={b.datos} alMandar={() => { setCerro(b.datos.dia < isoDe(Date.now()) ? b.datos.dia : null); setCorrigiendo(false); b.traer(); alMandar(); }} alCancelar={p ? () => setCorrigiendo(false) : null} />}
     <Anteriores hoy={b.datos.dia} />
   </Seccion>;
 }
@@ -835,7 +846,7 @@ function FormParte({ yo, d, alMandar, alCancelar }) {
     e.preventDefault(); setRevisar(true);
     if (pendientes) { setTimeout(() => { const m = form.current.querySelector('[data-falta] input, [data-falta] textarea'); if (m) { m.focus(); m.scrollIntoView({ block: 'center' }); } }, 0); return; }
     a.correr(async () => {
-      await pedir('/partes', { resumen: v.resumen, necesito: v.necesito, lineas: d.cooperativas.map(c => ({ companyId: c.companyId, ...v.lineas[c.companyId] })) });
+      await pedir('/partes', { dia: d.dia, resumen: v.resumen, necesito: v.necesito, lineas: d.cooperativas.map(c => ({ companyId: c.companyId, ...v.lineas[c.companyId] })) });
       try { sessionStorage.removeItem(llave); } catch (e) {}
       alMandar();
     });
@@ -894,14 +905,27 @@ function Asuntos({ yo }) {
 function TablaHilo({ nombre, lista }) {
   return <Tabla nombre={nombre} izq cols="112px 1fr 3fr" cabeceras={['Cuándo', 'Quién', 'Qué']}>{lista.map(x => <Fila key={x.id}><C clase="dato tenue">{cuando(x.creadoEn)}</C><C clase="negra">{x.autor}</C><C clase="entera">{x.que && <b className={x.tono}>{x.que}</b>}{x.texto && (x.que ? <span className="prosa" style={{ display: 'block' }}>{x.texto}</span> : <span className="prosa">{x.texto}</span>)}</C></Fila>)}</Tabla>;
 }
+// Una fecha que se guarda sola. Al teclear el año el campo pasa por fechas de
+// verdad que nadie quiso poner (0002, 0020…): espera a que se deje de escribir.
+function CampoFecha({ valor, alGuardar, ...p }) {
+  const [v, setV] = useState(valor), espera = useRef(null), sirve = (x) => !x || x >= '2020';
+  useEffect(() => setV(valor), [valor]);
+  const guardar = (x) => { clearTimeout(espera.current); espera.current = null; if (x !== valor && sirve(x)) alGuardar(x); };
+  const alIrse = useRef(null); alIrse.current = () => espera.current && guardar(v);   // si sale de la ficha antes, se guarda igual
+  useEffect(() => () => alIrse.current(), []);
+  return <input type="date" min="2020-01-01" max="2099-12-31" {...p} value={v} onBlur={() => espera.current && guardar(v)}
+    onChange={e => { const x = e.target.value; setV(x); clearTimeout(espera.current); espera.current = setTimeout(() => guardar(x), 700); }} />;
+}
 function AsuntoFicha({ id, yo, equipo, alCambiar }) {
   const d = useDatos('/asuntos/' + id, 30000);
   const [t, setT] = useState('');
-  const a = useAccion();
+  const a = useAccion(), cola = useRef(Promise.resolve());
   if (!d.datos) return d.error ? <NoLlego {...d} /> : <Cargando que="el asunto" />;
   const { asunto: x, hilo } = d.datos, dir = yo.rol === 'direccion', decide = dir && x.pideDecision, cerrado = !!x.resueltoEn;
   const mandar = (tipo) => a.correr(async () => { await pedir(`/asuntos/${id}/hilo`, { tipo, texto: t }); setT(''); await d.traer(); alCambiar(); });
-  const cambiar = (c) => a.correr(async () => { await pedir('/asuntos/' + id, c); await d.traer(); alCambiar(); });
+  // En fila: `correr` descarta lo que llega mientras algo viaja, y acá se puede
+  // cambiar la fecha y enseguida quién lo lleva
+  const cambiar = (c) => { cola.current = cola.current.then(() => a.correr(async () => { await pedir('/asuntos/' + id, c); await d.traer(); alCambiar(); })); };
   const QUE = { decision: ['decidió', 'verde'], resuelto: ['lo dio por resuelto', 'verde'], reabierto: ['lo volvió a abrir', 'ambar'], comentario: ['', ''] };
   return <Seccion titulo={x.titulo} volver={[enlace('asuntos'), 'Asuntos']} bajada={<>{x.creadoPorNombre} lo abrió {cuando(x.creadoEn)}{x.cooperativa ? <> · {x.clienteId ? <a href={enlace('cooperativas', x.clienteId)}>{x.cooperativa}</a> : x.cooperativa}</> : ''}{x.routeId ? <> · ruta <a href={enlace('rutas', x.routeId)}>{x.routeId}</a></> : ''}</>}
     acciones={cerrado ? <Boton onClick={() => mandar('reabierto')}>Volver a abrirlo</Boton> : <Boton onClick={() => mandar('resuelto')}><Icono n="check" tam={16} />Dar por resuelto</Boton>}>
@@ -909,7 +933,7 @@ function AsuntoFicha({ id, yo, equipo, alCambiar }) {
     {x.detalle && <p className="tarjeta prosa" style={{ maxWidth: 'none', marginBottom: 14 }}>{x.detalle}</p>}
     <div className="tarjeta hundida" style={{ marginBottom: 22 }}><div className="tres">
       <label className="campo"><span>A cargo de</span><select disabled={cerrado} value={x.responsable || ''} onChange={e => cambiar({ responsable: e.target.value || null })}><option value="">Nadie todavía</option>{equipo.map(p => <option key={p.usuario} value={p.usuario}>{p.nombre}</option>)}</select></label>
-      <label className="campo"><span>Para cuándo</span><input type="date" disabled={cerrado} value={x.vence || ''} onChange={e => cambiar({ vence: e.target.value || null })} /></label>
+      <label className="campo"><span>Para cuándo</span><CampoFecha disabled={cerrado} valor={x.vence || ''} alGuardar={v => cambiar({ vence: v || null })} /></label>
       <div><label className="marcar"><input type="checkbox" disabled={cerrado} checked={x.urgente} onChange={e => cambiar({ urgente: e.target.checked })} />Es urgente</label>
         <label className="marcar"><input type="checkbox" disabled={cerrado} checked={x.pideDecision} onChange={e => cambiar({ pideDecision: e.target.checked })} />Espera la decisión de dirección</label></div></div></div>
     <Sub>Lo que se dijo</Sub>
@@ -948,7 +972,7 @@ function Cooperativas({ yo, equipo }) {
   const [etapa, setEtapa] = useState(null), [nueva, setNueva] = useState(false), [q, setQ] = useState('');
   if (!d.datos) return d.error ? <NoLlego {...d} /> : <Cargando que="las cooperativas" />;
   const ks = d.datos.clientes, ver = ks.filter(k => (!etapa || k.etapa === etapa) && k.nombre.toLowerCase().includes(q.trim().toLowerCase()));
-  const sinDueno = ks.filter(k => k.companyId && !k.responsable && k.etapa !== 'pausa').length;
+  const sinDueno = ks.filter(k => k.companyId && !k.suspendida && !k.responsable && k.etapa !== 'pausa').length;
   return <Seccion titulo="Cooperativas" bajada="Con quién se habló, qué se prometió y quién la lleva. Las que ya usan el sistema y las que recién se conversan.">
     <div className="herramientas"><label className="buscar"><span className="oculto">Buscar una cooperativa</span><input type="search" placeholder="Buscar por nombre" value={q} onChange={e => setQ(e.target.value)} /></label><Boton clase="primario" onClick={() => setNueva(true)}>+ En conversación</Boton></div>
     <div className="herramientas"><Boton clase="chico elegible" aria-pressed={!etapa} onClick={() => setEtapa(null)}>Todas <span className="dato">{ks.length}</span></Boton>{Object.entries(ETAPAS).map(([k, t]) => <Boton key={k} clase="chico elegible" aria-pressed={etapa === k} onClick={() => setEtapa(k)}>{t} <span className="dato">{ks.filter(x => x.etapa === k).length}</span></Boton>)}</div>
@@ -957,7 +981,7 @@ function Cooperativas({ yo, equipo }) {
       {ver.map(k => <Fila key={k.id}><C clase="entera"><span className="persona"><Escudo c={k} /><span className="negra">{k.nombre}</span></span></C>
         <C>{k.companyId ? <span className="dato">{n1(k.rutas, 'ruta', 'rutas')} · {n1(k.combis, 'combi', 'combis')}</span> : <span className="tenue">Todavía no está</span>}{k.asuntos > 0 && <><br className="soloAncha" /><span className="chico tenue"><span className="soloCelu"> · </span>{n1(k.asuntos, 'asunto abierto', 'asuntos abiertos')}</span></>}</C>
         <C clase={k.responsableNombre ? '' : 'tenue'}>{k.responsableNombre || 'Nadie todavía'}</C><C e="Contacto" clase="dato tenue">{k.ultimoContacto ? hace(k.ultimoContacto) : '—'}</C>
-        <C clase={'fuerte ' + TONO_ETAPA[k.etapa]}>{ETAPAS[k.etapa]}</C><Ver a={enlace('cooperativas', k.id)} que={k.nombre} /></Fila>)}</Tabla>}
+        <C clase={'fuerte ' + (k.suspendida ? 'tenue' : TONO_ETAPA[k.etapa])}>{k.suspendida ? 'Suspendida' : ETAPAS[k.etapa]}</C><Ver a={enlace('cooperativas', k.id)} que={k.nombre} /></Fila>)}</Tabla>}
     {nueva && <NuevaCooperativa alCerrar={(id) => { setNueva(false); if (id) ir('cooperativas', id); }} />}
   </Seccion>;
 }
@@ -978,7 +1002,7 @@ function CooperativaFicha({ id, yo, equipo }) {
   const a = useAccion(), b = useAccion(), c = useAccion();
   if (!d.datos) return d.error ? <NoLlego {...d} /> : <Cargando que="la cooperativa" />;
   const { cliente: k, contactos, notas, asuntos, lineas } = d.datos, p = '/clientes/' + id;
-  return <Seccion titulo={k.nombre} volver={[enlace('cooperativas'), 'Cooperativas']} bajada={k.companyId ? `${n1(k.rutas, 'ruta', 'rutas')} y ${n1(k.combis, 'combi', 'combis')} en el sistema.` : 'Todavía no está en el sistema: recién se está conversando.'}
+  return <Seccion titulo={k.nombre} volver={[enlace('cooperativas'), 'Cooperativas']} bajada={k.companyId ? `${n1(k.rutas, 'ruta', 'rutas')} y ${n1(k.combis, 'combi', 'combis')} en el sistema.${k.suspendida ? ' Está suspendida: no se informa de ella en los partes.' : ''}` : 'Todavía no está en el sistema: recién se está conversando.'}
     acciones={<>{k.companyId && <a className="boton" href={enlace('mensajes', k.companyId)}><Icono n="mensajes" tam={16} />Mensajes</a>}<Boton onClick={() => setNuevo(true)}>+ Asunto</Boton></>}>
     <div className="tarjeta hundida" style={{ marginBottom: 22 }}><div className="tres" style={{ alignItems: 'start' }}>
       <label className="campo"><span>Etapa</span><select value={k.etapa} onChange={e => c.correr(async () => { await pedir(p, { etapa: e.target.value }); await d.traer(); })}>{Object.entries(ETAPAS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
@@ -1058,9 +1082,10 @@ function NuevoAviso({ cs, inicio, alCerrar }) {
 }
 
 // ─── ARMADO ────────────────────────────────────────────────────
-function Adentro({ yo, equipo, pend0 }) {
+function Adentro({ yo0, equipo0, pend0 }) {
   const sitio = useSitio(), aqui = sitio[0] || 'hoy';
   const tab = useDatos('/tablero', 10000);
+  const { cuenta: yo = yo0, equipo = equipo0 } = tab.datos || {};
   const [cuenta, setCuenta] = useState(false);
   const pend = (tab.datos && tab.datos.pendientes) || pend0;
   useEffect(() => { document.title = `${NOMBRES[aqui] || 'Hoy'} · Central Micros Tempo`; }, [aqui]);
@@ -1083,13 +1108,13 @@ function App() {
   }, []);
   useEffect(() => {
     // Se acabó la sesión a mitad de algo: se dice, y el borrador del parte sigue
-    alSalir = (aProposito) => setS(a => a.paso === 'adentro' ? { paso: 'puerta', motivo: aProposito === true ? null : 'Tu sesión terminó. Entra de nuevo y sigues donde estabas.' } : { paso: 'puerta' });
+    alSalir = (aProposito) => setS(a => a.paso === 'adentro' ? { paso: 'puerta', motivo: aProposito === true ? null : aProposito || 'Tu sesión terminó. Entra de nuevo y sigues donde estabas.' } : { paso: 'puerta' });
     mirar();
   }, []);
   if (s.paso === 'viendo') return <Cargando que="la central" />;
   if (s.paso === 'sinred') return <div style={{ maxWidth: 480, margin: '80px auto', padding: 16 }}><NoLlego error={{ sinRed: true }} traer={mirar} /></div>;
   if (s.paso === 'puerta') return <Puerta motivo={s.motivo} entrar={mirar} />;
-  return <Adentro key={s.cuenta.usuario} yo={s.cuenta} equipo={s.equipo} pend0={s.pendientes} />;
+  return <Adentro key={s.cuenta.usuario} yo0={s.cuenta} equipo0={s.equipo} pend0={s.pendientes} />;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(<App />);
 </script>

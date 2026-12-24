@@ -165,7 +165,8 @@ function diaValido(v) {
   if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
   const [a, m, d] = v.split('-').map(Number);
   const f = new Date(a, m - 1, d, 12);
-  return f.getMonth() === m - 1 && f.getDate() === d ? v : null;
+  // Al teclear el año un campo de fecha pasa por 0002, 0020, 0202…
+  return a >= 2020 && a < 2100 && f.getMonth() === m - 1 && f.getDate() === d ? v : null;
 }
 
 const texto = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
@@ -303,21 +304,26 @@ function crearCentral(db, { vivoDe, panelesDe }) {
   crearTablas(db);
   const historia = crearHistoria(db);
 
-  // Las cooperativas que ya estaban entran solas, en servicio. Una suspendida
-  // entra en pausa. Se llama antes de leer: un alta desde el panel del
+  // Las cooperativas que ya estaban entran solas, en servicio. Que una esté
+  // suspendida se mira aparte y al momento (`suspendida`): guardarlo como
+  // etapa la dejaba afuera de los partes aun después de reactivarla.
+  // Se llama antes de leer: un alta desde el panel del
   // creador aparece acá sin que nadie la cargue de nuevo.
   const faltantes = db.prepare(`
     INSERT INTO central_clientes (companyId, nombre, etapa, creadoEn)
-    SELECT companyId, name, CASE WHEN activa = 1 THEN 'servicio' ELSE 'pausa' END, createdAt
+    SELECT companyId, name, 'servicio', createdAt
     FROM companies c WHERE NOT EXISTS (SELECT 1 FROM central_clientes x WHERE x.companyId = c.companyId)`);
   const clientesStmt = db.prepare(`
-    SELECT k.*, c.name AS nombreEmpresa, c.activa, c.telefonoCentral
+    SELECT k.*, c.name AS nombreEmpresa, c.activa, c.telefonoCentral, r.usuario AS responsableVivo
     FROM central_clientes k LEFT JOIN companies c ON c.companyId = k.companyId
+    LEFT JOIN central_cuentas r ON r.usuario = k.responsable AND r.activa = 1
     WHERE k.companyId IS NULL OR c.companyId IS NOT NULL
     ORDER BY COALESCE(c.name, k.nombre)`);
   function clientesCrudos() {
     faltantes.run();
-    return clientesStmt.all().map(k => ({ ...k, nombre: k.nombreEmpresa || k.nombre, suspendida: k.activa === 0 }));
+    // A cargo de una cuenta apagada es a cargo de nadie: si no, nadie informaba
+    // de esa cooperativa y nada lo decía
+    return clientesStmt.all().map(({ responsableVivo, ...k }) => ({ ...k, responsable: responsableVivo || null, nombre: k.nombreEmpresa || k.nombre, suspendida: k.activa === 0 }));
   }
 
   // ─── RUTAS ─────────────────────────────────────────────────
@@ -509,9 +515,12 @@ function crearCentral(db, { vivoDe, panelesDe }) {
     // El nombre de una cooperativa del sistema se corrige en su panel: acá
     // solo el de las que todavía no están
     const n = nombre !== undefined && !k.companyId ? texto(nombre, 80) || k.nombre : k.nombre;
-    db.prepare('UPDATE central_clientes SET etapa = ?, responsable = ?, nombre = ? WHERE id = ?')
-      .run(etapa === undefined ? k.etapa : etapa, quien, n, k.id);
-    return { ok: true, id: k.id, nombre: n, companyId: k.companyId, etapa: etapa || k.etapa, responsable: quien };
+    const cambio = (etapa !== undefined && etapa !== k.etapa) || quien !== k.responsable || n !== k.nombre;
+    if (cambio) {
+      db.prepare('UPDATE central_clientes SET etapa = ?, nombre = ? WHERE id = ?').run(etapa === undefined ? k.etapa : etapa, n, k.id);
+      if (responsable !== undefined) db.prepare('UPDATE central_clientes SET responsable = ? WHERE id = ?').run(quien, k.id);
+    }
+    return { ok: true, cambio, id: k.id, nombre: n, companyId: k.companyId, etapa: etapa || k.etapa, responsable: quien };
   }
 
   function altaContacto(clienteId, { nombre, cargo, telefono } = {}) {
@@ -607,18 +616,29 @@ function crearCentral(db, { vivoDe, panelesDe }) {
       resp = c ? c.usuario : null;
     }
     if (d.vence && !diaValido(d.vence)) return { error: 'La fecha no se entiende' };
-    db.prepare('UPDATE central_asuntos SET urgente = ?, pideDecision = ?, responsable = ?, vence = ?, movidoEn = ? WHERE id = ?')
-      .run(d.urgente === undefined ? a.urgente : d.urgente ? 1 : 0,
-        d.pideDecision === undefined ? a.pideDecision : d.pideDecision ? 1 : 0,
-        resp, d.vence === undefined ? a.vence : d.vence || null, Date.now(), a.id);
+    if (a.resueltoEn) return { error: 'Ese asunto ya está resuelto. Para cambiarlo, vuelve a abrirlo.', status: 409 };
+    const urgente = d.urgente === undefined ? a.urgente : d.urgente ? 1 : 0;
+    const pide = d.pideDecision === undefined ? a.pideDecision : d.pideDecision ? 1 : 0;
+    const vence = d.vence === undefined ? a.vence : d.vence || null;
+    const que = [];
+    if (urgente !== a.urgente) que.push(urgente ? 'urgente' : 'ya no es urgente');
+    if (vence !== a.vence) que.push(vence ? `para el ${vence}` : 'sin fecha');
     // Quién le sacó el «espera decisión» o a quién se lo pasaron queda en el
     // hilo, a la vista: si no, un asunto se cae de la lista de dirección y
     // nadie sabe por qué
     const cambios = [];
     if (d.pideDecision !== undefined && !!d.pideDecision !== !!a.pideDecision) cambios.push(d.pideDecision ? 'pidió la decisión de dirección' : 'quitó el pedido de decisión');
     if ((resp || '').toLowerCase() !== (a.responsable || '').toLowerCase()) cambios.push(resp ? `lo dejó a cargo de ${nombresDe(db).get(resp.toLowerCase()) || resp}` : 'lo dejó sin nadie a cargo');
-    for (const c of cambios) db.prepare("INSERT INTO central_comentarios (asuntoId, tipo, autor, texto, creadoEn) VALUES (?, 'cambio', ?, ?, ?)").run(a.id, quien, c, Date.now());
-    return { ok: true, id: a.id, titulo: a.titulo };
+    que.push(...cambios);
+    // Sin cambios no se toca nada: si no, un pedido vacío repetido lo subía en
+    // la lista y llenaba la auditoría
+    if (que.length) db.transaction(() => {
+      const ahora = Date.now();
+      db.prepare('UPDATE central_asuntos SET urgente = ?, pideDecision = ?, responsable = ?, vence = ?, movidoEn = ? WHERE id = ?')
+        .run(urgente, pide, resp, vence, ahora, a.id);
+      for (const c of cambios) db.prepare("INSERT INTO central_comentarios (asuntoId, tipo, autor, texto, creadoEn) VALUES (?, 'cambio', ?, ?, ?)").run(a.id, quien, c, ahora);
+    })();
+    return { ok: true, id: a.id, titulo: a.titulo, cambios: que };
   }
   // tipo: 'comentario' | 'decision' (solo dirección) | 'resuelto' | 'reabierto'
   function moverAsunto(id, quien, tipo, t) {
@@ -626,6 +646,7 @@ function crearCentral(db, { vivoDe, panelesDe }) {
     if (!a) return { error: 'Ese asunto no existe', status: 404 };
     const cuerpo = texto(t, 2000);
     if ((tipo === 'comentario' || tipo === 'decision') && !cuerpo) return { error: 'El mensaje está vacío' };
+    if (a.resueltoEn && (tipo === 'comentario' || tipo === 'decision')) return { error: 'Ese asunto ya está resuelto. Para seguir, vuelve a abrirlo.', status: 409 };
     if (tipo === 'resuelto' && a.resueltoEn) return { error: 'Ese asunto ya estaba resuelto', status: 409 };
     if (tipo === 'reabierto' && !a.resueltoEn) return { error: 'Ese asunto ya está abierto', status: 409 };
     const ahora = Date.now();
@@ -652,10 +673,17 @@ function crearCentral(db, { vivoDe, panelesDe }) {
   }
 
   // Los números de una cooperativa en este momento, para ponerlos al lado de
-  // lo que escribe la persona. Nadie copia cifras a mano.
-  function fotoDe(rs, companyId) {
+  // lo que escribe la persona. Nadie copia cifras a mano. Si el parte es del
+  // día que acaba de cerrar, van los de ESE día: lo de este momento no es suyo.
+  function fotoDe(rs, companyId, dia = diaDe()) {
     const suyas = rs.filter(r => r.companyId === companyId);
     const s = (f) => suyas.reduce((a, r) => a + f(r), 0);
+    if (dia !== diaDe()) {
+      const d = new Map(suyas.map(r => [r.routeId, historia(r.routeId, r.vivo.objetivoMin).find(x => x.dia === dia) || { combis: 0, vueltas: 0, cumplen: 0, juzgadas: 0 }]));
+      const h = (c) => s(r => d.get(r.routeId)[c]);
+      return { rutas: suyas.length, trabajando: suyas.filter(r => d.get(r.routeId).combis).length, combisHoy: h('combis'), flota: s(r => r.vivo.flota),
+        vueltas: h('vueltas'), sinSenal: 0, sos: 0, enObjetivo: h('cumplen'), brechas: h('juzgadas') };
+    }
     return {
       rutas: suyas.length, trabajando: suyas.filter(r => r.vivo.enRuta).length,
       combisHoy: s(r => r.hoy.combis), flota: s(r => r.vivo.flota), vueltas: s(r => r.hoy.vueltas),
@@ -668,6 +696,9 @@ function crearCentral(db, { vivoDe, panelesDe }) {
   function vestirParte(p, nombres, ks) {
     return {
       ...p, autorNombre: nombres.get(p.autor.toLowerCase()) || p.autor,
+      // Qué versión se está mirando, y si lo que pide sigue sin respuesta: la
+      // que se dio antes de corregirlo contestaba otra cosa
+      version: p.editadoEn || p.creadoEn, pideRespuesta: !!p.necesito && !(p.respuestaEn >= (p.editadoEn || p.creadoEn)),
       lineas: db.prepare('SELECT companyId, estado, nota, foto FROM central_parte_lineas WHERE parteId = ?').all(p.id)
         .map(l => ({ ...l, foto: l.foto ? JSON.parse(l.foto) : null, cooperativa: (ks.find(k => k.companyId === l.companyId) || {}).nombre || l.companyId }))
         .sort((a, b) => ESTADOS_PARTE.indexOf(b.estado) - ESTADOS_PARTE.indexOf(a.estado) || a.cooperativa.localeCompare(b.cooperativa)),
@@ -688,8 +719,18 @@ function crearCentral(db, { vivoDe, panelesDe }) {
     };
   }
 
+  // El día lo dice la página: el parte que se empezó anoche y se mandó pasada
+  // la medianoche es de AYER. Antes caía en hoy, y el de hoy después lo pisaba.
+  // Hasta el mediodía se puede; más tarde ese día ya se cerró.
+  function diaDelParte(v) {
+    const hoy = diaDe();
+    if (v === undefined || v === null || v === hoy) return hoy;
+    return v === restarDias(hoy, 1) && new Date(Date.now()).getHours() < 12 ? v : null;
+  }
+
   function guardarParte(usuario, d = {}) {
-    const dia = diaDe();
+    const dia = diaDelParte(d.dia);
+    if (!dia) return { error: 'Ese parte era de otro día, que ya cerró. Copia lo que escribiste y vuelve a cargar la página.', status: 409 };
     const resumen = texto(d.resumen, 2000);
     if (!resumen) return { error: 'Falta contar cómo estuvo el día' };
     const suyas = new Map(aCargoDe(usuario).map(k => [k.companyId, k]));
@@ -719,7 +760,7 @@ function crearCentral(db, { vivoDe, panelesDe }) {
           .run(dia, usuario, resumen, texto(d.necesito, 1000) || null, ahora).lastInsertRowid);
       }
       const poner = db.prepare('INSERT INTO central_parte_lineas (parteId, companyId, estado, nota, foto) VALUES (?, ?, ?, ?, ?)');
-      for (const [companyId, l] of limpias) poner.run(id, companyId, l.estado, l.nota || null, JSON.stringify(fotoDe(rs, companyId)));
+      for (const [companyId, l] of limpias) poner.run(id, companyId, l.estado, l.nota || null, JSON.stringify(fotoDe(rs, companyId, dia)));
     })();
     return { ok: true, id, dia, corregido: !!previo, lineas: limpias.size };
   }
@@ -735,15 +776,18 @@ function crearCentral(db, { vivoDe, panelesDe }) {
       .filter(c => diaDe(c.creadoEn) <= dia && !filas.some(p => p.autor.toLowerCase() === c.usuario.toLowerCase()))
       .map(c => ({ usuario: c.usuario, nombre: c.nombre }));
     // La tira de los últimos 14 días: cuántos entregaron, para encontrar un hueco
-    const cuenta = new Map(db.prepare(`SELECT dia, COUNT(*) n FROM central_partes WHERE dia >= ? AND (? IS NULL OR autor = ?) GROUP BY dia`)
-      .all(restarDias(diaDe(), 13), autor || null, autor || null).map(f => [f.dia, f.n]));
+    const cuenta = new Map(db.prepare(`SELECT dia, COUNT(*) n, SUM(vistoEn IS NULL) s FROM central_partes WHERE dia >= ? AND (? IS NULL OR autor = ?) GROUP BY dia`)
+      .all(restarDias(diaDe(), 13), autor || null, autor || null).map(f => [f.dia, f]));
     const tira = [];
-    for (let i = 13; i >= 0; i--) { const x = restarDias(diaDe(), i); tira.push({ dia: x, partes: cuenta.get(x) || 0 }); }
+    for (let i = 13; i >= 0; i--) { const x = restarDias(diaDe(), i); const c = cuenta.get(x); tira.push({ dia: x, partes: c ? c.n : 0, sinLeer: c ? c.s : 0 }); }
     return { dia, partes: filas, faltan, esperados: autor ? 1 : equipo.length, tira };
   }
-  function parteVisto(id, quien, respuesta) {
+  // `version` es la que se estaba leyendo: si la persona lo corrigió mientras
+  // tanto, darlo por leído sería mentira.
+  function parteVisto(id, quien, { respuesta, version } = {}) {
     const p = db.prepare('SELECT * FROM central_partes WHERE id = ?').get(Number(id));
     if (!p) return { error: 'Ese parte no existe', status: 404 };
+    if (version !== undefined && version !== (p.editadoEn || p.creadoEn)) return { error: 'Lo corrigieron mientras lo leías. Acá está la versión nueva.', status: 409 };
     const r = texto(respuesta, 1000);
     const ahora = Date.now();
     db.prepare('UPDATE central_partes SET vistoEn = COALESCE(vistoEn, ?), vistoPor = COALESCE(vistoPor, ?) WHERE id = ?').run(ahora, quien, p.id);
@@ -804,14 +848,12 @@ function crearCentral(db, { vivoDe, panelesDe }) {
     const dir = cuenta.rol === 'direccion';
     const dia = diaDe();
     return {
-      partes: dir ? uno('SELECT COUNT(*) n FROM central_partes WHERE vistoEn IS NULL') : 0,
+      partes: dir ? uno('SELECT COUNT(*) n FROM central_partes WHERE vistoEn IS NULL AND dia >= ?', restarDias(dia, 13)) : 0,   // los que la pantalla alcanza a mostrar
       miParte: !dir && !db.prepare('SELECT 1 FROM central_partes WHERE dia = ? AND autor = ?').get(dia, cuenta.usuario),
       decisiones: uno('SELECT COUNT(*) n FROM central_asuntos WHERE resueltoEn IS NULL AND pideDecision = 1'),
       asuntos: dir ? uno('SELECT COUNT(*) n FROM central_asuntos WHERE resueltoEn IS NULL AND pideDecision = 1')
         : uno('SELECT COUNT(*) n FROM central_asuntos WHERE resueltoEn IS NULL AND responsable = ?', cuenta.usuario),
       mensajes: uno('SELECT COUNT(*) n FROM central_respuestas WHERE vistoEn IS NULL'),
-      respuestaMia: dir ? null : (db.prepare(`SELECT dia, respuesta, respuestaEn FROM central_partes
-        WHERE autor = ? AND respuestaEn IS NOT NULL ORDER BY respuestaEn DESC LIMIT 1`).get(cuenta.usuario) || null),
     };
   }
 

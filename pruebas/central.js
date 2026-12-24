@@ -108,7 +108,13 @@ const limpiar = () => { for (const f of [DB, DB + '-wal', DB + '-shm']) { try { 
   ok('un compañero no lee el parte de otro', (await pedir('/central/partes', { ck: beto.ck })).b.partes.length === 0);
   const pid = leidos.b.partes[0].id;
   ok('el equipo no se marca leído su propio parte', (await pedir(`/central/partes/${pid}/leido`, { ck: ana.ck, c: {} })).s === 403);
+  const vieja = leidos.b.partes[0].version;
+  await sleep(5); await parte(ana.ck, { resumen: 'Normal, corregido otra vez', necesito: 'Un cargador', lineas: [{ companyId: base, estado: 'bien' }] });
+  ok('si lo corrigió mientras lo leían, no se da por leído', (await pedir(`/central/partes/${pid}/leido`, { ck: jefa.ck, c: { version: vieja } })).s === 409 && (await pedir('/central/tablero', { ck: jefa.ck })).b.pendientes.partes === 1);
   await pedir(`/central/partes/${pid}/leido`, { ck: jefa.ck, c: { respuesta: 'Va el cargador' } });
+  const contestado = (await pedir('/central/partes', { ck: jefa.ck })).b.partes[0]; await sleep(5);
+  await parte(ana.ck, { resumen: 'Normal', necesito: 'Ahora dos cargadores', lineas: [{ companyId: base, estado: 'bien' }] });
+  ok('si después pide otra cosa, vuelve a esperar respuesta', contestado.pideRespuesta === false && (await pedir('/central/partes', { ck: jefa.ck })).b.partes[0].pideRespuesta === true);
   ok('la respuesta le llega', (await pedir('/central/partes/borrador', { ck: ana.ck })).b.parte.respuesta === 'Va el cargador');
 
   console.log('\nASUNTOS');
@@ -120,6 +126,16 @@ const limpiar = () => { for (const f of [DB, DB + '-wal', DB + '-shm']) { try { 
   await pedir('/central/asuntos/' + a2, { ck: ana.ck, c: { pideDecision: false, responsable: 'beto' } });
   const h2 = (await pedir('/central/asuntos/' + a2, { ck: jefa.ck })).b.hilo;
   ok('sacarlo de la lista de dirección, o pasarlo a otro, queda escrito en el hilo', h2.length === 2 && h2.every(x => x.tipo === 'cambio' && x.autor === 'Ana'), h2.map(x => x.texto));
+
+  const movido = () => db.prepare('SELECT movidoEn m FROM central_asuntos WHERE id = ?').get(a2).m, renglones = () => db.prepare("SELECT COUNT(*) c FROM audit WHERE action = 'asunto_editado'").get().c;
+  const antes = [movido(), renglones()];
+  for (let i = 0; i < 5; i++) await pedir('/central/asuntos/' + a2, { ck: ana.ck, c: i % 2 ? {} : { responsable: 'beto' } });
+  ok('editar sin cambiar nada no deja rastro', movido() === antes[0] && renglones() === antes[1], [movido() - antes[0], renglones() - antes[1]]);
+  ok('una fecha a medio escribir no se guarda', (await pedir('/central/asuntos/' + a2, { ck: ana.ck, c: { vence: '0002-01-05' } })).s === 400);
+  ok('lo del equipo va en su propia bolsa de la auditoría', JSON.stringify(db.prepare("SELECT DISTINCT clase FROM audit WHERE action LIKE 'asunto_%' OR action LIKE 'parte_%'").all()) === '[{"clase":"central"}]'
+    && db.prepare("SELECT clase FROM audit WHERE action = 'equipo_alta'").get().clase === 'gestion');
+  await pedir(`/central/asuntos/${a2}/hilo`, { ck: ana.ck, c: { tipo: 'resuelto' } });
+  ok('uno resuelto no se cambia ni se comenta sin reabrirlo', (await pedir('/central/asuntos/' + a2, { ck: ana.ck, c: { urgente: true } })).s === 409 && (await pedir(`/central/asuntos/${a2}/hilo`, { ck: ana.ck, c: { texto: 'algo' } })).s === 409);
 
   console.log('\nAVISOS A LAS COOPERATIVAS');
   const aviso = { companyIds: [base], texto: 'Mantenimiento el domingo', clave: 'k-1' };
@@ -135,11 +151,17 @@ const limpiar = () => { for (const f of [DB, DB + '-wal', DB + '-shm']) { try { 
   ok('la cooperativa ve en su actividad el aviso, y nada de lo interno', suya.s === 200 && /aviso_enviado/.test(suya.texto) && !/ASUNTO-INTERNO|asunto_|parte_|cliente_/.test(suya.texto), suya.s);
 
   console.log('\nAPAGAR, REINICIAR, CERRAR');
+  const mio = (ck) => pedir('/central/partes/borrador', { ck }).then(r => r.b.cooperativas.map(c => c.companyId));
+  await pedir('/central/clientes/' + cid, { ck: jefa.ck, c: { responsable: 'beto' } });
+  const conBeto = [(await mio(ana.ck)).length, (await pedir('/central/yo', { ck: ana.ck })).b.equipo.length];
   await cuenta({ usuario: 'beto', activa: false });
+  ok('si se apaga a quien la llevaba, la cooperativa no queda sin informe', conBeto[0] === 0 && (await mio(ana.ck)).includes(base), conBeto);
+  ok('y el tablero trae el equipo al día, sin recargar', (await pedir('/central/tablero', { ck: ana.ck })).b.equipo.length === conBeto[1] - 1);
   ok('apagar una cuenta la saca en el acto', (await pedir('/central/yo', { ck: beto.ck })).s === 401 && (await entrar('beto', 'clave-larga-2')).s === 401);
   await parar(); await arrancar();
   ok('un reinicio no bota a nadie', (await pedir('/central/yo', { ck: ana.ck })).s === 200);
   await pedir('/central/salir', { ck: ana.ck, c: {} });
+  const may = await pedir('/Central'); ok('/Central lleva a /central', may.s === 302, may.s);
   ok('salir cierra la sesión de verdad', (await pedir('/central/yo', { ck: ana.ck })).s === 401);
   for (let i = 0; i < 6; i++) await entrar('ana', 'mala-' + i);
   ok('a la séptima clave mala, a esperar', (await entrar('ana', 'clave-larga-1')).s === 429);
@@ -155,7 +177,27 @@ const limpiar = () => { for (const f of [DB, DB + '-wal', DB + '-shm']) { try { 
   await parar(); await arrancar({ CREATOR_PASSWORD: '' });
   const apagado = await pedir('/central/yo', { ck: jefa.ck });
   ok('sin panel del creador la central no existe', apagado.s === 404 || !apagado.b.cuenta, apagado.s);
-  await parar(); db.close(); limpiar();
+  await parar();
+
+  console.log('\nEL RELOJ Y LAS FECHAS');
+  const { crearCentral, diaDe } = require(RAIZ + '/server/central-datos.js');
+  const reloj = Date.now, a = new Date(); let ahora = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1, 23, 50).getTime();
+  Date.now = () => ahora;
+  try {
+    const c = crearCentral(db, { panelesDe: () => 0, vivoDe: () => ({ enRuta: 0, flota: 1, sinSenal: 0, yendo: 0, ausentes: 0, fuera: 0, brechas: { verde: 0, ambar: 0, rojo: 0 }, objetivoMin: 2, sos: [] }) });
+    const noche = diaDe(), escribir = (dia, resumen) => c.guardarParte('ana', { dia, resumen, lineas: c.borrador('ana').cooperativas.map(k => ({ companyId: k.companyId, estado: 'bien' })) });
+    ahora += 15 * 60_000;
+    const tarde = escribir(noche, 'Lo de anoche'), hoy = escribir(diaDe(), 'Lo de hoy');
+    ok('el parte de anoche mandado pasada la medianoche no pisa al de hoy', tarde.dia === noche && hoy.dia !== noche
+      && c.partes(noche, 'ana').partes[0].resumen === 'Lo de anoche' && c.partes(hoy.dia, 'ana').partes[0].resumen === 'Lo de hoy', [tarde, hoy]);
+    ahora += 13 * 3600_000;
+    ok('al mediodía ese día ya cerró, y otro día no se inventa', escribir(noche, 'x').status === 409 && escribir('2031-01-01', 'x').status === 409);
+    db.prepare("INSERT INTO companies (companyId, name, activa, createdAt) VALUES ('DORMIDA', 'La Dormida', 0, ?)").run(ahora);
+    const dormida = c.clientes().find(k => k.companyId === 'DORMIDA');
+    db.prepare("UPDATE companies SET activa = 1 WHERE companyId = 'DORMIDA'").run();
+    ok('una suspendida que se reactiva vuelve sola a los partes', dormida.suspendida === true && c.borrador('ana').cooperativas.some(k => k.companyId === 'DORMIDA'));
+  } finally { Date.now = reloj; }
+  db.close(); limpiar();
   console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTODO OK');
   process.exit(fallas ? 1 : 0);
 })().catch(e => { console.error('FALLA', e); if (servidor) servidor.kill(); process.exit(1); });
