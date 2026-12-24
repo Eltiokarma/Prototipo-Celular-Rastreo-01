@@ -6260,6 +6260,30 @@ function Panel({ session, onLogout, onAuthError, modo, onAlternarModo }) {
       if (r.ok) setAvisos(a => a.filter(x => x.id !== id));
     } catch {}
   };
+  // Contestarle a la central sobre un aviso. Contestar también lo da por
+  // visto. Solo se borra lo escrito cuando el servidor dijo que llegó.
+  // `envio` se repite al reintentar lo mismo: si la primera sí había llegado, el
+  // servidor no la anota dos veces. Cambia cuando cambia el texto.
+  const [respAviso, setRespAviso] = React.useState(null);   // { id, texto, estado, envio }
+  const responderAviso = async (e) => {
+    e.preventDefault();
+    const { id, texto, estado } = respAviso;
+    if (!texto.trim() || estado === 'va') return;
+    const envio = respAviso.envio || Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+    setRespAviso(x => ({ ...x, estado: 'va', envio }));
+    try {
+      const r = await fetch(HTTP_URL + '/admin/central', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.token },
+        body: JSON.stringify({ avisoId: id, texto, envio }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return setRespAviso(x => x && ({ ...x, estado: d.error || 'No se pudo enviar. Vuelve a intentarlo.' }));
+      setAvisos(a => a.filter(x => x.id !== id)); setRespAviso(null);
+    } catch {
+      setRespAviso(x => x && ({ ...x, estado: 'Sin conexión: no sabemos si llegó. Envíala otra vez, no se duplica.' }));
+    }
+  };
 
   // El mismo panel sirve en PC y en celular: bajo 900px pasa a vista
   // única (Unidades / Mapa / Chat) con navegación inferior.
@@ -6992,7 +7016,7 @@ function Panel({ session, onLogout, onAuthError, modo, onAlternarModo }) {
           flexShrink: 0, background: HUD.ambarFondo,
           borderBottom: `1px solid ${HUD.ambarBorde}`,
           padding: '10px 18px', display: 'flex', alignItems: 'center', gap: 12,
-          flexWrap: isMobile ? 'wrap' : 'nowrap',
+          flexWrap: isMobile || (respAviso && respAviso.id === a.id) ? 'wrap' : 'nowrap',
         }}>
           <span style={{ ...rotulo(9, HUD.ambarTinta), flexShrink: 0 }}>
             Aviso de la administración del sistema{a.routeId ? ` · ruta ${a.routeId}` : ''}
@@ -7015,6 +7039,36 @@ function Panel({ session, onLogout, onAuthError, modo, onAlternarModo }) {
               color: HUD.ambarTinta, fontSize: 12, fontWeight: 700,
               cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0,
             }}>Marcar visto</button>
+          {!(respAviso && respAviso.id === a.id) ? (
+            <button onClick={() => setRespAviso({ id: a.id, texto: '', estado: null })} style={{
+              height: 32, padding: '0 12px', background: HUD.surface,
+              border: `1px solid ${HUD.ambarBorde}`, borderRadius: 8,
+              color: HUD.ambarTinta, fontSize: 12, fontWeight: 700,
+              cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0,
+            }}>Responder</button>
+          ) : (
+            <form onSubmit={responderAviso} style={{ flexBasis: '100%', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <input autoFocus aria-label="Tu respuesta a la administración del sistema" maxLength={500}
+                placeholder="Tu respuesta" value={respAviso.texto}
+                onChange={e => { const t = e.target.value; setRespAviso(x => ({ ...x, texto: t, envio: null })); }}
+                style={{
+                  flex: '1 1 240px', minWidth: 0, height: 40, padding: '0 12px', fontSize: 16,
+                  background: HUD.surface, color: HUD.fg, border: `1px solid ${HUD.ambarBorde}`,
+                  borderRadius: 8, fontFamily: 'inherit', boxSizing: 'border-box',
+                }} />
+              <button type="submit" style={{
+                height: 40, padding: '0 16px', background: HUD.ambarTinta, border: 'none', borderRadius: 8,
+                color: HUD.surface, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+              }}>{respAviso.estado === 'va' ? 'Enviando…' : 'Enviar'}</button>
+              <button type="button" onClick={() => setRespAviso(null)} style={{
+                height: 40, padding: '0 10px', background: 'transparent', border: 'none',
+                color: HUD.ambarTinta, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+              }}>Cancelar</button>
+              {respAviso.estado && respAviso.estado !== 'va' && (
+                <span role="alert" style={{ flexBasis: '100%', fontSize: 13, color: HUD.ambarTinta }}>{respAviso.estado}</span>
+              )}
+            </form>
+          )}
         </div>
       ))}
 

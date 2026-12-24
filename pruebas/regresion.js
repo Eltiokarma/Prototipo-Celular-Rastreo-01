@@ -17,7 +17,12 @@ const PROPIAS = ['variantes', 'brecha', 'creador', 'gerencia', 'cliente', 'senal
                  'trazador', 'ausencia', 'hud', 'chat', 'margenes', 'gestos', 'imagen', 'tema', 'contraste', 'mapa', 'teclado', 'nativas',
                  'vendor', 'retencion', 'tiles', 'renovacion', 'cascada', 'mapa-shot', 'compresion', 'sos', 'perfil', 'grabador',
                  'cobradores', 'metidos', 'puertas', 'periodo', 'panel-periodo', 'avisos',
-                 'rotacion', 'poda', 'emision', 'envio', 'pedido', 'parada', 'trafico', 'csv', 'reloj', 'cadena', 'paneles', 'huecos', 'farsa', 'trucos', 'horas', 'medicion', 'chofer-shot', 'numeros', 'semana', 'trabas', 'numeros-ui', 'barrido', 'mover-combi', 'tema-web', 'relevo', 'vigia-puerta', 'puerta-web', 'combis', 'combis-web', 'privado-persona', 'privado-web', 'revision-apk', 'sos-despacho', 'salud', 'copia-afuera', 'telefono', 'sos-sin-red', 'correccion-horas', 'alta-masiva', 'evidencia', 'auditoria', 'consentimiento', 'actualizacion', 'reinicio', 'datos-persona', 'sos-puerta', 'doble-clic', 'muro', 'cupos', 'disco', 'tormenta', 'sos-repetido', 'vueltas-horas', 'app-auditoria', 'cuentas', 'dos-aparatos', 'despacho-escribe', 'sonidos', 'faltas', 'ritmo', 'caja', 'web-hojas'];
+                 'rotacion', 'poda', 'emision', 'envio', 'pedido', 'parada', 'trafico', 'csv', 'reloj', 'cadena', 'paneles', 'huecos', 'farsa', 'trucos', 'horas', 'medicion', 'chofer-shot', 'numeros', 'semana', 'trabas', 'numeros-ui', 'barrido', 'mover-combi', 'tema-web', 'relevo', 'vigia-puerta', 'puerta-web', 'combis', 'combis-web', 'privado-persona', 'privado-web', 'revision-apk', 'sos-despacho', 'salud', 'copia-afuera', 'telefono', 'sos-sin-red', 'correccion-horas', 'alta-masiva', 'evidencia', 'auditoria', 'consentimiento', 'actualizacion', 'reinicio', 'datos-persona', 'sos-puerta', 'doble-clic', 'muro', 'cupos', 'disco', 'tormenta', 'sos-repetido', 'vueltas-horas', 'app-auditoria', 'cuentas', 'dos-aparatos', 'despacho-escribe', 'sonidos', 'faltas', 'ritmo', 'caja', 'web-hojas', 'central', 'central-ui'];
+
+// `--parte 2/4` corre un pedazo: en GitHub van cuatro máquinas a la vez, cada
+// una con sus puertos. Las compartidas van siempre en la primera.
+const [PARTE, PARTES] = (process.argv[process.argv.indexOf('--parte') + 1] || '').match(/^\d+\/\d+$/)
+  ? process.argv[process.argv.indexOf('--parte') + 1].split('/').map(Number) : [1, 1];
 
 const correr = (suite, env) => new Promise((resolve) => {
   let salida = '';
@@ -71,11 +76,11 @@ async function conServidor(db, fn) {
 
 (async () => {
   const resultados = [];
-  for (const s of COMPARTIDAS) {
+  for (const s of PARTE === 1 ? COMPARTIDAS : []) {
     const db = `${S}/reg-${s}.db`;
     resultados.push(await conServidor(db, () => correr(s, { DBFILE: db, DB_FILE: db })));
   }
-  for (const s of PROPIAS) resultados.push(await correr(s, {}));
+  for (const s of PROPIAS.filter((_, i) => i % PARTES === PARTE - 1)) resultados.push(await correr(s, {}));
 
   console.log('');
   for (const r of resultados) {

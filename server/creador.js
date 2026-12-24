@@ -38,6 +38,7 @@ const path = require('path');
 const coop = require('./cooperativas');
 const marca = require('./marca');
 const respaldo = require('./respaldo');
+const { montarEquipo } = require('./central');
 
 // La clave del creador abre todas las cooperativas del servidor. El mínimo
 // de 6 que rige para Despacho acá sería una broma.
@@ -441,6 +442,12 @@ function montarPanelDelCreador(app, deps) {
     anotar('baja_variante', r.routeId, r.name, ruta ? ruta.companyId : null);
     res.json(r);
   });
+
+  // ─── EL EQUIPO DE LA CENTRAL ───────────────────────────────
+  // Las cuentas con las que los trabajadores entran a /central. Se crean acá
+  // y en ningún otro lado: el que reparte el acceso es el que tiene esta
+  // clave (ver server/central.js).
+  montarEquipo(app, { base: BASE, requireCreador, db, anotar });
 
   // ─── SALUD DEL SISTEMA ─────────────────────────────────────
 

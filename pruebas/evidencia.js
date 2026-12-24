@@ -229,9 +229,11 @@ async function socket(token, mirar) {
   const cargar = await A.$(`[data-cargar="${aparte[0]}"]`);
   ok('la foto que vino aparte ofrece cargarla', !!cargar);
   if (cargar) await cargar.click();
-  ok('y al tocarla se ve', await A.waitForSelector(`[data-evidencia="${aparte[0]}"], [data-marcar-evidencia="${aparte[0]}"]`, { timeout: 3000 })
-     .then(() => A.$$eval('img', is => is.some(i => /^data:image\/jpeg/.test(i.src)))).catch(() => false) &&
-     !(await A.$(`[data-cargar="${aparte[0]}"]`)));
+  // Se espera a la FOTO: el cartel de evidencia ya estaba antes de tocar, y
+  // esperarlo a él era mirar antes de que la foto llegara (fallaba según la
+  // máquina)
+  ok('y al tocarla se ve', await A.waitForFunction((id) => !document.querySelector(`[data-cargar="${id}"]`)
+     && [...document.querySelectorAll('img')].some(i => /^data:image\/jpeg/.test(i.src)), aparte[0], { timeout: 5000 }).then(() => true).catch(() => false));
   ok('ninguna página tiró errores', errores.length === 0, errores);
 
   await browser.close();

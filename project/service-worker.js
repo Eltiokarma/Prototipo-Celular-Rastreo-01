@@ -6,7 +6,7 @@
 // Tres cachés separadas a propósito: al publicar una versión nueva se
 // renueva la de la app, pero los tiles y las librerías se conservan
 // (no cambian y volver a bajarlos costaría datos del chofer).
-const CACHE_NAME = 'coop-r14-v141';       // app: HTML, JS propio, iconos
+const CACHE_NAME = 'coop-r14-v142';       // app: HTML, JS propio, iconos
 // tiles-v2: las tiles ahora vienen de Geoapify — las de CARTO guardadas con
 // la v1 tienen URLs que ya nadie pide y solo ocupan los ~15 MB del tope.
 // tiles-v3: la v2 guardaba respuestas OPACAS, que no dejan ver si fueron un
@@ -48,6 +48,10 @@ const NUNCA_CACHEAR = [
   /\/grabacion/,
   /\/informe/,
   /\/creador/,
+  // La central de las cooperativas: lleva sesión por cookie, sin Authorization
+  // (en /portal queda si el panel del creador ocupa /central)
+  /\/central(\/|$|\?)/,
+  /\/portal(\/|$|\?)/,
   /\/(gps|presencia|trafico|sos|estado)(\/|$|\?)/,
 ];
 

@@ -1,0 +1,68 @@
+# Las pruebas, con navegador, en cada rama.
+#
+# Hay suites que abren las pantallas de verdad y necesitan un Chromium. Acá
+# corren solas y dejan las capturas como artefacto, para mirarlas sin
+# instalar nada. Todo lo que se ve en ellas es SIMULADO: el repo es público.
+#
+# No despliega ni publica: solo lee el código. Pasar a main sigue siendo a mano.
+name: pruebas
+
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  central:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }   # nadie de acá necesita escribir
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd server && npm ci
+      - run: cd pruebas && npm ci
+      - name: Chromium, donde lo buscan las suites
+        run: |
+          cd pruebas
+          npx playwright-core install --with-deps chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -p "require('playwright-core').chromium.executablePath()")" /opt/pw-browsers/chromium
+      - run: cd pruebas && npm run sintaxis
+      - run: cd pruebas && PLANO=1 node central-ui.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-central
+          path: pruebas/shots/central/
+          retention-days: 14
+
+  # Todas las suites del repo, en cuatro máquinas a la vez
+  regresion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { parte: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }   # nadie de acá necesita escribir
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd server && npm ci
+      - run: cd pruebas && npm ci
+      - name: Chromium, donde lo buscan las suites
+        run: |
+          cd pruebas
+          npx playwright-core install --with-deps chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -p "require('playwright-core').chromium.executablePath()")" /opt/pw-browsers/chromium
+      - run: cd pruebas && mkdir -p shots && node regresion.js --parte ${{ matrix.parte }}/4

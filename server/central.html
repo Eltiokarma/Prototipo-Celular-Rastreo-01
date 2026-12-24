@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Central · Micros Tempo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/png" href="/icon-despacho-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+
+<!-- ═══ ESTA PANTALLA ES DESPACHO, UN PISO MÁS ARRIBA ═══
+     No tiene diseño propio: usa las piezas de project/despacho.html con sus
+     mismas medidas, para que quien conoce un panel ya conozca el otro.
+       · cabecera blanca de 60 con el ícono, el nombre y la píldora «En vivo»;
+       · menú blanco de 250 en grupos, con la cuenta a la derecha;
+       · cada sección abre con su título en Archivo Black 26 y una bajada;
+       · tablas con la cabecera hundida, filas de 11/14 y la acción al final;
+       · fichas de números de a tres, como en Vueltas; barras por día, como
+         en Números; tarjetas de ruta, como en Rutas; el chat, como el chat.
+     Archivo Black: títulos, códigos y nombres. JetBrains Mono: los datos
+     (horas, cuentas, fechas). Lo demás, la letra del sistema.
+     Los tokens son los de `day`, copiados a mano como en creador.html; la
+     suite `contraste` compara las copias. Lo que falte acá se busca allá
+     antes de inventarlo. -->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --bg: #F7FAFD; --surface: #FFFFFF; --line: #C3D4E4; --divider: #E1E9F2;
+    --fg: #0B2239; --fg2: #2A4864; --dim: #41627F; --dim2: #496A86; --dim3: #5A7591;
+    --hueco: #EDF2F8; --campo: #FFFFFF; --celda: #F4F8FC; --apagado: #B9C9D8;
+    --bright: #1668C4; --green: #1F8A4F; --amber: #A67300; --red: #C2001D;
+    --verdeFondo: #E9F7EF; --verdeBorde: #BEE3CD; --verdeTinta: #0B6B33;
+    --ambarFondo: #FDF6E4; --ambarBorde: #E4C88A; --ambarTinta: #4A3200; --ambarTinta2: #6B4A00;
+    --rojoFondo: #FCEBEE;  --rojoBorde: #E6BFC6;  --rojoTinta: #5C0010;
+    --azulFondo: #E7F0FB;  --azulBorde: #C9DDF4;  --azulTinta: #0A2E52;
+    --burbujaPropia: #DCEBFB; --pinAmbar: #6B4A00; --sobrePin: #FFFFFF; --fondoLogin: #E3EEF9;
+    --velo: rgba(11,34,57,.42);
+    --realce: #F1F6FB; --anillo: rgba(22,104,196,.22);
+    --sombra: 0 1px 2px rgba(11,34,57,.06), 0 6px 18px -10px rgba(11,34,57,.22);
+    --sombraAlta: 0 2px 6px rgba(11,34,57,.06), 0 24px 48px -20px rgba(11,34,57,.35);
+    --cols: 1fr;   /* cada tabla pone las suyas */
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--fg);
+    font: 14px/1.5 system-ui, -apple-system, "Helvetica Neue", sans-serif; -webkit-text-size-adjust: 100%; }
+  h1, h2, h3, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  ul, ol { list-style: none; }
+  a { color: var(--bright); }
+  .negra { font-family: "Archivo Black", system-ui, sans-serif; font-weight: 400; }
+  .dato { font-family: var(--mono); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rotulo { display: block; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--dim2); }
+  .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  a.oculto:focus { position: fixed; left: 16px; top: 12px; z-index: 30; width: auto; height: auto; clip-path: none; padding: 8px 14px; background: var(--surface); border-radius: 10px; }
+  .tenue { color: var(--dim2); } .chico { font-size: 12px; } .fuerte { font-weight: 700; }
+  .verde { color: var(--verdeTinta); } .ambar { color: var(--ambarTinta2); } .rojo { color: var(--red); }
+  .corta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .prosa { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; text-wrap: pretty; max-width: 780px; }
+  @keyframes aparecer { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes cargando { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+
+  /* ─── Botones y campos: btnPrimario, btnSecundario, btnFantasma, btnChico, campo ─── */
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; padding: 0; }
+  button, a, input, select, textarea, .opcion span, .fila {
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .18s ease, filter .16s ease; }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--bright); outline-offset: 2px; }
+  .boton { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg2);
+    font-size: 13px; font-weight: 700; line-height: 1.2; text-decoration: none; white-space: nowrap; }
+  .boton:hover { filter: brightness(.95); }
+  .boton:active { transform: translateY(1px); }
+  .boton.primario { background: var(--bright); border-color: var(--bright); color: #fff; padding: 0 14px; }
+  .boton.primario[aria-busy="true"] { filter: brightness(.85); }
+  .boton.fantasma { background: transparent; border-color: transparent; padding: 0 10px; }
+  .boton.fantasma:hover { background: var(--hueco); filter: none; }
+  .boton.chico { min-height: 32px; padding: 0 9px; border-radius: 8px; font-size: 12px; gap: 5px; }
+  .boton.elegible { color: var(--dim2); }
+  .boton.elegible[aria-pressed="true"] { color: var(--fg); border-color: var(--fg2); }
+  .volver { margin: -8px 0 10px -10px; color: var(--bright); }
+  .campo { display: block; }
+  .campo > span:first-child, .campoTitulo { display: block; font-size: 12px; font-weight: 600; color: var(--dim2); margin-bottom: 6px; }
+  .campo small { display: block; font-size: 12px; color: var(--dim2); margin-top: 6px; line-height: 1.45; }
+  input:not([type="radio"]):not([type="checkbox"]), select, textarea {
+    width: 100%; min-height: 40px; padding: 0 12px; background: var(--campo); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; min-width: 0; }
+  textarea { display: block; padding: 10px 12px; min-height: 88px; resize: vertical; line-height: 1.5; }
+  select { cursor: pointer; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--bright) !important; box-shadow: 0 0 0 3px var(--anillo); }
+  ::placeholder { color: var(--dim3); opacity: 1; }
+  input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--bright); flex: none; }
+  .marcar { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--fg2); }
+  .falta { color: var(--red); font-size: 13px; font-weight: 700; margin-top: 6px; }
+  .campo .falta { display: block; }
+  /* El segmentado de Turnos y de Números */
+  .segmentado { display: inline-flex; background: var(--hueco); border-radius: 10px; padding: 3px; gap: 2px; }
+  .segmentado button { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--dim2); white-space: nowrap; }
+  .segmentado button[aria-pressed="true"] { background: var(--fg); color: #fff; }
+
+  /* ─── Marco ─── */
+  .tope { position: sticky; top: 0; z-index: 10; }
+  .cabecera { height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--divider); }
+  .cabecera img { display: block; width: 34px; height: 34px; border-radius: 7px; flex: none; }
+  .cabecera .nombre { line-height: 1.2; flex: none; } .cabecera .nombre .negra { font-size: 16px; }
+  .elegirRuta { position: relative; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; background: var(--hueco); border-radius: 10px; min-width: 0; max-width: 320px; font-size: 13px; color: var(--dim); }
+  .elegirRuta .negra { font-size: 14px; color: var(--fg); flex: none; }
+  .elegirRuta select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; }
+  .elegirRuta:focus-within { box-shadow: 0 0 0 3px var(--anillo); }
+  .vivo { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 16px; min-width: 0; background: var(--verdeFondo); color: var(--verdeTinta); font-size: 13px; font-weight: 700; }
+  .vivo i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }
+  .vivo.no { background: var(--ambarFondo); color: var(--ambarTinta2); } .vivo.no i { background: var(--amber); }
+  .quien { margin-left: auto; text-align: right; line-height: 1.1; flex: none; } .quien .negra { font-size: 14px; margin-top: 3px; }
+  .cabecera .raya { width: 1px; height: 28px; background: var(--divider); flex: none; }
+  .franja { display: flex; align-items: center; gap: 12px; padding: 10px 18px; background: var(--ambarFondo); border-bottom: 1px solid var(--ambarBorde); color: var(--ambarTinta); font-size: 13px; font-weight: 600; }
+  .franja.sos { background: var(--red); border-color: var(--red); color: #fff; font-size: 14px; font-weight: 700; min-height: 60px; }
+  .franja.sos .negra { font-size: 16px; letter-spacing: 3px; }
+  .franja.sos .boton { margin-left: auto; border-color: #fff; color: var(--red); }
+  .marco { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: calc(100vh - 60px); }
+  .riel { background: var(--surface); border-right: 1px solid var(--divider); padding: 14px 12px; }
+  .riel > div { position: sticky; top: 74px; }
+  .riel .grupo { margin-bottom: 16px; }
+  .riel .rotulo { padding: 0 10px 6px; }
+  .riel a { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 10px; margin-bottom: 2px; color: var(--fg2); font-weight: 600; text-decoration: none; }
+  .riel a svg { color: var(--dim); }
+  .riel a:hover { background: var(--realce); }
+  .riel a[aria-current="page"] { background: var(--azulFondo); color: var(--azulTinta); font-weight: 700; }
+  .riel a[aria-current="page"] svg { color: var(--bright); }
+  .cuenta { margin-left: auto; font-family: var(--mono); font-size: 12px; font-weight: 700; line-height: 1.5; padding: 1px 7px; border-radius: 10px; background: var(--hueco); color: var(--dim2); }
+  [aria-current="page"] .cuenta { background: var(--surface); color: var(--azulTinta); }
+  .cuenta.pide, [aria-current="page"] .cuenta.pide { background: var(--pinAmbar); color: var(--sobrePin); }
+  .cuerpo { min-width: 0; padding: 28px 36px 48px; }
+  .cuerpo > .ancho { max-width: 1200px; animation: aparecer .2s ease-out; }
+  .cuerpo:focus-visible { outline: none; }
+  .barra { display: none; }
+
+  /* ─── Sección: título, bajada, herramientas ─── */
+  .seccion h1 { font-size: 26px; letter-spacing: -.3px; line-height: 1.15; overflow-wrap: anywhere; }
+  .seccion .bajada { font-size: 14px; color: var(--fg2); line-height: 1.55; text-wrap: pretty; max-width: 680px; margin: 8px 0 22px; }
+  .herramientas { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .herramientas .buscar { flex: 1 1 260px; } .herramientas > select, .herramientas > label > select { width: auto; font-size: 13px; font-weight: 700; color: var(--fg2); }
+  .sub { font-size: 13px; font-weight: 600; color: var(--dim2); margin: 0 0 8px 14px; line-height: 1.5; }
+  .bloque { margin-bottom: 24px; }
+
+  /* ─── Fichas de números (Vueltas) ─── */
+  .fichas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .ficha { border: 1px solid var(--divider); border-radius: 14px; padding: 14px; }
+  .ficha .negra { font-size: 26px; line-height: 1.5; margin: 2px 0 0; }
+  .ficha .nota { font-size: 12px; color: var(--dim2); }
+  .ficha.mal .negra, .ficha.mal .nota { color: var(--red); }
+
+  /* ─── Tabla (Tabla y FilaTabla) ─── */
+  .tabla { border: 1px solid var(--divider); border-radius: 14px; overflow: hidden; background: var(--surface); }
+  .fila { display: grid; grid-template-columns: var(--cols); gap: 12px; align-items: center; padding: 11px 14px; border-bottom: 1px solid var(--hueco); font-size: 13px; color: var(--fg2); }
+  .fila:last-child { border-bottom: 0; }
+  .fila.titulos { background: var(--bg); border-bottom: 1px solid var(--divider); padding: 10px 14px; font-size: 12px; font-weight: 600; color: var(--dim2); }
+  .fila > * { min-width: 0; }
+  .fila > :last-child:not(:first-child) { text-align: right; }
+  .tabla.izq .fila > :last-child { text-align: left; }
+  div.fila:not(.titulos):hover { background: var(--realce); }
+  .fila .negra { font-size: 14px; color: var(--fg); overflow-wrap: anywhere; }
+  .persona { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; letter-spacing: .2px; line-height: 1; }
+  .escudo { width: 30px; height: 30px; border-radius: 7px; flex: none; display: inline-flex; align-items: center; justify-content: center; font: 400 12px/1 "Archivo Black", system-ui, sans-serif; letter-spacing: .5px; color: var(--fg); }
+  /* La barra de Vueltas */
+  .medida { display: flex; align-items: center; gap: 10px; }
+  .medida .riel2 { flex: 1; height: 6px; border-radius: 3px; background: var(--hueco); overflow: hidden; }
+  .medida .riel2 i { display: block; height: 100%; border-radius: 3px; }
+  .medida .dato { min-width: 34px; text-align: right; }
+
+  /* ─── Tarjetas, celdas y notas ─── */
+  .tarjeta { border: 1px solid var(--divider); border-radius: 14px; padding: 18px; background: var(--surface); }
+  .tarjeta.hundida { background: var(--bg); border-radius: 12px; padding: 14px; }
+  .tarjeta + .tarjeta { margin-top: 14px; }
+  .celdas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .celda { background: var(--celda); border-radius: 10px; padding: 12px 14px; }
+  .celda .negra { font-size: 20px; line-height: 1.4; }
+  .pastillas { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pastilla { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--hueco); font-size: 13px; color: var(--fg2); }
+  .pastilla b { color: var(--fg); } .pastilla i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .etiqueta { display: inline-block; font-size: 12px; font-weight: 700; line-height: 1.4; padding: 2px 8px; border-radius: 6px; background: var(--hueco); color: var(--dim2); white-space: nowrap; }
+  .etiqueta.ambar { background: var(--ambarFondo); color: var(--ambarTinta2); } .etiqueta.rojo { background: var(--rojoFondo); color: var(--rojoTinta); } .etiqueta.verde { background: var(--verdeFondo); color: var(--verdeTinta); }
+  .nota2 { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--hueco); font-size: 13px; line-height: 1.55; color: var(--fg2); max-width: 780px; margin-top: 18px; text-wrap: pretty; }
+  .nota2 > svg { color: var(--bright); margin-top: 1px; }
+  .aviso { border-radius: 12px; padding: 11px 13px; background: var(--ambarFondo); border: 1px solid var(--ambarBorde); color: var(--ambarTinta); font-size: 13px; line-height: 1.55; font-weight: 600; }
+  .aviso .prosa { font-size: 14px; font-weight: 400; }
+  .aviso.rojo { background: var(--rojoFondo); border-color: var(--rojoBorde); color: var(--rojoTinta); }
+  .aviso.verde { background: var(--verdeFondo); border-color: var(--verdeBorde); color: var(--verdeTinta); }
+  .aviso.azul { background: var(--azulFondo); border-color: var(--azulBorde); color: var(--azulTinta); }
+  .vacio { padding: 26px 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; color: var(--dim2); line-height: 1.5; }
+  .vacio > span { width: 48px; height: 48px; border-radius: 50%; margin-bottom: 4px; background: var(--hueco); color: var(--dim); display: inline-flex; align-items: center; justify-content: center; }
+  .vacio b { font-size: 15px; font-weight: 800; color: var(--fg); } .vacio p { max-width: 420px; text-wrap: pretty; }
+  .esperando { padding: 18px 14px; display: flex; align-items: center; gap: 10px; color: var(--dim2); animation: cargando 1.4s ease-in-out infinite; }
+  .pilaG { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .juntos { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  /* Barras por día (Números) */
+  .barrasDia { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end; margin-top: 12px; }
+  .barrasDia > div { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .barrasDia .tubo { width: 100%; max-width: 34px; height: 120px; display: flex; align-items: flex-end; background: var(--hueco); border-radius: 6px; overflow: hidden; }
+  .barrasDia .tubo i { display: block; width: 100%; background: var(--bright); border-radius: 6px; }
+  .barrasDia .dato { color: var(--dim2); white-space: nowrap; }
+
+  /* El parte: tres opciones pegadas, como CHOFER | COBRADOR en el alta */
+  .opciones { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); max-width: 460px; }
+  .opcion { position: relative; flex: 1; cursor: pointer; }
+  .opcion + .opcion { border-left: 1px solid var(--line); }
+  .opcion input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .opcion span { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 8px; font-size: 13px; font-weight: 700; color: var(--dim2); white-space: nowrap; }
+  .opcion:hover span { background: var(--realce); }
+  .opcion input:focus-visible + span { box-shadow: inset 0 0 0 2px var(--bright); }
+  .opcion.bien input:checked + span { background: var(--verdeTinta); color: #fff; }
+  .opcion.atencion input:checked + span { background: var(--pinAmbar); color: #fff; }
+  .opcion.grave input:checked + span { background: var(--red); color: #fff; }
+  .coop { padding: 14px 18px; border-bottom: 1px solid var(--hueco); }
+  .coop:last-child { border-bottom: 0; }
+  .enviar { position: sticky; bottom: 0; z-index: 4; background: var(--bg); border-top: 1px solid var(--divider); padding: 12px 0; margin-top: 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  /* El chat */
+  .chat { display: grid; grid-template-columns: 340px minmax(0, 1fr); border: 1px solid var(--divider); border-radius: 14px; overflow: hidden; background: var(--surface); height: max(460px, calc(100vh - 250px)); }
+  .chat .lista { overflow-y: auto; border-right: 1px solid var(--divider); }
+  .charla { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--hueco); color: inherit; text-decoration: none; }
+  .charla:hover { background: var(--realce); } .charla[aria-current] { background: var(--azulFondo); }
+  .charla .centro { flex: 1; min-width: 0; } .charla .negra { font-size: 14px; }
+  .hilo { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+  .hilo > header { display: flex; align-items: center; gap: 10px; padding: 11px 14px; background: var(--surface); border-bottom: 1px solid var(--divider); }
+  .burbujas { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .burbuja { max-width: min(520px, 84%); padding: 7px 12px 6px; border-radius: 16px 16px 16px 6px; background: var(--surface); border: 1px solid var(--divider); align-self: flex-start; font-size: 14px; }
+  .burbuja .prosa { line-height: 1.45; }
+  .burbuja.nuestra { align-self: flex-end; background: var(--burbujaPropia); border-color: var(--burbujaPropia); color: var(--azulTinta); border-radius: 16px 16px 6px 16px; }
+  .burbuja footer { font-size: 12px; text-align: right; margin-top: 2px; color: var(--dim2); } .burbuja.nuestra footer { color: var(--azulTinta); }
+  .para { padding: 8px 14px 0; border-top: 1px solid var(--divider); font-size: 13px; font-weight: 700; color: var(--dim2); display: flex; align-items: center; gap: 6px; }
+  .escribir { display: flex; gap: 8px; align-items: center; padding: 8px 12px 10px; }
+  .escribir input { min-height: 44px !important; border-radius: 22px !important; padding: 0 16px !important; }
+  .escribir button { width: 44px; height: 44px; border-radius: 50%; background: var(--bright); color: #fff; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+
+  /* Diálogo: la Confirmacion de Despacho */
+  dialog { border: 1px solid var(--line); padding: 0; border-radius: 18px; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); color: inherit; box-shadow: var(--sombraAlta); }
+  dialog::backdrop { background: var(--velo); }
+  dialog > form, dialog > div { padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  dialog h2 { font-size: 21px; line-height: 1.25; }
+  .pareja { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tres { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px; align-items: end; }
+
+  /* La puerta: el login de Despacho */
+  .puerta { min-height: 100vh; padding: 16px; display: flex; align-items: center; justify-content: center; background: radial-gradient(90% 70% at 50% 0%, var(--fondoLogin) 0%, var(--bg) 72%); }
+  .puerta > div { width: 400px; max-width: 100%; animation: aparecer .22s ease-out; }
+  .puerta .marca { display: flex; align-items: center; gap: 12px; margin: 0 4px 18px; } .puerta .marca img { width: 44px; height: 44px; border-radius: 12px; box-shadow: var(--sombra); }
+  .puerta form { background: var(--surface); border: 1px solid var(--divider); border-radius: 20px; padding: 28px; box-shadow: var(--sombraAlta); }
+  .puerta h1 { font-size: 26px; letter-spacing: -.3px; line-height: 1.15; }
+  .puerta .campo { margin-bottom: 16px; } .puerta .campo > span:first-child { font-size: 13px; font-weight: 700; color: var(--fg2); }
+  .puerta input { min-height: 50px !important; padding: 0 16px !important; font-size: 17px !important; font-weight: 600; border-radius: 12px !important; }
+  .puerta .primario { width: 100%; min-height: 50px; font-size: 16px; font-weight: 800; border-radius: 12px; margin-top: 2px; }
+  .puerta .ver { position: absolute; right: 3px; top: 3px; min-height: 44px; color: var(--dim2); }
+  summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--bright); padding: 8px 0; }
+
+  @media (max-width: 1180px) { .cabecera .elegirRuta .corta, .soloMuyAncha { display: none; } .cuerpo { padding: 24px 24px 48px; } }
+  /* En el celular: la cabecera corta, el menú abajo y cada fila en su bloque.
+     El dedo pide 44 px (auditoría de UI, C5). */
+  @media (max-width: 899px) {
+    .cabecera { gap: 6px; padding: 0 8px; } .cabecera img { width: 30px; height: 30px; } .elegirRuta { height: 44px; padding: 0 10px; flex: none; }
+    .marco { display: block; }
+    .riel, .soloAncha { display: none !important; }
+    .cuerpo { padding: 16px 14px 96px; }
+    .franja { padding: 10px 14px; } .franja.sos { gap: 10px; font-size: 13px; line-height: 1.35; } .franja.sos .negra { letter-spacing: 1px; }
+    .barra { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--surface); border-top: 1px solid var(--divider); padding-bottom: env(safe-area-inset-bottom); }
+    .barra a, .barra button { flex: 1; min-height: 60px; padding: 7px 0 9px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; line-height: 1.5; color: var(--dim2); text-decoration: none; }
+    .barra span.ic { position: relative; width: 56px; height: 28px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; }
+    .barra [aria-current="page"] { color: var(--bright); } .barra [aria-current="page"] .ic { background: var(--azulFondo); }
+    .barra .cuenta { position: absolute; top: 0; right: 0; margin: 0; min-width: 19px; height: 19px; padding: 0 4px; line-height: 19px; text-align: center; background: var(--pinAmbar) !important; color: var(--sobrePin) !important; box-shadow: 0 0 0 2px var(--surface); }
+    .boton, .boton.chico, .segmentado button { min-height: 44px; height: auto; } .boton.chico { padding: 0 12px; font-size: 13px; }
+    input:not([type="radio"]):not([type="checkbox"]), select, textarea { min-height: 44px; font-size: 16px; }
+    .marcar { min-height: 44px; } .opcion span { min-height: 46px; } .opciones { max-width: none; }
+    .herramientas .buscar { flex-basis: 100%; }
+    .fichas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .fila.titulos { display: none; }
+    .fila { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 14px; }
+    .fila > * { flex: 0 1 auto; } .fila > .entera { flex: 1 1 100%; }
+    .fila > :last-child:not(:first-child) { text-align: left; }
+    .fila > .accion { margin-left: auto; }
+    .fila > [data-e]::before { content: attr(data-e) " "; font: 600 12px/1.5 system-ui, sans-serif; color: var(--dim2); }
+    .fila > .resto { flex: 1 1 200px; } .fila .juntos { justify-content: flex-start !important; }
+    .medida { display: inline; } .medida .riel2 { display: none; }
+    .tarjeta { padding: 14px; } .celdas { gap: 8px; } .celda { padding: 10px; } .celda .negra { font-size: 18px; }
+    .coop { padding: 14px; }
+    .enviar { bottom: calc(60px + env(safe-area-inset-bottom)); margin: 14px -14px 0; padding: 12px 14px; } .enviar .primario { flex: 1 1 100%; min-height: 48px; }
+    .chat { grid-template-columns: minmax(0, 1fr); height: auto; } .chat .lista { border-right: 0; }
+    .hilo { min-height: calc(100vh - 210px); }
+    summary { min-height: 44px; display: list-item; padding: 12px 0; }
+    .barrasDia .dia7 { display: none; }
+  }
+  @media (min-width: 900px) { .soloCelu { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+</style>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- Si React o Babel no llegan, nada de lo de abajo corre y la página queda
+     en blanco sin decir palabra. Mismo cartel que en el panel del creador. -->
+<script>
+setTimeout(function () {
+  var root = document.getElementById('root');
+  if (root && !root.children.length) {
+    root.innerHTML = '<div class="aviso rojo" style="max-width:560px;margin:80px auto">' +
+      '<strong>La página no terminó de cargar.</strong><br>Suele ser un corte de red de un momento: ' +
+      'vuelve a cargarla. Si sigue igual, prueba con otra red.</div>';
+  }
+}, 8000);
+</script>
+
+<script type="text/babel" data-presets="react">
+// ═══════════════════════════════════════════════════════════════
+// EL PORTAL DE LA CENTRAL
+//
+// Donde el equipo ve todas las rutas y le cuenta a dirección cómo estuvo el
+// día. La sesión va en una cookie que este código no puede leer; en el
+// navegador solo queda el borrador del parte, mientras dure la pestaña.
+// ═══════════════════════════════════════════════════════════════
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+const BASE = location.pathname.replace(/\/+$/, '');
+
+// ─── PEDIDOS ───────────────────────────────────────────────────
+// `sinRed` separa «el servidor dijo que no» de «no sabemos si llegó»: son dos
+// mensajes distintos para el que apretó Enviar.
+let alSalir = () => {};
+const alAzar = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+// Lo que no sabemos si llegó, con la clave que llevaba: si se manda lo mismo
+// otra vez va con la misma, y el servidor no lo hace dos veces.
+const enDuda = new Map();
+async function pedir(ruta, cuerpo) {
+  let res;
+  const que = cuerpo === undefined ? null : ruta + JSON.stringify(cuerpo), envio = que && (enDuda.get(que) || alAzar());
+  if (que) enDuda.set(que, envio);
+  try {
+    res = await fetch(BASE + ruta, cuerpo === undefined ? { credentials: 'same-origin' } : {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Envio': envio }, body: JSON.stringify(cuerpo),
+    });
+  } catch (e) {
+    throw Object.assign(new Error('No hay conexión con el servidor.'), { sinRed: true });
+  }
+  if (res.status < 500) enDuda.delete(que);
+  const datos = await res.json().catch(() => ({}));
+  if (res.status === 401 && ruta !== '/login') { alSalir(); throw new Error(datos.error || 'Tu sesión terminó.'); }
+  if (!res.ok) throw Object.assign(new Error(datos.error || 'El servidor no pudo hacerlo.'), { status: res.status, sinRed: res.status >= 500 });
+  return datos;
+}
+
+// Traer algo, y volver a traerlo. `error` no borra lo que ya había: un corte
+// de red no puede dejar la pantalla en blanco.
+function useDatos(ruta, cadaMs) {
+  const [e, setE] = useState({ ruta, datos: null, error: null, en: null });
+  const turno = useRef(0);
+  const traer = useCallback(async () => {
+    if (!ruta) return;
+    const mio = ++turno.current;
+    try {
+      const datos = await pedir(ruta);
+      if (mio === turno.current) setE({ ruta, datos, error: null, en: Date.now() });
+    } catch (err) {
+      if (mio === turno.current) setE(a => ({ ruta, datos: a.ruta === ruta ? a.datos : null, en: a.ruta === ruta ? a.en : null, error: err }));
+    }
+  }, [ruta]);
+  useEffect(() => {
+    traer();
+    const t = cadaMs ? setInterval(() => { if (!document.hidden) traer(); }, cadaMs) : null;
+    const ver = () => { if (!document.hidden) traer(); };
+    if (cadaMs) document.addEventListener('visibilitychange', ver);
+    return () => { turno.current++; clearInterval(t); document.removeEventListener('visibilitychange', ver); };
+  }, [traer, cadaMs]);
+  return { ...(e.ruta === ruta ? e : { datos: null, error: null, en: null }), traer };
+}
+
+// Una acción que manda algo: candado, «Enviando…» y el error al lado del
+// botón, donde la persona está mirando.
+function useAccion() {
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState(null);
+  const candado = useRef(false);
+  const correr = async (fn) => {
+    if (candado.current) return;
+    candado.current = true; setOcupado(true); setError(null);
+    try { return await fn(); } catch (e) { setError(e); } finally { candado.current = false; setOcupado(false); }
+  };
+  return { ocupado, error, correr, setError };
+}
+
+// ─── DIRECCIONES ───────────────────────────────────────────────
+// En el # para que «atrás» del celular vuelva a la lista y no se salga
+const leerSitio = () => {
+  const h = location.hash.replace(/^#\/?/, '');
+  try { return decodeURIComponent(h).split('/').filter(Boolean); } catch (e) { return []; }   // un enlace mal copiado abre Hoy
+};
+function useSitio() {
+  const [s, setS] = useState(leerSitio);
+  useEffect(() => {
+    const f = () => { setS(leerSitio()); window.scrollTo(0, 0); };
+    window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f);
+  }, []);
+  return s;
+}
+const ir = (...p) => { location.hash = '/' + p.map(encodeURIComponent).join('/'); };
+const enlace = (...p) => '#/' + p.map(encodeURIComponent).join('/');
+
+// ─── PALABRAS Y FECHAS ─────────────────────────────────────────
+const n1 = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+const hora = (ts) => new Date(ts).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false });
+const aFecha = (dia) => { const [a, m, d] = dia.split('-').map(Number); return new Date(a, m - 1, d, 12); };
+const diaLargo = (dia) => { const t = aFecha(dia).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
+const diaCorto = (dia) => aFecha(dia).toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
+const isoDe = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function cuando(ts) {
+  if (!ts) return '';
+  const hoy = isoDe(Date.now()), dia = isoDe(ts);
+  if (dia === hoy) return `hoy ${hora(ts)}`;
+  if (dia === isoDe(Date.now() - 86400e3)) return `ayer ${hora(ts)}`;
+  return `${dia.slice(8)}/${dia.slice(5, 7)} ${hora(ts)}`;
+}
+function hace(ts, ahora = Date.now()) {
+  const m = Math.max(0, Math.floor((ahora - ts) / 60000));
+  if (m < 1) return 'hace un momento';
+  if (m < 60) return `hace ${m} min`;
+  const h = Math.floor(m / 60);
+  return h < 48 ? `hace ${h} h${m % 60 && h < 6 ? ` ${m % 60} min` : ''}` : `hace ${Math.floor(h / 24)} días`;
+}
+const minutos = (m) => { const t = Math.round(m * 60); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const reloj = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+// ─── PIEZAS (las mismas de project/despacho.html) ──────────────
+const ICONOS = {
+  hoy: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+  rutas: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>',
+  partes: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  asuntos: '<path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/>',
+  cooperativas: '<path d="M4 20.5V8.5l8-5 8 5v12"/><path d="M9.5 20.5v-6h5v6M2.5 20.5h19"/>',
+  mensajes: '<path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 19.8l1.2-4A8 8 0 1 1 20 11.5z"/>',
+  persona: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c.9-3.7 3.6-5.7 7-5.7s6.1 2 7 5.7"/>',
+  reloj: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  mas: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
+  alerta: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2h.01"/>',
+  salir: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9.5 16l-4-4 4-4M5.5 12H15"/>',
+  atras: '<path d="M15 5l-7 7 7 7"/>',
+  abajo: '<path d="m6 9 6 6 6-6"/>',
+  enviar: '<path d="M4 12 20 4l-6.5 16-2.5-6.5z"/><path d="m11 13.5 9-9.5"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+  ojo: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  ojoNo: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>',
+  flecha: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  vacio: '<path d="M3.5 13.5 6 5h12l2.5 8.5V19H3.5z"/><path d="M3.5 13.5H9a3 3 0 0 0 6 0h5.5"/>',
+};
+function Icono({ n, tam = 18, grosor = 1.8 }) {
+  return <svg width={tam} height={tam} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={grosor}
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" style={{ flexShrink: 0, display: 'block' }} dangerouslySetInnerHTML={{ __html: ICONOS[n] || '' }} />;
+}
+// Las iniciales sobre un color que sale del nombre: el mismo cálculo y los
+// mismos tonos (`avatares`) que en Despacho. Ninguno es rojo.
+const AVATARES = [['#DCEBFB', '#0A2E52'], ['#DDF2E5', '#0B5A2C'], ['#F8EBCB', '#4A3200'], ['#E8E3F8', '#3A2A78'], ['#D7EFEF', '#0B4F52'], ['#E3E9F0', '#22384F']];
+function Avatar({ nombre, tam }) {
+  const p = String(nombre || '').trim().split(/\s+/).map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
+  let h = 0; for (const c of String(nombre || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const [fondo, tinta] = AVATARES[h % AVATARES.length];
+  return <span className="avatar" aria-hidden="true" style={{ background: fondo, color: tinta, width: tam, height: tam }}>{(!p.length ? '·' : p.length > 1 ? p[0][0] + p[p.length - 1][0] : p[0].slice(0, 2)).toUpperCase()}</span>;
+}
+// La marca de la cooperativa. Su color va aclarado: sobre el amarillo o el
+// verde plenos las iniciales no se leen.
+const Escudo = ({ c }) => <span className="escudo" aria-hidden="true" style={{ background: `color-mix(in srgb, ${c.color} 34%, white)` }}>{c.iniciales}</span>;
+const Persona = ({ nombre }) => <span className="persona"><Avatar nombre={nombre} /><span className="negra">{nombre}</span></span>;
+const Boton = ({ clase = '', ocupado, children, ...p }) => <button type="button" className={'boton ' + clase} aria-busy={ocupado || undefined} {...p}>{children}</button>;
+const Etiqueta = ({ tono = '', children }) => <span className={'etiqueta ' + tono}>{children}</span>;
+
+function Seccion({ titulo, bajada, volver, acciones, children }) {
+  return <div className="seccion">
+    {volver && <a className="boton fantasma volver" href={volver[0]}><Icono n="atras" tam={16} grosor={2.2} />{volver[1]}</a>}
+    <h1 className="negra">{titulo}</h1><p className="bajada">{bajada}</p>
+    {acciones && <div className="herramientas" style={{ marginBottom: 18 }}>{acciones}</div>}
+    {children}
+  </div>;
+}
+const Sub = ({ children }) => <h2 className="sub">{children}</h2>;
+// Cabecera y filas comparten la rejilla. En el celular cada fila es un bloque
+// y las celdas con `data-e` dicen solas de qué son.
+function Tabla({ cols, cabeceras, nombre, izq, children }) {
+  return <div className={'tabla' + (izq ? ' izq' : '')} role="table" aria-label={nombre} style={{ '--cols': cols.replace(/([\d.]+)fr/g, 'minmax(0, $1fr)') }}>
+    <div className="fila titulos" role="row">{cabeceras.map((c, i) => <div key={i} role="columnheader">{c || <span className="oculto">Acción</span>}</div>)}</div>{children}</div>;
+}
+const Fila = ({ children, ...p }) => <div className="fila" role="row" {...p}>{children}</div>;
+const C = ({ e, clase = '', children, ...p }) => <div role="cell" className={clase} data-e={e} {...p}>{children}</div>;
+const Ver = ({ a, que, children = 'Ver' }) => <C clase="accion"><a className="boton chico" href={a}>{children}<span className="oculto"> {que}</span></a></C>;
+const Fichas = ({ lista }) => <dl className="fichas">{lista.map(([t, v, nota, mal]) => <div key={t} className={'ficha' + (mal ? ' mal' : '')}><dt className="rotulo">{t}</dt><dd className="negra">{v}</dd><dd className="nota">{nota}</dd></div>)}</dl>;
+const Pie = ({ children }) => <div className="nota2"><Icono n="info" /><div>{children}</div></div>;
+const Vacio = ({ icono, titulo, children }) => <div className="vacio"><span><Icono n={icono || 'vacio'} tam={22} /></span><b>{titulo}</b>{children && <p>{children}</p>}</div>;
+const Cargando = ({ que }) => <p className="esperando" role="status"><Icono n="reloj" tam={16} />Cargando {que}…</p>;
+function NoLlego({ error, traer }) {
+  return <div className="aviso rojo" role="alert"><p>{error.sinRed ? 'No pudimos traer esto. Revisa tu conexión: no quiere decir que no haya datos.' : error.message}</p>
+    <p style={{ marginTop: 10 }}><Boton onClick={traer}>Reintentar</Boton></p></div>;
+}
+const Fallo = ({ e, dudoso }) => !e ? null : <p className="falta" role="alert">{e.sinRed ? (dudoso || 'No sabemos si llegó. Vuelve a intentarlo: no se duplica.') : e.message}</p>;
+function Dialogo({ titulo, alCerrar, children }) {
+  const ref = useRef(null);
+  useEffect(() => { const d = ref.current; d.showModal(); return () => d.close(); }, []);
+  return <dialog ref={ref} aria-label={titulo} onCancel={e => { e.preventDefault(); alCerrar(); }}>{children}</dialog>;
+}
+
+// Los mismos cortes de «Cumple» en Números: 70 y 40
+const tonoCumple = (n) => n === null || n === undefined ? 'tenue' : n >= 70 ? 'verde' : n >= 40 ? 'ambar' : 'rojo';
+// Lo de este momento sube y baja con cada paradero: va en verde o en ámbar. El
+// rojo se guarda para el SOS y para la semana que de verdad salió mal.
+const tonoAhora = (n) => n === null ? 'tenue' : n >= 70 ? 'verde' : 'ambar';
+const COLOR_AHORA = { verde: 'var(--green)', ambar: 'var(--amber)' };
+const enObjetivo = (v) => { const t = v.brechas.verde + v.brechas.ambar + v.brechas.rojo; return t ? Math.round(v.brechas.verde / t * 100) : null; };
+// En qué anda cada combi de la ruta. Los nombres son los del panel.
+function cuentasDe(v) {
+  const b = v.brechas;
+  return [['en objetivo', b.verde, 'var(--green)'], ['al límite', b.ambar, 'var(--amber)'], [b.rojo === 1 ? 'crítica' : 'críticas', b.rojo, 'var(--red)'],
+    ['sin combi adelante', Math.max(0, v.enRuta - v.sinSenal - b.verde - b.ambar - b.rojo), 'var(--bright)'], ['sin señal', v.sinSenal, 'var(--dim2)'],
+    [v.flota - v.enRuta === 1 ? 'no está en ruta' : 'no están en ruta', Math.max(0, v.flota - v.enRuta), 'var(--apagado)']].filter(x => x[1]);
+}
+// En qué está una ruta, con palabras. El orden de los casos importa.
+function estadoDe(r, ahora = Date.now()) {
+  const d = new Date(ahora), m = d.getHours() * 60 + d.getMinutes();
+  if (r.vivo.sos.length) return ['SOS sin atender', 'rojo'];
+  if (r.vivo.enRuta) return ['Trabajando', 'verde'];
+  if (!r.lista) return ['En preparación', 'tenue'];
+  if (r.hoy.combis) return ['Ya terminó', 'tenue'];
+  if (r.salidaHabitual === null) return ['Sin servicio', 'tenue'];
+  if (m < r.salidaHabitual + 60) return [`Sale ${reloj(r.salidaHabitual)}`, 'tenue'];
+  return ['No salió', 'ambar'];
+}
+
+// ─── LA PUERTA ─────────────────────────────────────────────────
+function Puerta({ entrar, motivo }) {
+  const [usuario, setUsuario] = useState(''), [clave, setClave] = useState(''), [ver, setVer] = useState(false);
+  const [falta, setFalta] = useState(false);
+  const a = useAccion();
+  const enviar = (e) => {
+    e.preventDefault();
+    if (!usuario.trim() || !clave) { setFalta(true); return; }
+    a.correr(async () => { await pedir('/login', { usuario, clave }); entrar(); });
+  };
+  const h = new Date().getHours();
+  return <main className="puerta"><div>
+    <div className="marca"><img src="/icon-despacho-192.png" alt="" /><div><div className="negra" style={{ fontSize: 19, lineHeight: 1.2 }}>Micros Tempo</div><div className="tenue" style={{ fontSize: 13, fontWeight: 600 }}>Panel de la central</div></div></div>
+    <form onSubmit={enviar} noValidate>
+      <h1 className="negra">{h < 12 ? 'Buen día' : h < 19 ? 'Buenas tardes' : 'Buenas noches'}</h1>
+      <p className="tenue" style={{ margin: '6px 0 22px' }}>Entra con tu usuario para ver todas las rutas.</p>
+      {motivo && <p className="aviso" style={{ marginBottom: 16 }}>{motivo}</p>}
+      <label className="campo"><span>Usuario</span><input autoFocus autoComplete="username" autoCapitalize="none" spellCheck="false" value={usuario} onChange={e => setUsuario(e.target.value)} />
+        {falta && !usuario.trim() && <span className="falta">Escribe tu usuario</span>}</label>
+      <div className="campo"><span><label htmlFor="clave">Contraseña</label></span><div style={{ position: 'relative' }}><input id="clave" type={ver ? 'text' : 'password'} style={{ paddingRight: 108 }} autoComplete="current-password" value={clave} onChange={e => setClave(e.target.value)} />
+        <button type="button" className="boton fantasma ver" aria-label={ver ? 'Ocultar la contraseña' : 'Ver la contraseña'} onClick={() => setVer(!ver)}><Icono n={ver ? 'ojoNo' : 'ojo'} />{ver ? 'Ocultar' : 'Ver'}</button></div>
+        {falta && !clave && <span className="falta">Escribe tu contraseña</span>}</div>
+      {a.error && <p className="aviso rojo" role="alert" style={{ marginBottom: 16 }}>{a.error.sinRed ? 'No se pudo conectar con el servidor. Prueba de nuevo.' : a.error.message}</p>}
+      <button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Verificando…' : <>Ingresar<Icono n="flecha" grosor={2.2} /></>}</button>
+      <details style={{ marginTop: 12 }}><summary>¿Olvidaste la clave?</summary><p style={{ fontSize: 13, color: 'var(--fg2)' }}>Te la cambia dirección, desde el panel del creador, en Equipo.</p></details>
+    </form></div></main>;
+}
+
+// ─── EL MARCO ──────────────────────────────────────────────────
+const GRUPOS = [
+  ['Operación del día', [['hoy', 'Hoy'], ['rutas', 'Rutas'], ['partes', 'Partes']]],
+  ['Las cooperativas', [['cooperativas', 'Cooperativas'], ['mensajes', 'Mensajes'], ['asuntos', 'Asuntos']]],
+];
+const NOMBRES = Object.fromEntries(GRUPOS.flatMap(g => g[1]));
+const cerrarSesion = async () => {
+  let como = true;
+  try { await pedir('/salir', {}); } catch (e) { if (e.sinRed) como = 'Sin conexión: esta computadora sigue con tu sesión abierta. Cuando vuelva la red, entra y sal otra vez.'; }
+  try { Object.keys(sessionStorage).filter(k => k.startsWith('parte ')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+  alSalir(como);
+};
+const Cuenta = ({ n, que, pide }) => !n ? null : <span className={'cuenta' + (pide ? ' pide' : '')}>{n > 99 ? '99+' : n}<span className="oculto"> {que}</span></span>;
+function Marco({ yo, pend, tab, sitio, children, alCuenta }) {
+  const aqui = sitio[0] || 'hoy', t = tab.datos, dir = yo.rol === 'direccion';
+  const pide = { partes: [pend.partes || (pend.miParte ? 1 : 0), dir ? 'por leer' : 'por enviar'], asuntos: [pend.asuntos, dir ? 'esperan tu decisión' : 'a tu cargo'], mensajes: [pend.mensajes, 'por leer'] };
+  const total = t ? { rutas: t.total.rutas } : {};
+  const cuenta = (id) => pide[id] ? <Cuenta n={pide[id][0]} que={pide[id][1]} pide /> : <Cuenta n={total[id]} que="en total" />;
+  const [mas, setMas] = useState(false);
+  useEffect(() => setMas(false), [sitio.join('/')]);
+  const ruta = aqui === 'rutas' && sitio[1], laRuta = ruta && t && t.rutas.find(r => r.routeId === ruta);
+  const sos = t ? t.atencion.filter(a => a.tipo === 'sos') : [];
+  const mudas = t && t.total.sinSenal ? ` · ${t.total.sinSenal} sin señal` : '';
+  return <>
+    <a className="oculto" href="#contenido" onClick={e => { e.preventDefault(); document.getElementById('contenido').focus(); }}>Ir al contenido</a>
+    <div className="tope"><header className="cabecera">
+      <img src="/icon-despacho-192.png" alt="" />
+      <div className="nombre soloAncha"><div className="negra">Micros Tempo</div><div className="rotulo">Panel de la central</div></div>
+      <span className="elegirRuta"><Icono n="rutas" tam={16} /><span className="negra">{ruta || 'Rutas'}</span>{laRuta && <span className="corta soloAncha">{laRuta.nombre}</span>}<Icono n="abajo" tam={14} />
+        <select aria-label="Ir a una ruta" value={ruta || ''} onChange={e => e.target.value ? ir('rutas', e.target.value) : ir('rutas')}><option value="">Todas las rutas</option>{t && [...t.rutas].sort((a, b) => a.routeId.localeCompare(b.routeId, 'es', { numeric: true })).map(r => <option key={r.routeId} value={r.routeId}>{r.routeId} · {r.nombre}</option>)}</select></span>
+      {(t || tab.error) && <span className={'vivo' + (tab.error ? ' no' : '')}><i /><span className="corta">{tab.error ? 'Reconectando…' : <><span className="soloAncha">En vivo · {n1(t.total.trabajando, 'ruta trabajando', 'rutas trabajando')}{mudas}</span><span className="soloCelu">{t.total.trabajando} trabajando</span></>}</span></span>}
+      <div className="quien soloAncha"><div className="rotulo">{dir ? 'Dirección' : 'Equipo'}</div><div className="negra">{yo.nombre}</div></div>
+      <span className="raya soloAncha" />
+      <Boton clase="soloAncha" onClick={alCuenta}><Icono n="persona" tam={16} />Mi cuenta</Boton>
+      <Boton clase="fantasma soloCelu" style={{ marginLeft: 'auto', width: 44, padding: 0 }} aria-label="Mi cuenta" onClick={alCuenta}><Icono n="persona" /></Boton>
+      <Boton clase="fantasma soloAncha" onClick={cerrarSesion}><Icono n="salir" tam={17} />Salir</Boton>
+    </header>
+    {sos.slice(0, 2).map(a => <div key={a.id} className="franja sos" role="alert"><span className="negra">SOS</span><span>{[a.routeId, a.cooperativa, a.desde && `${hace(a.desde, t.ahora)}, nadie lo atendió`].filter(Boolean).join(' · ')}</span><a className="boton" href={destino(a)}>Ver <span className="soloAncha">la ruta</span></a></div>)}
+    {tab.error && t && <SinRed desde={tab.en} />}</div>
+    <div className="marco">
+      <nav className="riel" aria-label="Secciones"><div>{GRUPOS.map(([g, items]) => <div key={g} className="grupo"><div className="rotulo">{g}</div>
+        {items.map(([id, n]) => <a key={id} href={enlace(id)} aria-current={aqui === id ? 'page' : undefined}><Icono n={id} />{n}{cuenta(id)}</a>)}</div>)}
+        <div className="chico tenue" style={{ padding: '4px 10px' }}>Micros Tempo · {dir ? 'dirección' : 'equipo'}</div></div></nav>
+      <main className="cuerpo" id="contenido" tabIndex="-1"><div className="ancho" key={sitio.join('/')}>{children}</div></main>
+    </div>
+    <nav className="barra" aria-label="Secciones">
+      {['hoy', 'rutas', 'partes', 'asuntos'].map(id => <a key={id} href={enlace(id)} aria-current={aqui === id ? 'page' : undefined}><span className="ic"><Icono n={id} tam={20} />{pide[id] && cuenta(id)}</span>{NOMBRES[id]}</a>)}
+      <button type="button" aria-haspopup="dialog" aria-current={aqui === 'cooperativas' || aqui === 'mensajes' ? 'page' : undefined} onClick={() => setMas(true)}><span className="ic"><Icono n="mas" tam={20} />{cuenta('mensajes')}</span>Más</button>
+    </nav>
+    {mas && <Dialogo titulo="Más secciones" alCerrar={() => setMas(false)}><div>
+      {['cooperativas', 'mensajes'].map(id => <a key={id} className="boton" style={{ justifyContent: 'flex-start' }} href={enlace(id)} onClick={() => setMas(false)}><Icono n={id} />{NOMBRES[id]}{id === 'mensajes' && cuenta(id)}</a>)}
+      <Boton clase="fantasma" onClick={() => setMas(false)}>Cerrar</Boton></div></Dialogo>}
+  </>;
+}
+function SinRed({ desde }) {
+  return <p className="franja sinred" role="status"><span><b>Sin conexión con el servidor.</b> {desde ? `Lo que ves es de las ${hora(desde)}. ` : ''}Se actualiza solo cuando vuelva.</span></p>;
+}
+function MiCuenta({ yo, alCerrar }) {
+  const [actual, setActual] = useState(''), [nueva, setNueva] = useState(''), [listo, setListo] = useState(false);
+  const a = useAccion();
+  return <Dialogo titulo="Mi cuenta" alCerrar={alCerrar}>
+    <form onSubmit={e => { e.preventDefault(); setListo(false); a.correr(async () => { await pedir('/clave', { actual, nueva }); setListo(true); setActual(''); setNueva(''); }); }}>
+      <div><h2 className="negra">Mi cuenta</h2><p className="tenue">{yo.nombre} · usuario {yo.usuario} · {yo.rol === 'direccion' ? 'Dirección' : 'Equipo'}</p></div>
+      <label className="campo"><span>Clave actual</span><input type="password" autoComplete="current-password" value={actual} onChange={e => setActual(e.target.value)} /></label>
+      <label className="campo"><span>Clave nueva</span><input type="password" autoComplete="new-password" value={nueva} onChange={e => setNueva(e.target.value)} /><small>Al menos 8 caracteres.</small></label>
+      <Fallo e={a.error} />{listo && <p className="aviso verde" role="status">Clave cambiada. Se cerraron tus otras sesiones.</p>}
+      <div className="juntos"><button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Cambiando…' : 'Cambiar clave'}</button><Boton onClick={alCerrar}>Cerrar</Boton><Boton clase="fantasma soloCelu" onClick={cerrarSesion}><Icono n="salir" tam={17} />Salir</Boton></div>
+    </form></Dialogo>;
+}
+
+// ─── HOY ───────────────────────────────────────────────────────
+// La pregunta de esta pantalla es una sola: ¿cómo está todo? La bajada la
+// contesta en una frase, las fichas dan los números y las tablas, lo que falta.
+const TONO_ATENCION = { 1: 'rojo', 2: 'ambar', 3: 'tenue' };
+function destino(a) { return a.asuntoId ? enlace('asuntos', a.asuntoId) : a.routeId ? enlace('rutas', a.routeId) : a.tipo === 'aviso-sin-ver' ? enlace('mensajes', a.companyId) : enlace('cooperativas'); }
+function TablaAtencion({ lista, ahora, sinRuta }) {
+  return <Tabla nombre="Necesita atención" cols={sinRuta ? '1.4fr 1.8fr 130px' : '84px 1.3fr 1.7fr 1.2fr 110px 60px'} cabeceras={sinRuta ? ['Qué pasa', 'Detalle', 'Desde'] : ['Ruta', 'Qué pasa', 'Detalle', 'Cooperativa', 'Desde', '']}>
+    {lista.map(a => <Fila key={a.id}>
+      {!sinRuta && <C clase={a.routeId ? 'negra' : 'soloAncha tenue'}>{a.routeId || '—'}</C>}
+      <C clase={'fuerte ' + TONO_ATENCION[a.nivel]}>{a.titulo}</C><C clase="entera">{a.detalle}</C>
+      {!sinRuta && <C clase="tenue">{a.cooperativa || '—'}</C>}
+      <C clase={'dato tenue' + (a.desde ? '' : ' soloAncha')}>{a.desde ? hace(a.desde, ahora) : '—'}</C>
+      {!sinRuta && <Ver a={destino(a)} que={a.titulo} />}</Fila>)}</Tabla>;
+}
+function Hoy({ yo, tab, pend }) {
+  const t = tab.datos, dir = yo.rol === 'direccion';
+  const partes = useDatos(dir ? '/partes' : null, 60000);
+  const asuntos = useDatos('/asuntos', 60000);
+  const [todas, setTodas] = useState(false);
+  if (!t) return tab.error ? <NoLlego {...tab} /> : <Cargando que="el estado de las rutas" />;
+  const T = t.total, hoy = t.atencion.filter(a => a.nivel <= 2), luego = t.atencion.length - hoy.length;
+  const medidas = T.enObjetivo + T.alLimite + T.criticas;
+  const mios = ((asuntos.datos || {}).asuntos || []).filter(a => dir ? a.pideDecision : (a.responsable || '').toLowerCase() === yo.usuario.toLowerCase());
+  const bajada = T.rutas === 0 ? 'Todavía no hay rutas dadas de alta.'
+    : `${T.trabajando === 0 ? 'Ninguna ruta está trabajando' : `${T.trabajando} de ${n1(T.rutas, 'ruta', 'rutas')} trabajando`}${hoy.length ? ` y ${n1(hoy.length, 'cosa pide', 'cosas piden')} atención hoy.` : ' y nada urgente.'}`;
+  return <Seccion titulo="Hoy" bajada={`${diaLargo(t.dia)}. ${bajada}`} acciones={dir ? null : pend.miParte
+    ? <a className="boton primario" href={enlace('partes')}>Escribir mi parte de hoy</a> : <a className="boton" href={enlace('partes')}><Icono n="check" tam={16} />Parte de hoy enviado</a>}>
+    <Fichas lista={[
+      ['Rutas trabajando', T.trabajando, `de ${T.rutas}`],
+      ['Combis en ruta', T.enRuta, `de ${T.flota} dadas de alta`],
+      ['Brechas en objetivo', medidas ? Math.round(T.enObjetivo / medidas * 100) + '%' : '—', medidas ? `${T.alLimite} al límite · ${n1(T.criticas, 'crítica', 'críticas')}` : 'sin medir ahora'],
+      ['Combis sin señal', T.sinSenal, 'en ruta, sin noticias del teléfono'],
+      ['Despachos conectados', T.conDespacho, `de ${n1(T.cooperativas, 'cooperativa', 'cooperativas')}`],
+      ['SOS sin atender', T.sos, T.sos ? (T.sos === 1 ? 'míralo ahora' : 'míralos ahora') : 'ninguno', T.sos > 0],
+    ]} />
+    <section className="bloque"><Sub>Necesita atención</Sub>
+      {t.atencion.length === 0 ? <div className="tabla"><Vacio icono="check" titulo={T.rutas ? 'Todo en orden' : 'Nada que mirar todavía'}>Acá aparecen los SOS sin atender, las rutas que no salieron y lo que se quedó sin respuesta.</Vacio></div>
+        : <TablaAtencion lista={todas || !hoy.length ? t.atencion : hoy} ahora={t.ahora} />}
+      {hoy.length > 0 && luego > 0 && <Boton clase="chico" style={{ marginTop: 8 }} aria-expanded={todas} onClick={() => setTodas(!todas)}>{todas ? 'Ver solo lo de hoy' : `Ver ${luego} que ${luego === 1 ? 'puede' : 'pueden'} esperar`}</Boton>}</section>
+    {dir && <PartesDeHoy p={partes} />}
+    <section className="bloque"><Sub>{dir ? 'Esperan tu decisión' : 'Asuntos a tu cargo'}</Sub>
+      {!asuntos.datos ? (asuntos.error ? <NoLlego {...asuntos} /> : <Cargando que="los asuntos" />) : mios.length ? <TablaAsuntos lista={mios} />
+        : <div className="tabla"><Vacio icono="asuntos" titulo={dir ? 'Nadie espera una decisión tuya' : 'No tienes asuntos abiertos'}>{dir ? 'Cuando alguien te pida una, aparece acá.' : 'Si algo no se resuelve hoy, ábrelo en Asuntos.'}</Vacio></div>}</section>
+  </Seccion>;
+}
+function PartesDeHoy({ p }) {
+  const d = p.datos;
+  return <section className="bloque"><Sub>Partes de hoy</Sub>
+    {!d ? (p.error ? <NoLlego {...p} /> : <Cargando que="los partes" />) : !d.esperados ? <div className="tabla"><Vacio icono="partes" titulo="Todavía no hay nadie en el equipo">Las cuentas de tus trabajadores se crean en el panel del creador, en Equipo.</Vacio></div> :
+      <Tabla nombre="Partes de hoy" cols="1.1fr 2fr 130px 70px 60px" cabeceras={['Persona', 'Qué cuenta', 'Cómo va', 'Hora', '']}>
+        {d.partes.map(x => { const peor = x.lineas[0]; return <Fila key={x.id}><C clase="entera"><Persona nombre={x.autorNombre} /></C><C clase="entera corta">{x.resumen}</C>
+          <C>{x.pideRespuesta ? <b className="ambar">Te pide algo</b> : !peor ? <span className="tenue">Sin rutas</span> : <b className={ESTADOS[peor.estado][1]}>{ESTADOS[peor.estado][0]}</b>}</C>
+          <C clase="dato tenue">{hora(x.editadoEn || x.creadoEn)}</C><Ver a={enlace('partes')} que={'el parte de ' + x.autorNombre}>{x.vistoEn ? 'Ver' : 'Leer'}</Ver></Fila>; })}
+        {d.faltan.map(f => <Fila key={f.usuario}><C clase="entera"><Persona nombre={f.nombre} /></C><C clase="tenue">Falta su parte</C><C clase="soloAncha tenue">—</C><C clase="soloAncha dato tenue">—</C><C clase="soloAncha" /></Fila>)}</Tabla>}</section>;
+}
+
+// ─── RUTAS ─────────────────────────────────────────────────────
+const FILTROS = [
+  ['todas', 'Todas', () => true],
+  ['trabajando', 'Trabajando', r => r.vivo.enRuta > 0],
+  ['atencion', 'Piden atención', (r, at) => at.has(r.routeId)],
+  ['paradas', 'Sin combis ahora', r => !r.vivo.enRuta],
+];
+const ORDENES = {
+  atencion: ['Lo urgente primero', (a, b, at) => (at.get(a.routeId) || 9) - (at.get(b.routeId) || 9)],
+  codigo: ['Por código', () => 0],
+  cooperativa: ['Por cooperativa', (a, b) => a.cooperativa.localeCompare(b.cooperativa)],
+  combis: ['Más combis en ruta', (a, b) => b.vivo.enRuta - a.vivo.enRuta],
+  objetivo: ['Peor brecha primero', (a, b) => (enObjetivo(a.vivo) ?? 101) - (enObjetivo(b.vivo) ?? 101)],
+};
+function Rutas({ tab }) {
+  const [q, setQ] = useState(''), [f, setF] = useState('todas'), [o, setO] = useState('atencion');
+  const t = tab.datos;
+  if (!t) return tab.error ? <NoLlego {...tab} /> : <Cargando que="las rutas" />;
+  const at = new Map();
+  for (const a of t.atencion) if (a.routeId && !at.has(a.routeId)) at.set(a.routeId, a.nivel);
+  const limpio = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const elFiltro = FILTROS.find(x => x[0] === f)[2];
+  const ver = t.rutas.filter(r => elFiltro(r, at) && limpio(`${r.routeId} ${r.nombre} ${r.cooperativa}`).includes(limpio(q.trim())))
+    .sort((a, b) => ORDENES[o][1](a, b, at) || a.routeId.localeCompare(b.routeId, 'es', { numeric: true }));
+  return <Seccion titulo="Rutas" bajada={`${n1(t.rutas.length, 'ruta', 'rutas')} de ${n1(t.total.cooperativas, 'cooperativa', 'cooperativas')}, cómo van ahora y cómo les fue en la última semana.`}>
+    <div className="herramientas"><label className="buscar"><span className="oculto">Buscar una ruta o cooperativa</span><input type="search" placeholder="Buscar por ruta o cooperativa" value={q} onChange={e => setQ(e.target.value)} /></label>
+      <label><span className="oculto">Ordenar</span><select value={o} onChange={e => setO(e.target.value)}>{Object.entries(ORDENES).map(([k, [n]]) => <option key={k} value={k}>{n}</option>)}</select></label></div>
+    <div className="herramientas">{FILTROS.map(([id, nombre, fn]) => <Boton key={id} clase="chico elegible" aria-pressed={f === id} onClick={() => setF(id)}>{nombre} <span className="dato">{t.rutas.filter(r => fn(r, at)).length}</span></Boton>)}</div>
+    <p className="oculto" role="status">{n1(ver.length, 'ruta', 'rutas')}</p>
+    {!ver.length ? <div className="tabla"><Vacio icono="rutas" titulo="Ninguna ruta con ese filtro"><Boton onClick={() => { setQ(''); setF('todas'); }}>Quitar los filtros</Boton></Vacio></div>
+      : <Tabla nombre="Rutas" cols="84px 1.7fr 104px 1.3fr 96px 118px 60px" cabeceras={['Ruta', 'Recorrido', 'En ruta', 'Brechas en objetivo', '7 días', 'Estado', '']}>
+        {ver.map(r => { const [e, tono] = estadoDe(r, t.ahora), ob = enObjetivo(r.vivo), s = r.semana.cumplimiento; return <Fila key={r.routeId}>
+          <C clase="negra" style={{ minWidth: 40 }}>{r.routeId}</C><C clase="resto"><span style={{ color: 'var(--fg)' }}>{r.nombre}</span><br /><span className="chico tenue">{r.cooperativa}</span></C>
+          <C e="En ruta" clase="dato">{r.vivo.enRuta} de {r.vivo.flota}{r.vivo.sinSenal > 0 && <span className="ambar"><br className="soloAncha" /><span className="soloCelu"> · </span>{r.vivo.sinSenal} sin señal</span>}</C>
+          <C e="En objetivo"><span className="medida"><span className="riel2">{ob !== null && <i style={{ width: ob + '%', background: COLOR_AHORA[tonoAhora(ob)] }} />}</span><span className={'dato ' + tonoAhora(ob)}>{ob === null ? '—' : ob + '%'}</span></span></C>
+          <C clase={'soloAncha fuerte ' + tonoCumple(s)}>{s === null ? '—' : s + '%'}</C>
+          <C clase={'fuerte ' + tono}>{e}</C><Ver a={enlace('rutas', r.routeId)} que={'la ruta ' + r.routeId} /></Fila>; })}</Tabla>}
+    <Pie>«Brechas en objetivo» es de este momento: cuántas combis van a la distancia que toca de la de adelante. «7 días» es el cumplimiento de las vueltas cerradas, hasta ayer. Una raya es que no se midió, no que sea cero.</Pie>
+  </Seccion>;
+}
+function contraLaAnterior(ahora, antes, unidad = '') {
+  if (ahora === null || antes === null || antes === undefined) return 'sin semana anterior para comparar';
+  const d = +(ahora - antes).toFixed(1);
+  return !d ? 'igual que la semana anterior' : `${d > 0 ? 'subió' : 'bajó'} ${String(Math.abs(d)).replace('.', ',')}${unidad} contra la anterior`;
+}
+const PASOS = [['trazado', 'Recorrido dibujado'], ['combis', 'Combis dadas de alta'], ['despacho', 'Despacho entró a su panel'], ['salieron', 'Primera salida a ruta']];
+function RutaFicha({ id, yo }) {
+  const f = useDatos('/rutas/' + encodeURIComponent(id), 10000);
+  const [nuevo, setNuevo] = useState(false);
+  if (!f.datos) return f.error ? <NoLlego {...f} /> : <Cargando que={'la ruta ' + id} />;
+  const { ruta: r, atencion, asuntos, clienteId } = f.datos, [e, tono] = estadoDe(r), s = r.semana, v = r.vivo, ob = enObjetivo(v);
+  const otras = [v.fuera && `${n1(v.fuera, 'combi', 'combis')} fuera del recorrido`, v.yendo && `${v.yendo} yendo a ruta`, r.paneles ? 'Despacho conectado' : 'Despacho sin conectar'].filter(Boolean).join(' · ');
+  return <Seccion titulo={r.routeId} volver={[enlace('rutas'), 'Rutas']} bajada={<>{r.nombre} · {clienteId ? <a href={enlace('cooperativas', clienteId)}>{r.cooperativa}</a> : r.cooperativa}</>}
+    acciones={<Boton onClick={() => setNuevo(true)}>+ Asunto</Boton>}>
+    <section className="tarjeta bloque"><div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}><h2 className="negra" style={{ fontSize: 18 }}>Ahora</h2><span className="tenue" style={{ fontSize: 13, flex: 1 }}>{otras}</span><b className={tono} style={{ fontSize: 13 }}>{e}</b></div>
+      {v.flota ? <><dl className="celdas">
+        <div className="celda"><dt className="rotulo">En ruta</dt><dd className="negra">{v.enRuta} de {v.flota}</dd></div>
+        <div className="celda"><dt className="rotulo">Brecha objetivo</dt><dd className="negra">{v.objetivoMin ? minutos(v.objetivoMin) : '—'}</dd></div>
+        <div className="celda"><dt className="rotulo">En objetivo</dt><dd className="negra">{ob === null ? '—' : ob + '%'}</dd></div></dl>
+        <ul className="pastillas" style={{ marginTop: 12 }}>{cuentasDe(v).map(([n, c, color]) => <li key={n} className="pastilla"><i style={{ background: color }} /><b>{c}</b> {n}</li>)}</ul></>
+        : <p className="tenue">Esta ruta todavía no tiene combis dadas de alta.</p>}</section>
+    {atencion.length > 0 && <section className="bloque"><Sub>Necesita atención</Sub><TablaAtencion lista={atencion} sinRuta /></section>}
+    {!r.lista && <section className="bloque"><Sub>Puesta en marcha</Sub><Tabla nombre="Puesta en marcha" cols="1fr 120px" cabeceras={['Paso', 'Estado']}>{PASOS.map(([k, t]) => <Fila key={k}><C clase="fuerte">{t}</C><C clase={'fuerte ' + (r.pasos[k] ? 'verde' : 'ambar')}>{r.pasos[k] ? 'listo' : 'falta'}</C></Fila>)}</Tabla></section>}
+    <section className="bloque"><Sub>Los últimos 7 días, hasta ayer</Sub><Fichas lista={[
+      ['Combis por día', String(s.combis).replace('.', ','), contraLaAnterior(s.combis, s.combisAntes)], ['Vueltas cerradas', s.vueltas, contraLaAnterior(s.vueltas, s.vueltasAntes)],
+      ['Cumplimiento', s.cumplimiento === null ? '—' : s.cumplimiento + '%', contraLaAnterior(s.cumplimiento, s.cumplimientoAntes, ' puntos')]]} />
+      <Historia dias={r.historia} /></section>
+    <section className="bloque"><Sub>Asuntos abiertos</Sub>{asuntos.length ? <TablaAsuntos lista={asuntos} /> : <div className="tabla"><Vacio icono="asuntos" titulo="Ninguno">Si algo de esta ruta no se resuelve hoy, abre un asunto.</Vacio></div>}</section>
+    {nuevo && <NuevoAsunto yo={yo} routeId={r.routeId} alCerrar={(x) => { setNuevo(false); if (x) f.traer(); }} />}
+  </Seccion>;
+}
+function Historia({ dias }) {
+  const ver = dias.slice(-14), max = Math.max(1, ...ver.map(d => d.combis)), dm = (d) => d.slice(5).split('-').reverse().join('/');
+  if (!dias.some(x => x.combis)) return <div className="tarjeta"><p className="tenue">Todavía no salió ninguna combi en las últimas cuatro semanas.</p></div>;
+  return <div className="tarjeta"><div className="juntos" style={{ alignItems: 'baseline' }}><h3 style={{ fontSize: 14, fontWeight: 800 }}>Combis que salieron cada día</h3><span className="chico tenue">El último es hoy, que todavía no cierra.</span></div>
+    <div className="barrasDia" role="img" aria-label={'Combis por día: ' + ver.map(d => `${dm(d.dia)}, ${d.combis}`).join('; ')}>{ver.map((d, i) => <div key={d.dia} className={i < 7 ? 'dia7' : ''} title={`${dm(d.dia)}: ${n1(d.combis, 'combi', 'combis')}, ${n1(d.vueltas, 'vuelta', 'vueltas')}`}>
+      <span className="dato">{d.combis}</span><span className="tubo"><i style={{ height: `${d.combis / max * 100}%` }} /></span><span className="dato">{dm(d.dia)}</span></div>)}</div>
+    <details style={{ marginTop: 10 }}><summary>Ver las cuatro semanas en una tabla</summary><Tabla nombre="Combis por día, cuatro semanas" cols="1fr 1fr 1fr 1fr" cabeceras={['Día', 'Combis', 'Vueltas', 'Cumplimiento']}>
+      {[...dias].reverse().map(x => <Fila key={x.dia}><C clase="fuerte">{diaCorto(x.dia)}</C><C e="Combis" clase="dato">{x.combis}</C><C e="Vueltas" clase="dato">{x.vueltas}</C><C e="Cumplimiento" clase={'fuerte ' + tonoCumple(x.cumplimiento)}>{x.cumplimiento === null ? '—' : x.cumplimiento + '%'}</C></Fila>)}</Tabla></details></div>;
+}
+
+// ─── PARTES ────────────────────────────────────────────────────
+const ESTADOS = { bien: ['Bien', 'verde'], atencion: ['Con problemas', 'ambar'], grave: ['Grave', 'rojo'] };
+const fraseFoto = (f) => !f ? '' : [
+  `${f.combisHoy} de ${n1(f.flota, 'combi', 'combis')} ${f.combisHoy === 1 ? 'salió' : 'salieron'}`, n1(f.vueltas, 'vuelta', 'vueltas'),
+  f.brechas ? `${Math.round(f.enObjetivo / f.brechas * 100)}% en objetivo` : null, f.sinSenal ? `${f.sinSenal} sin señal` : null, f.sos ? `${f.sos} SOS sin atender` : null,
+].filter(Boolean).join(' · ');
+function TablaLineas({ lineas }) {
+  return <Tabla nombre="Cómo está cada cooperativa" cols="1.3fr 1.7fr 1.6fr 120px" cabeceras={['Cooperativa', 'Qué pasa', 'Lo que dice el sistema', 'Cómo está']}>
+    {lineas.map(l => <Fila key={l.companyId}><C clase="entera negra">{l.cooperativa}</C><C clase={(l.nota || '').trim() ? 'entera' : 'soloAncha tenue'} style={{ overflowWrap: 'anywhere' }}>{(l.nota || '').trim() || '—'}</C><C clase="entera tenue">{fraseFoto(l.foto)}</C><C clase={'fuerte ' + ESTADOS[l.estado][1]}>{ESTADOS[l.estado][0]}</C></Fila>)}</Tabla>;
+}
+function Partes({ yo, alMandar }) {
+  return yo.rol === 'direccion' ? <PartesDireccion alLeer={alMandar} /> : <MiParte yo={yo} alMandar={alMandar} />;
+}
+function PartesDireccion({ alLeer }) {
+  const [dia, setDia] = useState(null);
+  const p = useDatos('/partes' + (dia ? '?dia=' + dia : ''), 60000);
+  const ultima = useRef(null); if (p.datos) ultima.current = p.datos.tira;
+  const tira = ultima.current, d = p.datos, hoy = tira && tira[tira.length - 1].dia, ayer = tira && tira[tira.length - 2].dia, mira = dia || hoy;
+  return <Seccion titulo="Partes" bajada="Lo que tu equipo cuenta de cada cooperativa, con los números del sistema al lado.">
+    {tira && <div className="herramientas"><span className="segmentado" role="group" aria-label="Día"><button type="button" aria-pressed={mira === hoy} onClick={() => setDia(null)}>Hoy</button><button type="button" aria-pressed={mira === ayer} onClick={() => setDia(ayer)}>Ayer</button></span>
+      <label><span className="oculto">Otro día</span><select value={mira === hoy || mira === ayer ? '' : mira} onChange={e => setDia(e.target.value || null)}><option value="">Otro día</option>{[...tira].reverse().slice(2).map(x => <option key={x.dia} value={x.dia}>{diaCorto(x.dia)} · {x.partes ? n1(x.partes, 'parte', 'partes') + (x.sinLeer ? `, ${x.sinLeer} sin leer` : '') : 'sin partes'}</option>)}</select></label></div>}
+    {!d ? (p.error ? <NoLlego {...p} /> : <Cargando que="los partes" />) : <>
+      {d.faltan.length > 0 && <p className="aviso" style={{ marginBottom: 14 }}>{d.faltan.length === 1 ? 'Falta el parte de' : `Faltan ${d.faltan.length} partes:`} {d.faltan.map(f => f.nombre).join(', ')}</p>}
+      {d.partes.length ? d.partes.map(x => <ParteLeido key={x.id} x={x} alCambiar={() => { p.traer(); alLeer(); }} />)
+        : <div className="tabla"><Vacio icono="partes" titulo={`Nadie mandó su parte el ${diaLargo(d.dia).toLowerCase()}`}>{d.esperados ? 'Cuando alguien lo mande, aparece acá.' : 'Primero crea las cuentas de tu equipo en el panel del creador.'}</Vacio></div>}</>}
+  </Seccion>;
+}
+function ParteLeido({ x, alCambiar }) {
+  const [resp, setResp] = useState(null);
+  const a = useAccion();
+  const marcar = (respuesta) => a.correr(async () => { 
+    try { await pedir(`/partes/${x.id}/leido`, { version: x.version, ...(respuesta ? { respuesta } : {}) }); } catch (e) { if (e.status === 409) alCambiar(); throw e; }
+    setResp(null); alCambiar(); });
+  return <article className="tarjeta pilaG">
+    <header className="juntos"><Avatar nombre={x.autorNombre} tam={36} /><div style={{ flex: 1, minWidth: 0 }}><h2 className="negra" style={{ fontSize: 16, lineHeight: 1.3 }}>{x.autorNombre}</h2><p className="dato tenue">{x.editadoEn ? 'corregido' : 'enviado'} {hora(x.editadoEn || x.creadoEn)}</p></div><b className={'chico ' + (x.vistoEn ? 'tenue' : 'ambar')}>{x.vistoEn ? 'Leído' : 'Sin leer'}</b></header>
+    <p className="prosa">{x.resumen}</p>
+    {x.necesito && <div className="aviso"><p>Necesita de ti</p><p className="prosa">{x.necesito}</p></div>}
+    {x.lineas.length > 0 && <TablaLineas lineas={x.lineas} />}
+    {x.respuesta && <div className="aviso azul"><p>Tu respuesta · {cuando(x.respuestaEn)}</p><p className="prosa">{x.respuesta}</p></div>}
+    {resp !== null ? <form className="pilaG" onSubmit={e => { e.preventDefault(); if (resp.trim()) marcar(resp); }}><label className="campo"><span>Tu respuesta para {x.autorNombre.split(' ')[0]}</span><textarea autoFocus maxLength={1000} value={resp} onChange={e => setResp(e.target.value)} /></label>
+      <div className="juntos"><button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Enviando…' : 'Responder'}</button><Boton onClick={() => setResp(null)}>Cancelar</Boton></div></form>
+      : <div className="juntos"><Boton clase={x.pideRespuesta ? 'primario' : ''} onClick={() => setResp(x.respuesta || '')}>{x.respuesta ? 'Cambiar la respuesta' : 'Responder'}</Boton>{!x.vistoEn && <Boton onClick={() => marcar()}><Icono n="check" tam={16} />Marcar leído</Boton>}</div>}
+    <Fallo e={a.error} />
+  </article>;
+}
+
+// El borrador vive en esta pestaña: si se cae la red o se apaga la pantalla a
+// medio escribir, el parte sigue ahí. Se borra al enviarlo o al salir.
+const claveBorrador = (yo, dia) => `parte ${yo.usuario} ${dia}`;
+function MiParte({ yo, alMandar }) {
+  const b = useDatos('/partes/borrador');
+  const [corrigiendo, setCorrigiendo] = useState(false), [cerro, setCerro] = useState(null);
+  if (!b.datos) return b.error ? <NoLlego {...b} /> : <Cargando que="tu parte" />;
+  const p = b.datos.parte, enviado = p && !corrigiendo, cual = b.datos.dia < isoDe(Date.now()) ? 'Tu parte de ayer' : 'Tu parte de hoy';
+  return <Seccion titulo={enviado ? cual + ' está enviado' : cual} acciones={enviado && <Boton onClick={() => setCorrigiendo(true)}>Corregir</Boton>}
+    bajada={`${diaLargo(b.datos.dia)}. ${enviado ? `Lo mandaste a las ${hora(p.editadoEn || p.creadoEn)}. ${p.vistoEn ? 'Dirección ya lo leyó.' : 'Dirección todavía no lo lee.'}` : 'Los números los pone el sistema: tú cuentas lo que los números no dicen.'}`}>
+    {cerro && <p className="aviso verde" role="status" style={{ marginBottom: 14 }}>Tu parte del {diaLargo(cerro).toLowerCase()} quedó enviado.</p>}
+    {enviado ? <ParteMio p={p} /> : <FormParte key={b.datos.dia} yo={yo} d={b.datos} alMandar={() => { setCerro(b.datos.dia < isoDe(Date.now()) ? b.datos.dia : null); setCorrigiendo(false); b.traer(); alMandar(); }} alCancelar={p ? () => setCorrigiendo(false) : null} />}
+    <Anteriores hoy={b.datos.dia} />
+  </Seccion>;
+}
+function ParteMio({ p }) {
+  return <article className="tarjeta pilaG"><p className="prosa">{p.resumen}</p>
+    {p.necesito && <div className="aviso"><p>Lo que pediste</p><p className="prosa">{p.necesito}</p></div>}
+    {p.respuesta && <div className="aviso azul"><p>Dirección te respondió</p><p className="prosa">{p.respuesta}</p></div>}
+    {p.lineas.length > 0 && <TablaLineas lineas={p.lineas} />}</article>;
+}
+function FormParte({ yo, d, alMandar, alCancelar }) {
+  const llave = claveBorrador(yo, d.dia);
+  const inicial = () => {
+    try { const g = JSON.parse(sessionStorage.getItem(llave)); if (g) return g; } catch (e) {}
+    const p = d.parte;
+    return { resumen: p ? p.resumen : '', necesito: p ? p.necesito || '' : '', lineas: Object.fromEntries((p ? p.lineas : []).map(l => [l.companyId, { estado: l.estado, nota: l.nota || '' }])) };
+  };
+  const [v, setV] = useState(inicial), [revisar, setRevisar] = useState(false);
+  const a = useAccion(), form = useRef(null);
+  useEffect(() => { try { sessionStorage.setItem(llave, JSON.stringify(v)); } catch (e) {} }, [v]);
+  const linea = (id, c) => setV(x => ({ ...x, lineas: { ...x.lineas, [id]: { estado: null, nota: '', ...x.lineas[id], ...c } } }));
+  const faltaDe = (c) => { const l = v.lineas[c.companyId]; return !l || !l.estado ? 'Marca cómo está' : l.estado !== 'bien' && !l.nota.trim() ? 'Cuenta qué pasa' : null; };
+  const pendientes = d.cooperativas.filter(faltaDe).length + (v.resumen.trim() ? 0 : 1);
+  const enviar = (e) => {
+    e.preventDefault(); setRevisar(true);
+    if (pendientes) { setTimeout(() => { const m = form.current.querySelector('[data-falta] input, [data-falta] textarea'); if (m) { m.focus(); m.scrollIntoView({ block: 'center' }); } }, 0); return; }
+    a.correr(async () => {
+      await pedir('/partes', { dia: d.dia, resumen: v.resumen, necesito: v.necesito, lineas: d.cooperativas.map(c => ({ companyId: c.companyId, ...v.lineas[c.companyId] })) });
+      try { sessionStorage.removeItem(llave); } catch (e) {}
+      alMandar();
+    });
+  };
+  return <form ref={form} onSubmit={enviar} noValidate style={{ maxWidth: 860 }}>
+    {d.cooperativas.length > 0 && <><Sub>Cómo está cada cooperativa</Sub><section className="tabla" style={{ marginBottom: 18 }}>
+      {d.cooperativas.map(c => { const l = v.lineas[c.companyId] || {}, f = revisar && faltaDe(c); return <div key={c.companyId} className="coop" data-falta={faltaDe(c) || undefined}>
+        <div className="persona" style={{ marginBottom: 10, alignItems: 'flex-start' }}><Escudo c={c} /><div style={{ minWidth: 0 }}><h3 className="negra" style={{ fontSize: 14, lineHeight: 1.4 }}>{c.nombre}</h3><p className="chico tenue"><span className="dato">{c.rutas.join(', ')}</span>{c.rutas.length ? ' · ' : ''}{fraseFoto(c.foto)}</p></div></div>
+        {c.senales.length > 0 && <ul className="chico fuerte ambar" style={{ marginBottom: 10 }}>{c.senales.map((s, i) => <li key={i} style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}><Icono n="alerta" tam={14} grosor={2} /><span>El sistema ve: {s.titulo.replace(/^(?!SOS)./, x => x.toLowerCase())}{s.routeId ? ` en la ${s.routeId}` : ''}</span></li>)}</ul>}
+        <fieldset className="opciones"><legend className="oculto">Cómo está {c.nombre}</legend>{Object.entries(ESTADOS).map(([k, [t]]) => <label key={k} className={'opcion ' + k}><input type="radio" name={'e-' + c.companyId} checked={l.estado === k} onChange={() => linea(c.companyId, { estado: k })} /><span>{l.estado === k && <Icono n="check" tam={15} grosor={2.4} />}{t}</span></label>)}</fieldset>
+        {l.estado && (l.estado !== 'bien' || l.nota) && <label className="campo" style={{ marginTop: 10 }}><span>¿Qué pasa?</span><textarea style={{ minHeight: 64 }} maxLength={1000} value={l.nota || ''} onChange={e => linea(c.companyId, { nota: e.target.value })} /></label>}
+        {l.estado === 'bien' && !l.nota && <Boton clase="fantasma chico" style={{ marginTop: 6, marginLeft: -9 }} onClick={() => linea(c.companyId, { nota: ' ' })}>+ Comentario</Boton>}
+        {f && <p className="falta">{f}</p>}</div>; })}</section></>}
+    <Sub>El día en general</Sub><section className="tarjeta pilaG">
+      <label className="campo" data-falta={v.resumen.trim() ? undefined : true}><span>Cómo estuvo el día</span><textarea maxLength={2000} value={v.resumen} onChange={e => setV({ ...v, resumen: e.target.value })} placeholder="Qué hiciste, a quién visitaste, qué cambió desde ayer" />{revisar && !v.resumen.trim() && <span className="falta">Falta contar cómo estuvo el día</span>}</label>
+      <label className="campo"><span>Qué necesitas de dirección (si nada, déjalo vacío)</span><textarea maxLength={1000} style={{ minHeight: 64 }} value={v.necesito} onChange={e => setV({ ...v, necesito: e.target.value })} /></label></section>
+    <div className="enviar"><button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Enviando…' : d.parte ? 'Enviar corregido' : 'Enviar mi parte'}</button>{alCancelar && <Boton onClick={() => { try { sessionStorage.removeItem(llave); } catch (e) {} alCancelar(); }}>Dejarlo como estaba</Boton>}
+      {revisar && pendientes > 0 ? <span className="falta" role="alert" style={{ margin: 0 }}>{n1(pendientes, 'cosa por completar', 'cosas por completar')}</span> : <Fallo e={a.error} dudoso="No sabemos si llegó. Envíalo otra vez: no se duplica." />}</div>
+  </form>;
+}
+function Anteriores({ hoy }) {
+  const [dia, setDia] = useState(null);
+  const t = useDatos('/partes'), p = useDatos(dia ? '/partes?dia=' + dia : null);
+  const dias = ((t.datos || {}).tira || []).filter(x => x.partes && x.dia !== hoy).reverse();
+  if (!dias.length) return null;
+  return <section style={{ marginTop: 24 }}><Sub>Tus partes anteriores</Sub>
+    <div className="herramientas">{dias.map(x => <Boton key={x.dia} clase="chico elegible" aria-pressed={dia === x.dia} onClick={() => setDia(dia === x.dia ? null : x.dia)}>{diaCorto(x.dia)}</Boton>)}</div>
+    {dia && p.datos && p.datos.partes.map(x => <ParteMio key={x.id} p={x} />)}</section>;
+}
+
+// ─── ASUNTOS ───────────────────────────────────────────────────
+// Lo que no se resuelve en el día. Cada uno tiene dueño, y los que esperan
+// una decisión van arriba hasta que alguien la da.
+function TablaAsuntos({ lista }) {
+  return <Tabla nombre="Asuntos" cols="2.2fr 70px 1.1fr 118px 128px 60px" cabeceras={['Asunto', 'Ruta', 'A cargo de', 'Para cuándo', 'Estado', '']}>
+    {lista.map(a => <Fila key={a.id}><C clase="entera"><span className="fuerte" style={{ color: 'var(--fg)', overflowWrap: 'anywhere' }}>{a.titulo}</span><br /><span className="chico tenue">{[a.cooperativa, a.comentarios ? n1(a.comentarios, 'comentario', 'comentarios') : null].filter(Boolean).join(' · ') || 'De la central'}</span></C>
+      <C clase={a.routeId ? 'dato' : 'dato soloAncha'}>{a.routeId || '—'}</C><C clase="tenue">{a.responsableNombre || 'Nadie todavía'}</C>
+      <C clase={'dato ' + (a.vencido && !a.resueltoEn ? 'ambar' : 'tenue') + (a.vence ? '' : ' soloAncha')}>{a.vence ? (a.vencido && !a.resueltoEn ? 'venció ' : '') + diaCorto(a.vence).replace(/^\S+ /, '') : '—'}</C>
+      <C clase="fuerte">{a.resueltoEn ? <span className="verde">Resuelto</span> : a.pideDecision ? <span className="ambar">Espera decisión</span> : a.urgente ? <span className="ambar">Urgente</span> : <span className="tenue">Abierto</span>}</C>
+      <Ver a={enlace('asuntos', a.id)} que={a.titulo} /></Fila>)}</Tabla>;
+}
+function Asuntos({ yo }) {
+  const [vista, setVista] = useState('todos'), [nuevo, setNuevo] = useState(false);
+  const d = useDatos('/asuntos' + (vista === 'resueltos' ? '?resueltos=1' : ''), 60000);
+  const mio = (a) => (a.responsable || '').toLowerCase() === yo.usuario.toLowerCase();
+  const todos = d.datos ? d.datos.asuntos : [], ver = vista === 'mios' ? todos.filter(mio) : todos;
+  const grupos = vista === 'resueltos' ? [['Resueltos', ver]] : [['Esperan la decisión de dirección', ver.filter(a => a.pideDecision)], ['Abiertos', ver.filter(a => !a.pideDecision)]];
+  return <Seccion titulo="Asuntos" bajada="Lo que no se resolvió en el día: quién lo lleva, para cuándo y qué se decidió.">
+    <div className="herramientas">{[['todos', 'Abiertos'], ['mios', 'A mi cargo'], ['resueltos', 'Resueltos']].map(([k, t]) => <Boton key={k} clase="chico elegible" aria-pressed={vista === k} onClick={() => setVista(k)}>{t}</Boton>)}<Boton clase="primario" style={{ marginLeft: 'auto' }} onClick={() => setNuevo(true)}>+ Asunto</Boton></div>
+    {!d.datos ? (d.error ? <NoLlego {...d} /> : <Cargando que="los asuntos" />) : !ver.length ? <div className="tabla"><Vacio icono="asuntos" titulo={vista === 'resueltos' ? 'Todavía no se resolvió ninguno' : vista === 'mios' ? 'No tienes nada a tu cargo' : 'No hay asuntos abiertos'}>{vista === 'resueltos' ? 'Los que cierres quedan acá, con su historia.' : 'Un asunto sirve para lo que va a tomar más de un día o necesita que alguien decida.'}</Vacio></div>
+      : grupos.filter(g => g[1].length).map(([t, l]) => <section key={t} className="bloque"><Sub>{t}</Sub><TablaAsuntos lista={l} /></section>)}
+    {nuevo && <NuevoAsunto yo={yo} alCerrar={(id) => { setNuevo(false); if (id) ir('asuntos', id); }} />}
+  </Seccion>;
+}
+// Cuándo, quién y qué: la tabla de Actividad
+function TablaHilo({ nombre, lista }) {
+  return <Tabla nombre={nombre} izq cols="112px 1fr 3fr" cabeceras={['Cuándo', 'Quién', 'Qué']}>{lista.map(x => <Fila key={x.id}><C clase="dato tenue">{cuando(x.creadoEn)}</C><C clase="negra">{x.autor}</C><C clase="entera">{x.que && <b className={x.tono}>{x.que}</b>}{x.texto && (x.que ? <span className="prosa" style={{ display: 'block' }}>{x.texto}</span> : <span className="prosa">{x.texto}</span>)}</C></Fila>)}</Tabla>;
+}
+// Una fecha que se guarda sola. Al teclear el año el campo pasa por fechas de
+// verdad que nadie quiso poner (0002, 0020…): espera a que se deje de escribir.
+function CampoFecha({ valor, alGuardar, ...p }) {
+  const [v, setV] = useState(valor), espera = useRef(null), sirve = (x) => !x || x >= '2020';
+  useEffect(() => setV(valor), [valor]);
+  const guardar = (x) => { clearTimeout(espera.current); espera.current = null; if (x !== valor && sirve(x)) alGuardar(x); };
+  const alIrse = useRef(null); alIrse.current = () => espera.current && guardar(v);   // si sale de la ficha antes, se guarda igual
+  useEffect(() => () => alIrse.current(), []);
+  return <input type="date" min="2020-01-01" max="2099-12-31" {...p} value={v} onBlur={() => espera.current && guardar(v)}
+    onChange={e => { const x = e.target.value; setV(x); clearTimeout(espera.current); espera.current = setTimeout(() => guardar(x), 700); }} />;
+}
+function AsuntoFicha({ id, yo, equipo, alCambiar }) {
+  const d = useDatos('/asuntos/' + id, 30000);
+  const [t, setT] = useState('');
+  const a = useAccion(), cola = useRef(Promise.resolve());
+  if (!d.datos) return d.error ? <NoLlego {...d} /> : <Cargando que="el asunto" />;
+  const { asunto: x, hilo } = d.datos, dir = yo.rol === 'direccion', decide = dir && x.pideDecision, cerrado = !!x.resueltoEn;
+  const mandar = (tipo) => a.correr(async () => { await pedir(`/asuntos/${id}/hilo`, { tipo, texto: t }); setT(''); await d.traer(); alCambiar(); });
+  // En fila: `correr` descarta lo que llega mientras algo viaja, y acá se puede
+  // cambiar la fecha y enseguida quién lo lleva
+  const cambiar = (c) => { cola.current = cola.current.then(() => a.correr(async () => { await pedir('/asuntos/' + id, c); await d.traer(); alCambiar(); })); };
+  const QUE = { decision: ['decidió', 'verde'], resuelto: ['lo dio por resuelto', 'verde'], reabierto: ['lo volvió a abrir', 'ambar'], comentario: ['', ''] };
+  return <Seccion titulo={x.titulo} volver={[enlace('asuntos'), 'Asuntos']} bajada={<>{x.creadoPorNombre} lo abrió {cuando(x.creadoEn)}{x.cooperativa ? <> · {x.clienteId ? <a href={enlace('cooperativas', x.clienteId)}>{x.cooperativa}</a> : x.cooperativa}</> : ''}{x.routeId ? <> · ruta <a href={enlace('rutas', x.routeId)}>{x.routeId}</a></> : ''}</>}
+    acciones={cerrado ? <Boton onClick={() => mandar('reabierto')}>Volver a abrirlo</Boton> : <Boton onClick={() => mandar('resuelto')}><Icono n="check" tam={16} />Dar por resuelto</Boton>}>
+    {x.pideDecision && !cerrado && <p className="aviso" style={{ marginBottom: 14 }}>{dir ? 'Esperan tu decisión. Escríbela abajo y aprieta «Dar mi decisión».' : 'Espera la decisión de dirección.'}</p>}
+    {x.detalle && <p className="tarjeta prosa" style={{ maxWidth: 'none', marginBottom: 14 }}>{x.detalle}</p>}
+    <div className="tarjeta hundida" style={{ marginBottom: 22 }}><div className="tres">
+      <label className="campo"><span>A cargo de</span><select disabled={cerrado} value={x.responsable || ''} onChange={e => cambiar({ responsable: e.target.value || null })}><option value="">Nadie todavía</option>{equipo.map(p => <option key={p.usuario} value={p.usuario}>{p.nombre}</option>)}</select></label>
+      <label className="campo"><span>Para cuándo</span><CampoFecha disabled={cerrado} valor={x.vence || ''} alGuardar={v => cambiar({ vence: v || null })} /></label>
+      <div><label className="marcar"><input type="checkbox" disabled={cerrado} checked={x.urgente} onChange={e => cambiar({ urgente: e.target.checked })} />Es urgente</label>
+        <label className="marcar"><input type="checkbox" disabled={cerrado} checked={x.pideDecision} onChange={e => cambiar({ pideDecision: e.target.checked })} />Espera la decisión de dirección</label></div></div></div>
+    <Sub>Lo que se dijo</Sub>
+    {hilo.length > 0 ? <TablaHilo nombre="Lo que se dijo" lista={hilo.map(c => c.tipo === 'cambio' ? { ...c, que: c.texto, texto: '', tono: 'tenue' } : { ...c, que: QUE[c.tipo][0], tono: QUE[c.tipo][1] })} /> : <div className="tabla"><Vacio icono="mensajes" titulo="Nadie comentó todavía" /></div>}
+    {!cerrado && <form className="tarjeta pilaG" style={{ marginTop: 14 }} onSubmit={e => { e.preventDefault(); if (t.trim()) mandar(decide ? 'decision' : 'comentario'); }}>
+      <label className="campo"><span>{decide ? 'Tu decisión' : 'Agregar un comentario'}</span><textarea maxLength={2000} value={t} onChange={e => setT(e.target.value)} /></label>
+      <div className="juntos"><button className="boton primario" aria-busy={a.ocupado || undefined}>{decide ? 'Dar mi decisión' : 'Comentar'}</button>{decide && <Boton onClick={() => t.trim() && mandar('comentario')}>Solo comentar</Boton>}</div></form>}
+    <Fallo e={a.error} />
+  </Seccion>;
+}
+function NuevoAsunto({ yo, routeId, clienteId, alCerrar }) {
+  const ks = useDatos('/clientes'), eq = useDatos('/yo'), tab = useDatos('/tablero');
+  const [v, setV] = useState({ titulo: '', detalle: '', routeId: routeId || '', clienteId: clienteId || '', responsable: yo.usuario, vence: '', urgente: false, pideDecision: false });
+  const [falta, setFalta] = useState(false);
+  const a = useAccion(), pon = (c) => setV({ ...v, ...c });
+  const k = ks.datos && ks.datos.clientes.find(c => c.id === Number(v.clienteId));
+  const rutas = tab.datos ? tab.datos.rutas.filter(r => !k || r.companyId === k.companyId) : routeId ? [{ routeId, nombre: '' }] : [];
+  return <Dialogo titulo="Abrir un asunto" alCerrar={() => alCerrar()}><form noValidate onSubmit={e => { e.preventDefault(); if (!v.titulo.trim()) { setFalta(true); return; } a.correr(async () => { const r = await pedir('/asuntos', { ...v, clienteId: v.clienteId || null, routeId: v.routeId || null, vence: v.vence || null }); alCerrar(r.id); }); }}>
+    <h2 className="negra">Abrir un asunto</h2>
+    <label className="campo"><span>Qué pasa</span><input autoFocus maxLength={120} value={v.titulo} onChange={e => pon({ titulo: e.target.value })} placeholder="Ej.: tres combis de la 18A sin teléfono" />{falta && !v.titulo.trim() && <span className="falta">Escribe qué pasa</span>}</label>
+    <label className="campo"><span>Detalle</span><textarea maxLength={2000} value={v.detalle} onChange={e => pon({ detalle: e.target.value })} /></label>
+    <div className="pareja"><label className="campo"><span>Cooperativa</span><select value={v.clienteId} onChange={e => pon({ clienteId: e.target.value, routeId: '' })}><option value="">Ninguna</option>{(ks.datos ? ks.datos.clientes : []).map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
+      <label className="campo"><span>Ruta</span><select value={v.routeId} onChange={e => pon({ routeId: e.target.value })}><option value="">Ninguna</option>{rutas.map(r => <option key={r.routeId} value={r.routeId}>{r.routeId} {r.nombre}</option>)}</select></label>
+      <label className="campo"><span>A cargo de</span><select value={v.responsable} onChange={e => pon({ responsable: e.target.value })}>{(eq.datos ? eq.datos.equipo : [yo]).map(p => <option key={p.usuario} value={p.usuario}>{p.nombre}</option>)}</select></label>
+      <label className="campo"><span>Para cuándo</span><input type="date" value={v.vence} onChange={e => pon({ vence: e.target.value })} /></label></div>
+    <div><label className="marcar"><input type="checkbox" checked={v.urgente} onChange={e => pon({ urgente: e.target.checked })} />Es urgente</label>
+      <label className="marcar"><input type="checkbox" checked={v.pideDecision} onChange={e => pon({ pideDecision: e.target.checked })} />Necesita la decisión de dirección</label></div>
+    <Fallo e={a.error} /><div className="juntos"><button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Abriendo…' : 'Abrir asunto'}</button><Boton onClick={() => alCerrar()}>Cancelar</Boton></div></form></Dialogo>;
+}
+
+// ─── COOPERATIVAS ──────────────────────────────────────────────
+const ETAPAS = { conversando: 'Conversando', prueba: 'En prueba', servicio: 'En servicio', pausa: 'En pausa' };
+const TONO_ETAPA = { conversando: 'tenue', prueba: 'ambar', servicio: 'verde', pausa: 'tenue' };
+function Cooperativas({ yo, equipo }) {
+  const d = useDatos('/clientes', 60000);
+  const [etapa, setEtapa] = useState(null), [nueva, setNueva] = useState(false), [q, setQ] = useState('');
+  if (!d.datos) return d.error ? <NoLlego {...d} /> : <Cargando que="las cooperativas" />;
+  const ks = d.datos.clientes, ver = ks.filter(k => (!etapa || k.etapa === etapa) && k.nombre.toLowerCase().includes(q.trim().toLowerCase()));
+  const sinDueno = ks.filter(k => k.companyId && !k.suspendida && !k.responsable && k.etapa !== 'pausa').length;
+  return <Seccion titulo="Cooperativas" bajada="Con quién se habló, qué se prometió y quién la lleva. Las que ya usan el sistema y las que recién se conversan.">
+    <div className="herramientas"><label className="buscar"><span className="oculto">Buscar una cooperativa</span><input type="search" placeholder="Buscar por nombre" value={q} onChange={e => setQ(e.target.value)} /></label><Boton clase="primario" onClick={() => setNueva(true)}>+ En conversación</Boton></div>
+    <div className="herramientas"><Boton clase="chico elegible" aria-pressed={!etapa} onClick={() => setEtapa(null)}>Todas <span className="dato">{ks.length}</span></Boton>{Object.entries(ETAPAS).map(([k, t]) => <Boton key={k} clase="chico elegible" aria-pressed={etapa === k} onClick={() => setEtapa(k)}>{t} <span className="dato">{ks.filter(x => x.etapa === k).length}</span></Boton>)}</div>
+    {yo.rol === 'direccion' && sinDueno > 0 && equipo.some(e => e.rol === 'equipo') && <p className="aviso" style={{ marginBottom: 14 }}>{n1(sinDueno, 'cooperativa no tiene', 'cooperativas no tienen')} a nadie a cargo. Asígnalas para que cada quien informe de las suyas.</p>}
+    {!ver.length ? <div className="tabla"><Vacio icono="cooperativas" titulo="Ninguna con ese filtro" /></div> : <Tabla nombre="Cooperativas" cols="1.8fr 1fr 1.2fr 130px 110px 60px" cabeceras={['Cooperativa', 'En el sistema', 'Quién la lleva', 'Último contacto', 'Etapa', '']}>
+      {ver.map(k => <Fila key={k.id}><C clase="entera"><span className="persona"><Escudo c={k} /><span className="negra">{k.nombre}</span></span></C>
+        <C>{k.companyId ? <span className="dato">{n1(k.rutas, 'ruta', 'rutas')} · {n1(k.combis, 'combi', 'combis')}</span> : <span className="tenue">Todavía no está</span>}{k.asuntos > 0 && <><br className="soloAncha" /><span className="chico tenue"><span className="soloCelu"> · </span>{n1(k.asuntos, 'asunto abierto', 'asuntos abiertos')}</span></>}</C>
+        <C clase={k.responsableNombre ? '' : 'tenue'}>{k.responsableNombre || 'Nadie todavía'}</C><C e="Contacto" clase="dato tenue">{k.ultimoContacto ? hace(k.ultimoContacto) : '—'}</C>
+        <C clase={'fuerte ' + (k.suspendida ? 'tenue' : TONO_ETAPA[k.etapa])}>{k.suspendida ? 'Suspendida' : ETAPAS[k.etapa]}</C><Ver a={enlace('cooperativas', k.id)} que={k.nombre} /></Fila>)}</Tabla>}
+    {nueva && <NuevaCooperativa alCerrar={(id) => { setNueva(false); if (id) ir('cooperativas', id); }} />}
+  </Seccion>;
+}
+function NuevaCooperativa({ alCerrar }) {
+  const [nombre, setNombre] = useState(''); const a = useAccion();
+  return <Dialogo titulo="Nueva cooperativa en conversación" alCerrar={() => alCerrar()}><form onSubmit={e => { e.preventDefault(); a.correr(async () => alCerrar((await pedir('/clientes', { nombre })).id)); }}>
+    <div><h2 className="negra">Nueva en conversación</h2><p className="tenue">Para anotar a una cooperativa con la que recién se está hablando. Al sistema entra después, desde el panel del creador.</p></div>
+    <label className="campo"><span>Nombre</span><input autoFocus maxLength={80} value={nombre} onChange={e => setNombre(e.target.value)} /></label><Fallo e={a.error} />
+    <div className="juntos"><button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Anotando…' : 'Anotar'}</button><Boton onClick={() => alCerrar()}>Cancelar</Boton></div></form></Dialogo>;
+}
+// Un celular peruano son nueve dígitos y empieza en 9; WhatsApp pide el 51
+const digitos = (t) => t.replace(/\D/g, '');
+const whatsapp = (t) => { const d = digitos(t); return /^9\d{8}$/.test(d) ? 'https://wa.me/51' + d : /^519\d{8}$/.test(d) ? 'https://wa.me/' + d : null; };
+const TIPOS = { llamada: 'Llamada', visita: 'Visita', mensaje: 'Mensaje', nota: 'Nota' };
+function CooperativaFicha({ id, yo, equipo }) {
+  const d = useDatos('/clientes/' + id, 60000);
+  const [nota, setNota] = useState({ tipo: 'llamada', texto: '' }), [cont, setCont] = useState(null), [nuevo, setNuevo] = useState(false);
+  const a = useAccion(), b = useAccion(), c = useAccion();
+  if (!d.datos) return d.error ? <NoLlego {...d} /> : <Cargando que="la cooperativa" />;
+  const { cliente: k, contactos, notas, asuntos, lineas } = d.datos, p = '/clientes/' + id;
+  return <Seccion titulo={k.nombre} volver={[enlace('cooperativas'), 'Cooperativas']} bajada={k.companyId ? `${n1(k.rutas, 'ruta', 'rutas')} y ${n1(k.combis, 'combi', 'combis')} en el sistema.${k.suspendida ? ' Está suspendida: no se informa de ella en los partes.' : ''}` : 'Todavía no está en el sistema: recién se está conversando.'}
+    acciones={<>{k.companyId && <a className="boton" href={enlace('mensajes', k.companyId)}><Icono n="mensajes" tam={16} />Mensajes</a>}<Boton onClick={() => setNuevo(true)}>+ Asunto</Boton></>}>
+    <div className="tarjeta hundida" style={{ marginBottom: 22 }}><div className="tres" style={{ alignItems: 'start' }}>
+      <label className="campo"><span>Etapa</span><select value={k.etapa} onChange={e => c.correr(async () => { await pedir(p, { etapa: e.target.value }); await d.traer(); })}>{Object.entries(ETAPAS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+      {yo.rol === 'direccion' ? <label className="campo"><span>Quién la lleva</span><select value={k.responsable || ''} onChange={e => c.correr(async () => { await pedir(p, { responsable: e.target.value || null }); await d.traer(); })}><option value="">Nadie todavía</option>{equipo.map(x => <option key={x.usuario} value={x.usuario}>{x.nombre}</option>)}</select><small>Es quien informa de ella en su parte.</small></label>
+        : <div><span className="campoTitulo">Quién la lleva</span><p>{k.responsableNombre || <span className="tenue">Nadie todavía. Lo asigna dirección.</span>}</p></div>}</div><Fallo e={c.error} /></div>
+
+    <section className="bloque"><Sub>Contactos</Sub>
+      {(contactos.length > 0 || k.telefonoCentral) ? <Tabla nombre="Contactos" cols="1.3fr 1.2fr 130px 260px" cabeceras={['Nombre', 'Cargo', 'Teléfono', '']}>
+        {contactos.map(x => <Contacto key={x.id} x={x} quitar={() => b.correr(async () => { await pedir(`${p}/contactos/${x.id}/quitar`, {}); await d.traer(); })} />)}
+        {k.telefonoCentral && <Contacto x={{ nombre: 'Su central', cargo: 'El teléfono que cargó la cooperativa', telefono: k.telefonoCentral }} />}</Tabla> : !cont && <div className="tabla"><Vacio icono="persona" titulo="Sin contactos">Agrega a quién llamar.</Vacio></div>}
+      {cont ? <form className="tarjeta hundida pilaG" style={{ marginTop: 10 }} onSubmit={e => { e.preventDefault(); b.correr(async () => { await pedir(p + '/contactos', cont); setCont(null); await d.traer(); }); }}><div className="tres">
+        <label className="campo"><span>Nombre</span><input autoFocus maxLength={60} value={cont.nombre} onChange={e => setCont({ ...cont, nombre: e.target.value })} /></label>
+        <label className="campo"><span>Cargo</span><input maxLength={60} value={cont.cargo} onChange={e => setCont({ ...cont, cargo: e.target.value })} placeholder="Presidente, despachador…" /></label>
+        <label className="campo"><span>Teléfono</span><input type="tel" maxLength={20} value={cont.telefono} onChange={e => setCont({ ...cont, telefono: e.target.value })} /></label></div>
+        <div className="juntos"><button className="boton primario" aria-busy={b.ocupado || undefined}>Guardar</button><Boton onClick={() => setCont(null)}>Cancelar</Boton></div></form>
+        : <Boton clase="chico" style={{ marginTop: 8 }} onClick={() => setCont({ nombre: '', cargo: '', telefono: '' })}>+ Contacto</Boton>}<Fallo e={b.error} /></section>
+
+    <section className="bloque"><Sub>Bitácora</Sub>
+      <form className="tarjeta hundida pilaG" style={{ marginBottom: 10 }} onSubmit={e => { e.preventDefault(); if (nota.texto.trim()) a.correr(async () => { await pedir(p + '/notas', nota); setNota({ ...nota, texto: '' }); await d.traer(); }); }}>
+        <div className="juntos" role="group" aria-label="Qué hubo">{Object.entries(TIPOS).map(([t, n]) => <Boton key={t} clase="chico elegible" aria-pressed={nota.tipo === t} onClick={() => setNota({ ...nota, tipo: t })}>{n}</Boton>)}</div>
+        <label className="campo"><span>Qué se habló</span><textarea style={{ minHeight: 64 }} maxLength={1000} value={nota.texto} onChange={e => setNota({ ...nota, texto: e.target.value })} /></label>
+        <div><button className="boton primario" aria-busy={a.ocupado || undefined}>{a.ocupado ? 'Anotando…' : 'Anotar'}</button></div><Fallo e={a.error} /></form>
+      {notas.length ? <TablaHilo nombre="Bitácora" lista={notas.map(n => ({ ...n, que: TIPOS[n.tipo], tono: 'tenue' }))} /> : <div className="tabla"><Vacio icono="partes" titulo="Todavía no hay nada anotado">Lo primero que anotes le sirve al siguiente que hable con ellos.</Vacio></div>}</section>
+
+    {lineas.length > 0 && <section className="bloque"><Sub>Lo que dijeron los últimos partes</Sub><Tabla nombre="Últimos partes" cols="112px 1fr 2.4fr 120px" cabeceras={['Día', 'Quién', 'Qué pasa', 'Cómo está']}>
+      {lineas.map((l, i) => <Fila key={i}><C clase="dato tenue">{diaCorto(l.dia)}</C><C>{l.autor}</C><C clase="entera">{(l.nota || '').trim() || <span className="tenue">Sin comentario</span>}</C><C clase={'fuerte ' + ESTADOS[l.estado][1]}>{ESTADOS[l.estado][0]}</C></Fila>)}</Tabla></section>}
+    <section className="bloque"><Sub>Asuntos abiertos</Sub>{asuntos.length ? <TablaAsuntos lista={asuntos} /> : <div className="tabla"><Vacio icono="asuntos" titulo="Ninguno" /></div>}</section>
+    {nuevo && <NuevoAsunto yo={yo} clienteId={k.id} alCerrar={(x) => { setNuevo(false); if (x) d.traer(); }} />}
+  </Seccion>;
+}
+function Contacto({ x, quitar }) {
+  const [seguro, setSeguro] = useState(false), w = x.telefono && whatsapp(x.telefono);
+  return <Fila><C clase="negra">{x.nombre}</C><C clase="tenue">{x.cargo || '—'}</C><C clase="dato entera">{x.telefono || '—'}</C>
+    <C><span className="juntos" style={{ gap: 6, justifyContent: 'flex-end' }}>{x.telefono && <a className="boton chico" href={'tel:' + x.telefono.replace(/[^\d+]/g, '')}>Llamar</a>}{w && <a className="boton chico" href={w} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+      {quitar && (seguro ? <><Boton clase="chico" onClick={quitar} style={{ color: 'var(--red)', borderColor: 'var(--rojoBorde)' }}>Sí, quitar</Boton><Boton clase="fantasma chico" onClick={() => setSeguro(false)}>No</Boton></> : <Boton clase="fantasma chico" onClick={() => setSeguro(true)}>Quitar<span className="oculto"> a {x.nombre}</span></Boton>)}</span></C></Fila>;
+}
+
+// ─── MENSAJES ──────────────────────────────────────────────────
+// El mismo chat del panel. Un aviso no se puede retirar, así que enviar no
+// manda: abre la confirmación con el texto y a quién le llega.
+function Mensajes({ yo, quien, alLeer }) {
+  const d = useDatos('/mensajes', 20000);
+  const [aviso, setAviso] = useState(null), [t, setT] = useState('');
+  const cs = d.datos ? d.datos.conversaciones : [], x = quien ? cs.find(c => c.companyId === quien) : null;
+  const fondo = useRef(null), largo = x ? x.hilo.length : 0;
+  useEffect(() => { if (x && x.porLeer) pedir(`/mensajes/${encodeURIComponent(x.companyId)}/leido`, {}).then(() => { d.traer(); alLeer(); }).catch(() => {}); }, [x && x.companyId, x && x.porLeer]);
+  useEffect(() => { if (fondo.current) fondo.current.scrollTop = fondo.current.scrollHeight; setT(''); }, [quien]);
+  useEffect(() => { if (fondo.current) fondo.current.scrollTop = fondo.current.scrollHeight; }, [largo]);
+  if (!d.datos) return d.error ? <NoLlego {...d} /> : <Cargando que="los mensajes" />;
+  return <><div className={x ? 'soloAncha' : ''}><Seccion titulo="Mensajes" bajada="Con el Despacho de cada cooperativa. Tu aviso queda fijo arriba en su panel hasta que alguien lo marca visto o lo contesta."
+      acciones={yo.puedeAvisar ? <Boton clase="primario" onClick={() => setAviso({ a: [], t: '' })}>+ Nuevo aviso</Boton> : <p className="aviso">Tu cuenta lee los mensajes. Para mandar avisos, pide el permiso a dirección.</p>} /></div>
+    {!cs.length ? <div className="tabla"><Vacio icono="mensajes" titulo="Todavía no hay cooperativas" /></div> : <div className="chat">
+      <div className={'lista' + (x ? ' soloAncha' : '')}>{cs.map(c => { const u = c.hilo[c.hilo.length - 1]; return <a key={c.companyId} className="charla" href={enlace('mensajes', c.companyId)} aria-current={quien === c.companyId || undefined}><Escudo c={c} /><span className="centro"><span className="negra corta" style={{ display: 'block' }}>{c.nombre}</span><span className="chico tenue corta" style={{ display: 'block' }}>{u ? (u.de === 'central' ? 'Ustedes: ' : '') + u.texto : 'Sin mensajes'}</span>{c.sinVer > 0 && <span className="chico fuerte ambar">{n1(c.sinVer, 'aviso sin ver', 'avisos sin ver')}</span>}</span><Cuenta n={c.porLeer} que="por leer" pide /></a>; })}</div>
+      {x ? <section className="hilo"><header><a className="boton fantasma soloCelu" href={enlace('mensajes')} style={{ width: 44, padding: 0 }}><Icono n="atras" /><span className="oculto">Volver a los mensajes</span></a><Escudo c={x} /><div style={{ minWidth: 0 }}><h2 className="negra" style={{ fontSize: 14, lineHeight: 1.4 }}>{x.nombre}</h2><p className="chico tenue">{x.paneles ? 'Despacho está conectado' : 'Despacho no está conectado ahora'}</p></div></header>
+        <div className="burbujas" ref={fondo}>{x.hilo.length ? x.hilo.map(m => <div key={m.de + m.id} className={'burbuja' + (m.de === 'central' ? ' nuestra' : '')}>
+          {m.de !== 'central' && <p className="chico" style={{ fontWeight: 800, color: 'var(--fg2)' }}>{m.autor}{m.routeId && <span className="dato tenue"> · {m.routeId}</span>}</p>}{m.de === 'central' && m.routeId && <p className="dato">Ruta {m.routeId}</p>}
+          <p className="prosa">{m.texto}</p><footer>{cuando(m.creadoEn)}{m.de === 'central' && <> · {m.vistoEn ? `visto por ${m.vistoPor} ${cuando(m.vistoEn)}` : 'sin ver'}</>}</footer></div>) : <Vacio icono="mensajes" titulo="Todavía no se escribieron">Lo que mandes acá aparece fijo arriba en su panel.</Vacio>}</div>
+        {yo.puedeAvisar && <><p className="para"><Icono n="mensajes" tam={15} />Para: el Despacho de {x.nombre}</p><form className="escribir" onSubmit={e => { e.preventDefault(); if (t.trim()) setAviso({ a: [x.companyId], t }); }}><input aria-label={'Aviso para ' + x.nombre} maxLength={500} placeholder="Escribe un aviso…" value={t} onChange={e => setT(e.target.value)} /><button aria-label="Revisar y enviar"><Icono n="enviar" tam={19} /></button></form></>}</section>
+        : <section className="hilo soloAncha" style={{ justifyContent: 'center' }}><Vacio icono="mensajes" titulo="Elige una cooperativa">Para leer la conversación con su Despacho.</Vacio></section>}
+    </div>}
+    {aviso && <NuevoAviso cs={cs} inicio={aviso} alCerrar={(ok) => { setAviso(null); if (ok) { setT(''); d.traer(); } }} />}
+  </>;
+}
+function NuevoAviso({ cs, inicio, alCerrar }) {
+  const [a, setA] = useState(new Set(inicio.a)), [t, setT] = useState(inicio.t), [paso, setPaso] = useState(inicio.t ? 2 : 1), [falta, setFalta] = useState(false);
+  const x = useAccion();
+  const nombres = cs.filter(c => a.has(c.companyId)).map(c => c.nombre);
+  const tocar = (id) => { const s = new Set(a); s.has(id) ? s.delete(id) : s.add(id); setA(s); };
+  return <Dialogo titulo="Nuevo aviso" alCerrar={() => alCerrar()}><form noValidate onSubmit={e => { e.preventDefault(); if (!a.size || !t.trim()) { setFalta(true); return; } if (paso === 1) { setPaso(2); return; } x.correr(async () => { await pedir('/mensajes', { companyIds: [...a], texto: t }); alCerrar(true); }); }}>
+    <h2 className="negra">{paso === 1 ? 'Nuevo aviso' : `¿Lo mandamos a ${n1(a.size, 'cooperativa', 'cooperativas')}?`}</h2>
+    {paso === 1 ? <><label className="campo"><span>Mensaje</span><textarea autoFocus maxLength={500} value={t} onChange={e => setT(e.target.value)} /><small className="dato">{t.length} de 500</small>{falta && !t.trim() && <span className="falta">Escribe el mensaje</span>}</label>
+      <fieldset><legend className="campoTitulo">Para quién</legend><label className="marcar"><input type="checkbox" checked={a.size === cs.length} ref={el => { if (el) el.indeterminate = a.size > 0 && a.size < cs.length; }} onChange={e => setA(new Set(e.target.checked ? cs.map(c => c.companyId) : []))} />Todas ({cs.length})</label>
+        <div style={{ maxHeight: 220, overflowY: 'auto', borderTop: '1px solid var(--divider)' }}>{cs.map(c => <label key={c.companyId} className="marcar"><input type="checkbox" checked={a.has(c.companyId)} onChange={() => tocar(c.companyId)} />{c.nombre}</label>)}</div>{falta && !a.size && <p className="falta">Elige al menos una</p>}</fieldset></>
+      : <><p>Lo van a ver en su panel de Despacho: <b>{nombres.join(', ')}</b>. Un aviso enviado no se puede retirar.</p><div className="aviso"><p className="prosa">{t}</p></div></>}
+    <Fallo e={x.error} dudoso="No sabemos si salió. Mándalo otra vez tal cual: no se duplica. Si lo cambias, pueden llegarles los dos." />
+    <div className="juntos"><button className="boton primario" aria-busy={x.ocupado || undefined}>{x.ocupado ? 'Mandando…' : paso === 1 ? 'Revisar' : `Mandar a ${a.size}`}</button><Boton onClick={() => paso === 2 ? setPaso(1) : alCerrar()}>{paso === 2 ? 'Volver a editar' : 'Cancelar'}</Boton></div></form></Dialogo>;
+}
+
+// ─── ARMADO ────────────────────────────────────────────────────
+function Adentro({ yo0, equipo0, pend0 }) {
+  const sitio = useSitio(), aqui = sitio[0] || 'hoy';
+  const tab = useDatos('/tablero', 10000);
+  const { cuenta: yo = yo0, equipo = equipo0 } = tab.datos || {};
+  const [cuenta, setCuenta] = useState(false);
+  const pend = (tab.datos && tab.datos.pendientes) || pend0;
+  useEffect(() => { document.title = `${NOMBRES[aqui] || 'Hoy'} · Central Micros Tempo`; }, [aqui]);
+  const que = () => {
+    if (aqui === 'rutas') return sitio[1] ? <RutaFicha key={sitio[1]} id={sitio[1]} yo={yo} /> : <Rutas tab={tab} />;
+    if (aqui === 'partes') return <Partes yo={yo} alMandar={tab.traer} />;
+    if (aqui === 'asuntos') return sitio[1] ? <AsuntoFicha key={sitio[1]} id={sitio[1]} yo={yo} equipo={equipo} alCambiar={tab.traer} /> : <Asuntos yo={yo} />;
+    if (aqui === 'cooperativas') return sitio[1] ? <CooperativaFicha key={sitio[1]} id={sitio[1]} yo={yo} equipo={equipo} /> : <Cooperativas yo={yo} equipo={equipo} />;
+    if (aqui === 'mensajes') return <Mensajes yo={yo} quien={sitio[1]} alLeer={tab.traer} />;
+    return <Hoy yo={yo} tab={tab} pend={pend} />;
+  };
+  return <><Marco yo={yo} pend={pend} tab={tab} sitio={sitio} alCuenta={() => setCuenta(true)}>{que()}</Marco>
+    {cuenta && <MiCuenta yo={yo} alCerrar={() => setCuenta(false)} />}</>;
+}
+function App() {
+  const [s, setS] = useState({ paso: 'viendo' });
+  const mirar = useCallback(async () => {
+    try { const d = await pedir('/yo'); setS({ paso: 'adentro', ...d }); }
+    catch (e) { setS(e.sinRed ? { paso: 'sinred' } : { paso: 'puerta' }); }
+  }, []);
+  useEffect(() => {
+    // Se acabó la sesión a mitad de algo: se dice, y el borrador del parte sigue
+    alSalir = (aProposito) => setS(a => a.paso === 'adentro' ? { paso: 'puerta', motivo: aProposito === true ? null : aProposito || 'Tu sesión terminó. Entra de nuevo y sigues donde estabas.' } : { paso: 'puerta' });
+    mirar();
+  }, []);
+  if (s.paso === 'viendo') return <Cargando que="la central" />;
+  if (s.paso === 'sinred') return <div style={{ maxWidth: 480, margin: '80px auto', padding: 16 }}><NoLlego error={{ sinRed: true }} traer={mirar} /></div>;
+  if (s.paso === 'puerta') return <Puerta motivo={s.motivo} entrar={mirar} />;
+  return <Adentro key={s.cuenta.usuario} yo0={s.cuenta} equipo0={s.equipo} pend0={s.pendientes} />;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

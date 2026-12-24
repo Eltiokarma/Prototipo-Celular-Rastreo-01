@@ -36,13 +36,14 @@ Perú (3800 m de altura). Las combis de una ruta tienen que mantener una
 adelante y la de atrás— para que no viajen en pelotón dejando huecos de 20
 minutos. El sistema mide esa brecha en vivo y se la muestra al chofer.
 
-Hay **tres pantallas**, cada una para gente distinta:
+Hay **cuatro pantallas**, cada una para gente distinta:
 
 | Archivo | URL | Quién y en qué |
 | --- | --- | --- |
 | `project/Prototipo.html` | `/` | Chofer y cobrador · **celular** en soporte al parabrisas |
 | `project/despacho.html` | `/despacho.html` | Despacho de la cooperativa · **escritorio**, a veces tablet |
 | `server/creador.html` | ruta secreta | Nosotros, los que hacemos el sistema · escritorio |
+| `server/central.html` | `/central` | El equipo de la central: el estado de todas las rutas y el parte del día · escritorio **y celular** en el paradero |
 
 Cada archivo es una aplicación completa: trae su propia pantalla de ingreso
 adentro. No hay una página de login aparte.
@@ -147,6 +148,11 @@ operación del día es de la cooperativa.
 | Salud del servidor y de la base | — | ✅ |
 | Actividad de **todas** las cooperativas | — | ✅ |
 
+La central (`/central`) no suma una columna porque no opera nada: mira todas
+las rutas en conteos y lleva lo interno (partes, asuntos, seguimiento). Su
+tabla de permisos está en el README, sección *La central*. Lo único que
+comparte con otro panel son los avisos a las cooperativas.
+
 **No muevas una acción de un panel al otro** aunque quede más prolijo. Si te
 parece que algo está en el panel equivocado, dilo en tu propuesta y que lo
 decida el dueño del producto — no lo cambies.
@@ -157,6 +163,24 @@ Es una herramienta de operación que usamos nosotros, no un producto que se le
 muestra a un cliente. Que se vea ordenado, sí; que se vea *vendedor*, no.
 Tampoco guarda nada en el navegador —cerrar la pestaña cierra la sesión— así
 que no le agregues "recordarme" ni nada por el estilo.
+
+### 6. La central se arma con las piezas de Despacho
+
+El primer diseño inventó un lenguaje propio (letreros, franjas, un mosaico de
+marcas) y el dueño lo rechazó: parecía de otra empresa. Ahora no inventa nada.
+Todo sale de `project/despacho.html`:
+
+- **El marco**: cabecera blanca con el selector de ruta y la píldora «En vivo»,
+  menú blanco por grupos con sus cuentas, y la franja roja del SOS debajo.
+- **Los datos**: fichas como las de Vueltas, tablas con cabecera hundida y la
+  acción a la derecha, barras por día como en Números, chat como el del panel.
+- **La puerta** es la misma de Despacho, con otro nombre debajo.
+- En el celular, barra abajo y cada fila es un bloque.
+
+Si hace falta una pieza que Despacho no tiene, primero se prueba con una de las
+que hay. `contraste` revisa que no aparezca un color que Despacho no use.
+
+Nada que identifique a un chofer o a una combi entra en esta pantalla.
 
 ---
 

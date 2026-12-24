@@ -1,6 +1,6 @@
 # Pruebas — COOP-R14
 
-Sesenta y ocho suites, todas en una pasada con `node regresion.js`. La mayoría corre contra el servidor de verdad: levantan un proceso,
+Ciento once suites, todas en una pasada con `node regresion.js`. La mayoría corre contra el servidor de verdad: levantan un proceso,
 abren WebSockets, mandan posiciones GPS y leen la base. **No hay mocks.** Es a
 propósito: casi todo lo que se rompió en este proyecto se rompió en la juntura
 entre el servidor, la base y el tiempo real, y un mock de cualquiera de los
@@ -12,6 +12,9 @@ tres habría tapado justo eso.
 cd pruebas && npm install     # solo la primera vez
 npm test
 ```
+
+`node regresion.js --parte 2/4` corre un cuarto: así las reparte GitHub
+(`.github/workflows/pruebas.yml`), con navegador, en cada rama.
 
 Sale una línea por suite y un veredicto:
 
@@ -89,6 +92,8 @@ Tres detalles que cuestan una tarde si no están escritos:
 | `numeros` | **Lo que el gerente y el creador no veían** (revisión del 10/9, tanda 5a): las vueltas se atribuyen a la PERSONA que tenía el turno de chofer cuando se cerraron (tres al de la mañana, dos al del relevo, el cobrador ninguna, y la que no cayó en ningún turno queda «sin atribuir», no se inventa); la flota entera aparece y la combi sin actividad se ve apagada con su última señal; las entradas tardías se cuentan; el resumen dice su alcance, acepta ruta y da 404 en la ajena; hay tendencia por día y CSV de paradas; el creador ve unidades-día del mes y la última señal de cada cooperativa; y el servidor avisa fuerte si arranca en UTC |
 | `cadena` | **La cadena de brechas es por tramo** (decisión del 8/9): con dos de ida y una de vuelta, la que llega al final de la ida no tiene «adelante» a la que salió de vuelta, la recién salida no tiene «atrás» a la de vuelta, y la de vuelta está sola en su tramo; cuando la tercera cambia de tramo, recién ahí son vecinas; la vuelta entera se sigue guardando en `laps`; y una ruta sin trazado sigue siendo una sola fila |
 | `csv` | Los CSV de los informes (`server/csv.js`): lo de siempre (comillas, punto y coma, saltos de línea) y que **una celda que empiece con `=`, `+`, `-` o `@` llegue a Excel como texto** — el alias lo escribe el chofer desde su app, y `=HYPERLINK(…)` o `=cmd\|…` se ejecutaba al abrir el informe |
+| `central` | El portal de la central: que las tres credenciales no sirvan una en la puerta de otra, que el tablero nunca diga un nombre, una combi ni una posición, que lo interno no se le filtre a la cooperativa por su auditoría, que un parte o un aviso repetido no salga dos veces, y qué no puede hacer el equipo |
+| `central-ui` | La misma central en un navegador, con veinte rutas simuladas, de 320 a 1440 px: mandar el parte, equivocarse, quedarse sin red, contestar, decidir y avisar. Mide que nada se salga de costado, se encime o baje de 12 px, y deja las capturas en `shots/central/` |
 | `parada` | La parada sostenida (`server/parada.js`), pura: que 50 s subiendo pasajeros en una esquina de Juliaca NO sea tráfico, que 3 min clavado SÍ, que el embotellamiento que arrastra a 1,8 km/h cuente igual y que a 3,6 km/h sostenidos no, que se salga con 100 m en el último minuto y un semáforo adentro del embotellamiento no apague y prenda el aviso, que el terminal y fuera de ruta no cuenten, que el cambio de vuelta no sea marcha atrás, y que `andando` diga cuándo apagar la palabra del chofer. Y del 10/9: **que las posiciones no tengan que caer justo en el borde de la ventana** — con pasos de 10,037 s (lo que manda un GPS de verdad) la parada se detecta igual a los 3 min; antes no se detectaba nunca, y las suites con pasos de 10 s exactos no lo veían. Y que **un hueco de datos no sea una parada**: dos muestras a diez minutos no declaran nada, y la parada en curso termina si se cortan los datos |
 | `trafico` | Lo mismo contra el servidor de verdad, con los plazos en segundos: la unidad queda `parado` sola y con su hora, al de atrás le llega `aheadEnTrafico` en la brecha, el chofer confirma por `POST /trafico` y por WebSocket, las dos marcas se apagan solas al andar (con el minuto de gracia para el que marcó llegando), retirarla a mano existe, el terminal y la ausente no cuentan, cobrador 403 y sin booleano 400, `GET /admin/paradas` lista los episodios con dónde y cuánto, y al salir de ruta no queda ninguno abierto |
 | `desvio` | Que el desvío se marque solo si se sostiene, y que se pueda silenciar. Y del 8/9: **sólo a las de la cadena** —yendo a 4 km o ausente por un repuesto no abren episodio— y **con la hora de la posición**: un atraso de 14 minutos vaciado de golpe es un episodio de 4 minutos, no de 0 ms |
