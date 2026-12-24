@@ -71,6 +71,8 @@ const QUEMADAS = new Map([
   [huella('clave-larga-del-creador'), 'es la clave de las pruebas de este repositorio'],
   [huella('escala99'), 'es la clave del banco de medición de este repositorio'],
   [huella('corta123'), 'es la clave de las pruebas de este repositorio'],
+  [huella('creador-demo-2026'), 'es la clave de la demostración de este repositorio'],
+  [huella('demo-central-2026'), 'es la clave de la demostración de este repositorio'],
   // Las que prueba cualquiera, en el orden en que las prueba
   [huella('password'), 'es una de las primeras que prueba cualquiera'],
   [huella('Password1'), 'es una de las primeras que prueba cualquiera'],

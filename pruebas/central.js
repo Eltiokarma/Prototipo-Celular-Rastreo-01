@@ -41,6 +41,8 @@ const limpiar = () => { for (const f of [DB, DB + '-wal', DB + '-shm']) { try { 
   console.log('\nLAS CUENTAS LAS DA EL CREADOR');
   ok('sin la llave del creador no se crea nadie', (await pedir('/creador/equipo', { c: { usuario: 'x', nombre: 'X', rol: 'equipo', clave: 'clave-larga-1' } })).s === 401);
   ok('una clave corta no pasa', (await cuenta({ usuario: 'ana', nombre: 'Ana', rol: 'equipo', clave: '123' })).s === 400);
+  ok('una clave que prueba cualquiera, o el propio usuario, tampoco', (await cuenta({ usuario: 'ana', nombre: 'Ana', rol: 'equipo', clave: '12345678' })).s === 400
+    && (await cuenta({ usuario: 'ana', nombre: 'Ana', rol: 'equipo', clave: 'demo-central-2026' })).s === 400 && (await cuenta({ usuario: 'ana-maria', nombre: 'Ana', rol: 'equipo', clave: 'Ana-Maria' })).s === 400);
   ok('un rol inventado no pasa', (await cuenta({ usuario: 'ana', nombre: 'Ana', rol: 'jefe', clave: 'clave-larga-1' })).s === 400);
   ok('un nombre reservado no pasa', (await cuenta({ usuario: 'CREADOR', nombre: 'Yo', rol: 'equipo', clave: 'clave-larga-1' })).s === 400);
   await cuenta({ usuario: 'jefa', nombre: 'La Jefa', rol: 'direccion', clave: 'clave-larga-0' });
@@ -52,6 +54,8 @@ const limpiar = () => { for (const f of [DB, DB + '-wal', DB + '-shm']) { try { 
   const entrar = async (usuario, clave) => { const r = await pedir('/central/login', { c: { usuario, clave } }); return { ...r, ck: r.set.split(';')[0] }; };
   const mala = await entrar('ana', 'no-es-esta'), nadie = await entrar('nadie', 'no-es-esta');
   ok('mala clave y usuario que no existe contestan lo mismo', mala.s === 401 && nadie.s === 401 && mala.texto === nadie.texto);
+  const raro = await Promise.race([pedir('/central/login', { c: { usuario: { toString: 1 }, clave: ['x'] } }), sleep(4000).then(() => ({ s: 'colgado' }))]);
+  ok('un pedido malformado se contesta, no queda colgado', raro.s === 401, raro.s);
   const jefa = await entrar('jefa', 'clave-larga-0'), ana = await entrar('ana', 'clave-larga-1'), beto = await entrar('beto', 'clave-larga-2');
   ok('la sesión va en una cookie que la página no puede leer', /HttpOnly/.test(ana.set) && /SameSite=Strict/.test(ana.set) && /Path=\/central/.test(ana.set), ana.set.replace(/=[0-9a-f]{20,}/, '=…'));
   ok('y no viaja en el cuerpo', !ana.texto.includes(ana.ck.split('=')[1]));
@@ -139,6 +143,15 @@ const limpiar = () => { for (const f of [DB, DB + '-wal', DB + '-shm']) { try { 
   ok('salir cierra la sesión de verdad', (await pedir('/central/yo', { ck: ana.ck })).s === 401);
   for (let i = 0; i < 6; i++) await entrar('ana', 'mala-' + i);
   ok('a la séptima clave mala, a esperar', (await entrar('ana', 'clave-larga-1')).s === 429);
+  ok('y queda anotado que alguien estuvo probando', db.prepare("SELECT COUNT(*) c FROM audit WHERE action = 'central_bloqueo' AND actor = 'central/ana'").get().c === 1);
+  await parar(); await arrancar({ TRUST_PROXY: '1', PROXIES_CONFIABLES: '1' });
+  const desde = (ip, usuario, clave) => fetch(API + '/central/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip }, body: JSON.stringify({ usuario, clave }) }).then(r => r.status);
+  await Promise.all(Array.from({ length: 60 }, (_, i) => desde(`10.0.0.${i % 15}`, 'jefa', 'mala-' + i)));
+  ok('repartir los intentos entre muchas direcciones no sirve', await desde('10.0.9.9', 'jefa', 'clave-larga-0') === 429);
+  for (let i = 0; i < 29; i++) await desde('10.0.8.8', 'inventado-' + i, 'mala');
+  db.prepare("UPDATE central_cuentas SET activa = 1 WHERE usuario = 'beto'").run();
+  const entra = await desde('10.0.8.8', 'beto', 'clave-larga-2'); await desde('10.0.8.8', 'otro', 'mala');
+  ok('y entrar con una cuenta propia no borra los fallos de esa dirección', entra === 200 && await desde('10.0.8.8', 'otro-mas', 'mala') === 429, entra);
   await parar(); await arrancar({ CREATOR_PASSWORD: '' });
   const apagado = await pedir('/central/yo', { ck: jefa.ck });
   ok('sin panel del creador la central no existe', apagado.s === 404 || !apagado.b.cuenta, apagado.s);

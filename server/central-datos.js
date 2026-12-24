@@ -21,6 +21,7 @@
 const { hashPassword, idLimpio, idReservado } = require('./base');
 const coop = require('./cooperativas');
 const marca = require('./marca');
+const { motivoQuemada } = require('./claves');
 
 const CLAVE_MINIMA = 8;        // más que Despacho (6): acá se ven todas las cooperativas
 const ROLES = ['direccion', 'equipo'];
@@ -181,6 +182,16 @@ function cuentas(db) {
   return db.prepare('SELECT * FROM central_cuentas ORDER BY activa DESC, rol, nombre').all().map(cuentaPublica);
 }
 
+// ¿Sirve de clave? Devuelve qué tiene de malo, o null. Las quemadas son las
+// mismas que no dejan arrancar al servidor (server/claves.js): las obvias, las
+// que están escritas en este repositorio y las que quemó el dueño.
+function claveFloja(clave, usuario) {
+  if (typeof clave !== 'string' || clave.length < CLAVE_MINIMA) return `La clave necesita al menos ${CLAVE_MINIMA} caracteres`;
+  if (clave.length > 200) return 'La clave es demasiado larga';
+  if (clave.toLowerCase() === String(usuario).toLowerCase()) return 'La clave no puede ser el mismo usuario';
+  return motivoQuemada(clave) ? 'Esa clave es muy conocida. Pon otra.' : null;
+}
+
 function guardarCuenta(db, { usuario, nombre, rol, puedeAvisar, clave, activa } = {}) {
   const u = idLimpio(usuario);
   if (!u) return { error: 'El usuario solo admite letras, números, punto, guion y guion bajo (hasta 24)' };
@@ -191,9 +202,8 @@ function guardarCuenta(db, { usuario, nombre, rol, puedeAvisar, clave, activa } 
   const r = rol === undefined && previa ? previa.rol : rol;
   if (!ROLES.includes(r)) return { error: 'El rol es dirección o equipo' };
   const conClave = clave !== undefined && clave !== null && clave !== '';
-  if ((!previa || conClave) && String(clave || '').length < CLAVE_MINIMA) {
-    return { error: `La clave necesita al menos ${CLAVE_MINIMA} caracteres` };
-  }
+  const floja = !previa || conClave ? claveFloja(clave, u) : null;
+  if (floja) return { error: floja };
   const avisa = puedeAvisar === undefined ? (previa ? previa.puedeAvisar : 0) : (puedeAvisar ? 1 : 0);
   const viva = activa === undefined ? (previa ? previa.activa : 1) : (activa ? 1 : 0);
   db.transaction(() => {
@@ -816,4 +826,4 @@ function crearCentral(db, { vivoDe, panelesDe }) {
 const coma = (n) => String(n).replace('.', ',');
 const lista = (xs) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`;
 
-module.exports = { crearCentral, crearTablas, cuentas, guardarCuenta, cuentaPublica, diaDe, CLAVE_MINIMA, ROLES, ETAPAS };
+module.exports = { crearCentral, crearTablas, cuentas, guardarCuenta, cuentaPublica, claveFloja, diaDe, ROLES, ETAPAS };

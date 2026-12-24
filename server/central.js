@@ -27,8 +27,8 @@
 
 const crypto = require('crypto');
 const path = require('path');
-const { hashPassword, verifyPasswordAsync } = require('./base');
-const { crearCentral, cuentas, guardarCuenta, cuentaPublica, CLAVE_MINIMA } = require('./central-datos');
+const { hashPassword, hashPasswordAsync, verifyPasswordAsync } = require('./base');
+const { crearCentral, cuentas, guardarCuenta, cuentaPublica, claveFloja } = require('./central-datos');
 
 // Si alguien puso el panel del creador justo en /central, el portal se corre
 // a un costado en vez de taparlo a medias.
@@ -37,7 +37,12 @@ const COOKIE = 'central_sesion';
 const SESION_MS = 12 * 60 * 60_000;
 const INTENTOS_CUENTA = 6;            // por cuenta y origen
 const INTENTOS_IP = 30;               // una oficina entera sale por la misma IP
+const INTENTOS_TODOS = 60;            // por cuenta, sumando todos los orígenes (como en Despacho)
 const BLOQUEO_MS = 15 * 60_000;
+
+// Lo que llega en el cuerpo puede ser cualquier cosa. `String({toString:1})`
+// tira, y dentro de un manejador async eso dejaba el pedido colgado.
+const cadena = (v, max) => typeof v === 'string' && v.length <= max ? v : '';
 
 const huella = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
 
@@ -60,10 +65,17 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
   const bloqueado = (k) => { const e = intentos.get(k); return !!e && e.hasta > Date.now(); };
   const fallo = (k, max) => {
     const e = intentos.get(k) || { n: 0, hasta: 0, en: Date.now() };
-    if (Date.now() - e.en > BLOQUEO_MS) { e.n = 0; e.en = Date.now(); }
-    if (++e.n >= max) { e.hasta = Date.now() + BLOQUEO_MS; e.n = 0; }
-    intentos.set(k, e);
+    if (Date.now() - e.en > BLOQUEO_MS || (e.hasta && e.hasta <= Date.now())) { e.n = 0; e.hasta = 0; e.en = Date.now(); }
+    const corta = ++e.n >= max;
+    if (corta) e.hasta = Date.now() + BLOQUEO_MS;
+    intentos.delete(k); intentos.set(k, e);
+    // Techo de memoria: el que prueba nombres al azar no lo hace crecer sin fin
+    if (intentos.size > 20_000) intentos.delete(intentos.keys().next().value);
+    return corta;
   };
+  // Un acierto perdona SU intento, no los de los demás: con un borrón, el que
+  // tuviera una cuenta propia probaba otras sin límite entre login y login.
+  const perdonar = (k) => { const e = intentos.get(k); if (e) { e.n = Math.max(0, e.n - 1); e.hasta = 0; } };
   setInterval(() => {
     const ahora = Date.now();
     for (const [k, e] of intentos) if (e.hasta < ahora && ahora - e.en > BLOQUEO_MS) intentos.delete(k);
@@ -111,18 +123,32 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
 
   const mandar = (res, r) => r.error ? res.status(r.status || 400).json({ error: r.error }) : res.json(r);
 
-  app.post(BASE + '/login', async (req, res) => {
-    const usuario = String(req.body?.usuario || '').trim().slice(0, 24);
+  // Express 4 no atrapa lo que falla en un manejador async: sin esta red el
+  // pedido queda abierto para siempre
+  const conRed = (fn) => (req, res) => fn(req, res).catch((e) => {
+    console.error(`Central, ${req.path}: ${e && e.stack || e}`);
+    if (!res.headersSent) res.status(500).json({ error: 'Error interno' });
+  });
+
+  app.post(BASE + '/login', conRed(async (req, res) => {
+    const usuario = cadena(req.body?.usuario, 60).trim(), clave = cadena(req.body?.clave, 200);
     const ip = origenDe(req);
-    const kIp = 'ip ' + ip, kCuenta = `${usuario.toLowerCase()} ${ip}`;
-    if (bloqueado(kIp) || bloqueado(kCuenta)) return res.status(429).json({ error: 'Demasiados intentos. Espera 15 minutos.' });
+    const kIp = 'ip ' + ip, kCuenta = `cuenta ${usuario.toLowerCase()} ${ip}`, kTodos = 'todos ' + usuario.toLowerCase();
+    if ([kIp, kCuenta, kTodos].some(bloqueado)) return res.status(429).json({ error: 'Demasiados intentos. Espera 15 minutos.' });
     // El intento se cuenta ANTES de verificar y se perdona si acierta: así un
     // montón en paralelo no pasa el control antes de que se anote ninguno
-    fallo(kIp, INTENTOS_IP); fallo(kCuenta, INTENTOS_CUENTA);
+    const corte = [fallo(kIp, INTENTOS_IP), fallo(kCuenta, INTENTOS_CUENTA), fallo(kTodos, INTENTOS_TODOS)].some(Boolean);
     const c = usuario ? db.prepare('SELECT * FROM central_cuentas WHERE usuario = ?').get(usuario) : null;
-    const bien = await verifyPasswordAsync(String(req.body?.clave || ''), c ? c.passHash : NADIE);
-    if (!c || !bien || !c.activa) return res.status(401).json({ error: 'El usuario o la clave no coinciden' });
-    intentos.delete(kCuenta); intentos.delete(kIp);
+    const bien = await verifyPasswordAsync(clave, c ? c.passHash : NADIE);
+    // Se vuelve a mirar: mientras se verificaba le pudieron cambiar la clave o
+    // apagar la cuenta, y esa sesión nacería con la clave vieja
+    const sigue = c && db.prepare('SELECT passHash, activa FROM central_cuentas WHERE usuario = ?').get(c.usuario);
+    if (!c || !bien || !sigue || !sigue.activa || sigue.passHash !== c.passHash) {
+      // El nombre solo si la cuenta existe: el resto lo escribió cualquiera
+      if (corte) audit('central/' + (c ? c.usuario : '?'), 'central_bloqueo', null, `demasiados intentos desde ${ip}`, null, '__plataforma__');
+      return res.status(401).json({ error: 'El usuario o la clave no coinciden' });
+    }
+    perdonar(kIp); perdonar(kTodos); intentos.delete(kCuenta);
     const token = crypto.randomBytes(32).toString('hex'), ahora = Date.now();
     db.prepare('INSERT INTO central_sesiones (huella, usuario, creadoEn, expira) VALUES (?, ?, ?, ?)')
       .run(huella(token), c.usuario, ahora, ahora + SESION_MS);
@@ -130,7 +156,7 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
     audit('central/' + c.usuario, 'central_login', null, null, null, '__plataforma__');
     ponerCookie(req, res, token, SESION_MS);
     res.json({ cuenta: cuentaPublica(c) });
-  });
+  }));
 
   app.post(BASE + '/salir', requiereCentral, (req, res) => {
     db.prepare('DELETE FROM central_sesiones WHERE huella = ?').run(huella(req.tokenCentral));
@@ -138,22 +164,26 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
     res.json({ ok: true });
   });
 
-  app.post(BASE + '/clave', requiereCentral, async (req, res) => {
+  app.post(BASE + '/clave', requiereCentral, conRed(async (req, res) => {
     const k = `clave ${req.cuenta.usuario}`;
     if (bloqueado(k)) return res.status(429).json({ error: 'Demasiados intentos. Espera 15 minutos.' });
+    fallo(k, INTENTOS_CUENTA);
     const c = db.prepare('SELECT * FROM central_cuentas WHERE usuario = ?').get(req.cuenta.usuario);
-    if (!(await verifyPasswordAsync(String(req.body?.actual || ''), c.passHash))) {
-      fallo(k, INTENTOS_CUENTA);
+    if (!(await verifyPasswordAsync(cadena(req.body?.actual, 200), c.passHash))) {
       return res.status(400).json({ error: 'La clave actual no es esa' });
     }
-    const nueva = String(req.body?.nueva || '');
-    if (nueva.length < CLAVE_MINIMA) return res.status(400).json({ error: `La clave nueva necesita al menos ${CLAVE_MINIMA} caracteres` });
-    db.prepare('UPDATE central_cuentas SET passHash = ? WHERE usuario = ?').run(hashPassword(nueva), c.usuario);
+    intentos.delete(k);
+    const nueva = cadena(req.body?.nueva, 200), floja = claveFloja(nueva, c.usuario);
+    if (floja) return res.status(400).json({ error: floja });
+    // Si el creador la cambió en el medio, manda la suya
+    const cambio = db.prepare('UPDATE central_cuentas SET passHash = ? WHERE usuario = ? AND passHash = ? AND activa = 1')
+      .run(await hashPasswordAsync(nueva), c.usuario, c.passHash).changes;
+    if (!cambio) return res.status(409).json({ error: 'Tu clave cambió mientras tanto. Vuelve a entrar.' });
     // Se cierran las otras sesiones; ésta sigue
     db.prepare('DELETE FROM central_sesiones WHERE usuario = ? AND huella <> ?').run(c.usuario, huella(req.tokenCentral));
     anotar(req, 'central_clave', c.usuario);
     res.json({ ok: true });
-  });
+  }));
 
   // Quién soy, con quién trabajo y qué hay por leer
   app.get(BASE + '/yo', requiereCentral, (req, res) => {

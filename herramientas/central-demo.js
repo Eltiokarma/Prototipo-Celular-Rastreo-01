@@ -21,7 +21,9 @@ const WebSocket = require(RAIZ + '/server/node_modules/ws');
 const { hashPassword } = require(RAIZ + '/server/base.js');
 const CALLES = require(RAIZ + '/manual/rutas-demo.json');
 
-const CREADOR = 'creador-demo-2026', CLAVE = 'demo-central-2026';
+// Nuevas en cada corrida: una clave escrita acá sería pública
+const alAzar = () => require('crypto').randomBytes(5).toString('hex');
+const CREADOR = 'creador-' + alAzar(), CLAVE = 'demo-' + alAzar();
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 
 // [código, nombre, rutas, encargado, etapa, contacto]

@@ -1828,7 +1828,7 @@ ligarAEmpresa('audit', true);
 // Lo que no está en ninguna lista es GESTIÓN: una acción nueva que alguien
 // se olvidó de clasificar se guarda de más, nunca de menos.
 const CLASE_AUDIT = {};
-for (const a of ['login', 'login_bloqueado', 'login_empresa_inactiva', 'creador_login', 'creador_bloqueo', 'central_login'])
+for (const a of ['login', 'login_bloqueado', 'login_empresa_inactiva', 'creador_login', 'creador_bloqueo', 'central_login', 'central_bloqueo'])
   CLASE_AUDIT[a] = 'acceso';
 for (const a of ['desvio', 'vuelta_parcial', 'entrada_tardia', 'gps_simulado', 'gps_sospechoso',
                  'salio_solo', 'relevo', 'cambio_combi', 'sos', 'sos_atendido', 'grabacion',
