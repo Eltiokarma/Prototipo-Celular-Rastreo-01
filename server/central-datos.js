@@ -102,7 +102,7 @@ function crearTablas(db) {
     CREATE TABLE IF NOT EXISTS central_comentarios (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       asuntoId INTEGER NOT NULL,
-      tipo TEXT NOT NULL DEFAULT 'comentario',  -- 'comentario' | 'decision' | 'resuelto' | 'reabierto'
+      tipo TEXT NOT NULL DEFAULT 'comentario',  -- 'comentario' | 'decision' | 'resuelto' | 'reabierto' | 'cambio'
       autor TEXT NOT NULL,
       texto TEXT,
       creadoEn INTEGER NOT NULL
@@ -587,7 +587,7 @@ function crearCentral(db, { vivoDe, panelesDe }) {
         resp ? resp.usuario : quien, d.vence || null, quien, ahora, ahora).lastInsertRowid;
     return { ok: true, id: Number(id), titulo, companyId: clienteId ? clienteCrudo(clienteId).companyId : null, routeId };
   }
-  function editarAsunto(id, d = {}) {
+  function editarAsunto(id, quien, d = {}) {
     const a = db.prepare('SELECT * FROM central_asuntos WHERE id = ?').get(Number(id));
     if (!a) return { error: 'Ese asunto no existe', status: 404 };
     let resp = a.responsable;
@@ -601,6 +601,13 @@ function crearCentral(db, { vivoDe, panelesDe }) {
       .run(d.urgente === undefined ? a.urgente : d.urgente ? 1 : 0,
         d.pideDecision === undefined ? a.pideDecision : d.pideDecision ? 1 : 0,
         resp, d.vence === undefined ? a.vence : d.vence || null, Date.now(), a.id);
+    // Quién le sacó el «espera decisión» o a quién se lo pasaron queda en el
+    // hilo, a la vista: si no, un asunto se cae de la lista de dirección y
+    // nadie sabe por qué
+    const cambios = [];
+    if (d.pideDecision !== undefined && !!d.pideDecision !== !!a.pideDecision) cambios.push(d.pideDecision ? 'pidió la decisión de dirección' : 'quitó el pedido de decisión');
+    if ((resp || '').toLowerCase() !== (a.responsable || '').toLowerCase()) cambios.push(resp ? `lo dejó a cargo de ${nombresDe(db).get(resp.toLowerCase()) || resp}` : 'lo dejó sin nadie a cargo');
+    for (const c of cambios) db.prepare("INSERT INTO central_comentarios (asuntoId, tipo, autor, texto, creadoEn) VALUES (?, 'cambio', ?, ?, ?)").run(a.id, quien, c, Date.now());
     return { ok: true, id: a.id, titulo: a.titulo };
   }
   // tipo: 'comentario' | 'decision' (solo dirección) | 'resuelto' | 'reabierto'

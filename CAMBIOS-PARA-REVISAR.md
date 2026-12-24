@@ -3117,8 +3117,8 @@ rutas juntas ni tenía dónde contar cómo estuvo el día.
 - **`.github/workflows/pruebas.yml`**: las suites con navegador en cada rama.
 
 **Mirar.** Después de desplegar: crear tu cuenta con rol Dirección, crear las
-de tu equipo y repartir las cooperativas. Hasta que las repartas, el parte de
-cada uno sale sin cooperativas.
+de tu equipo y repartir las cooperativas. Hasta que las repartas, a cada
+uno el parte le pide todas.
 
 **La base.** Diez tablas nuevas, todas `central_*` con `CREATE TABLE IF NOT
 EXISTS`. No toca ninguna de las que ya había: volver a la versión anterior no

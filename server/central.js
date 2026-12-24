@@ -199,7 +199,7 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
     mandar(res, r);
   });
   app.post(BASE + '/asuntos/:id', requiereCentral, (req, res) => {
-    const r = central.editarAsunto(req.params.id, req.body || {});
+    const r = central.editarAsunto(req.params.id, req.cuenta.usuario, req.body || {});
     // Sacarle el «espera decisión» a un asunto lo baja de la lista de
     // dirección: que quede quién lo hizo
     if (!r.error) anotar(req, 'asunto_editado', req.params.id, Object.keys(req.body || {}).filter(k => ['titulo', 'detalle', 'responsable', 'vence', 'urgente', 'pideDecision'].includes(k)).map(k => `${k}: ${String(req.body[k]).slice(0, 40)}`).join(' · '));

@@ -633,7 +633,7 @@ function Hoy({ yo, tab, pend }) {
       <div><dt>Combis en ruta</dt><dd className="num">{T.enRuta} <small>de {T.flota}</small></dd></div>
       <div><dt>Brechas en objetivo</dt><dd className="num">{medidas ? Math.round(T.enObjetivo / medidas * 100) + ' %' : 'Sin medir'}</dd></div>
       <div><dt>Combis sin señal</dt><dd className="num">{T.sinSenal}</dd></div>
-      <div><dt>Cooperativas con Despacho conectado</dt><dd className="num">{T.conDespacho} <small>de {T.cooperativas}</small></dd></div>
+      <div><dt>Despachos conectados</dt><dd className="num">{T.conDespacho} <small>de {T.cooperativas}</small></dd></div>
       <div className={T.sos ? 'mal' : ''}><dt>SOS sin atender</dt><dd className="num">{T.sos}</dd></div>
     </dl>
 
@@ -683,7 +683,9 @@ function LineaAtencion({ a, ahora }) {
 function Atencion({ lista, ahora }) {
   const [todas, setTodas] = useState(false);
   const hoy = lista.filter(a => a.nivel <= 2), luego = lista.filter(a => a.nivel > 2);
-  const ver = todas ? lista : hoy.length ? hoy : luego.slice(0, 4);
+  // En la computadora entra todo al lado de los partes; en el celular, primero lo de hoy
+  const caben = lista.length <= 8 && window.innerWidth >= 900;
+  const ver = todas || caben ? lista : hoy.length ? hoy : luego.slice(0, 4);
   const resto = lista.length - ver.length;
   return <section className="panel"><header><h2>Necesita atención</h2>{hoy.length > 0 && <Etiqueta tono={hoy[0].nivel === 1 ? 'rojo' : 'ambar'}>{hoy.length} hoy</Etiqueta>}</header>
     {lista.length ? <><ul className="lineas">{ver.map(a => <LineaAtencion key={a.id} a={a} ahora={ahora} />)}</ul>
@@ -959,7 +961,7 @@ function AsuntoFicha({ id, yo, equipo, alCambiar }) {
     <div className="dos"><div className="pila">
       {x.pideDecision && !x.resueltoEn && <div className="pide"><p className="fuerte">{dir ? 'Esperan tu decisión' : 'Espera la decisión de dirección'}</p>{dir && <p>Escríbela abajo y aprieta «Dar mi decisión».</p>}</div>}
       <section className="panel"><div className="relleno">{x.detalle ? <p className="prosa">{x.detalle}</p> : <p className="tenue">Sin más detalle.</p>}</div>
-        {hilo.length > 0 && <ul className="lineas" style={{ borderTop: '1px solid var(--divider)' }}>{hilo.map(c => <li key={c.id}><div className="linea" style={{ minHeight: 0, background: c.tipo === 'decision' ? 'var(--azulFondo)' : undefined }}><span className="centro"><span className="t">{c.autor}</span> <span className={c.tipo === 'comentario' ? '' : 'fuerte'}>{TITULO[c.tipo]}</span> <span className="chico tenue">{cuando(c.creadoEn)}</span>{c.texto && <p className="prosa">{c.texto}</p>}</span></div></li>)}</ul>}
+        {hilo.length > 0 && <ul className="lineas" style={{ borderTop: '1px solid var(--divider)' }}>{hilo.map(c => <li key={c.id}><div className="linea" style={{ minHeight: 0, background: c.tipo === 'decision' ? 'var(--azulFondo)' : undefined }}><span className="centro"><span className="t">{c.autor}</span> <span className={c.tipo === 'cambio' ? '' : 'fuerte'}>{c.tipo === 'cambio' ? c.texto : TITULO[c.tipo]}</span> <span className="chico tenue">{cuando(c.creadoEn)}</span>{c.texto && c.tipo !== 'cambio' && <p className="prosa">{c.texto}</p>}</span></div></li>)}</ul>}
         {!x.resueltoEn && <form className="relleno" style={{ borderTop: '1px solid var(--divider)', display: 'grid', gap: 12 }} onSubmit={e => { e.preventDefault(); if (t.trim()) mandar(dir && x.pideDecision ? 'decision' : 'comentario'); }}>
           <label className="campo"><span>{dir && x.pideDecision ? 'Tu decisión' : 'Agregar un comentario'}</span><textarea maxLength={2000} value={t} onChange={e => setT(e.target.value)} /></label>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button className="boton primario" aria-busy={a.ocupado || undefined}>{dir && x.pideDecision ? 'Dar mi decisión' : 'Comentar'}</button>{dir && x.pideDecision && <Boton onClick={() => t.trim() && mandar('comentario')}>Solo comentar</Boton>}</div><Fallo e={a.error} /></form>}</section>

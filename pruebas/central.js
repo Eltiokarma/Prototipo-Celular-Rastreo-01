@@ -112,6 +112,11 @@ const limpiar = () => { for (const f of [DB, DB + '-wal', DB + '-shm']) { try { 
   ok('la decisión no la puede dar el equipo', (await pedir(`/central/asuntos/${as}/hilo`, { ck: ana.ck, c: { tipo: 'decision', texto: 'Yo decido' } })).s === 403);
   ok('dirección sí, y deja de esperar', (await pedir(`/central/asuntos/${as}/hilo`, { ck: jefa.ck, c: { tipo: 'decision', texto: 'Dale' } })).s === 200 && (await pedir('/central/asuntos/' + as, { ck: ana.ck })).b.asunto.pideDecision === false);
 
+  const a2 = (await pedir('/central/asuntos', { ck: ana.ck, c: { titulo: 'Otro', pideDecision: true } })).b.id;
+  await pedir('/central/asuntos/' + a2, { ck: ana.ck, c: { pideDecision: false, responsable: 'beto' } });
+  const h2 = (await pedir('/central/asuntos/' + a2, { ck: jefa.ck })).b.hilo;
+  ok('sacarlo de la lista de dirección, o pasarlo a otro, queda escrito en el hilo', h2.length === 2 && h2.every(x => x.tipo === 'cambio' && x.autor === 'Ana'), h2.map(x => x.texto));
+
   console.log('\nAVISOS A LAS COOPERATIVAS');
   const aviso = { companyIds: [base], texto: 'Mantenimiento el domingo', clave: 'k-1' };
   ok('sin permiso no sale', (await pedir('/central/mensajes', { ck: ana.ck, c: aviso })).s === 403);
