@@ -20,6 +20,7 @@ const crypto = require('crypto');
 // Compartido con las herramientas de consola (ver `base.js` y `empresa.js`)
 const { openDatabase, hashPassword, hashPasswordAsync, verifyPassword, verifyPasswordAsync, idLimpio, idReservado } = require('./base');
 const { montarPanelDelCreador } = require('./creador');
+const { montarCentral } = require('./central');
 const marca = require('./marca');
 const respaldo = require('./respaldo');
 // Las llaves de arranque y la lista de las que ya no son secretas.
@@ -1827,11 +1828,11 @@ ligarAEmpresa('audit', true);
 // Lo que no está en ninguna lista es GESTIÓN: una acción nueva que alguien
 // se olvidó de clasificar se guarda de más, nunca de menos.
 const CLASE_AUDIT = {};
-for (const a of ['login', 'login_bloqueado', 'login_empresa_inactiva', 'creador_login', 'creador_bloqueo'])
+for (const a of ['login', 'login_bloqueado', 'login_empresa_inactiva', 'creador_login', 'creador_bloqueo', 'central_login'])
   CLASE_AUDIT[a] = 'acceso';
 for (const a of ['desvio', 'vuelta_parcial', 'entrada_tardia', 'gps_simulado', 'gps_sospechoso',
                  'salio_solo', 'relevo', 'cambio_combi', 'sos', 'sos_atendido', 'grabacion',
-                 'grabacion_pedida', 'grabacion_pedido_cancelado', 'aviso_visto'])
+                 'grabacion_pedida', 'grabacion_pedido_cancelado', 'aviso_visto', 'mensaje_a_central'])
   CLASE_AUDIT[a] = 'operacion';
 const claseDeAudit = (action) => CLASE_AUDIT[action] || 'gestion';
 const AUDIT_CLASES = {
@@ -7534,6 +7535,28 @@ app.post('/admin/avisos/:id/visto', requireDispatch, (req, res) => {
   res.json({ ok: true });
 });
 
+// Contestarle a la central, sobre un aviso o por iniciativa propia. Es de la
+// cooperativa entera como el visto, y queda firmado. Contestar un aviso
+// también lo da por visto: el que responde, leyó.
+app.post('/admin/central', requireDispatch, (req, res) => {
+  if (!central) return res.status(404).json({ error: 'La central no recibe mensajes en este servidor' });
+  let aviso = null;
+  if (req.body?.avisoId) {
+    aviso = db.prepare(`SELECT id, routeId, vistoEn FROM notices
+      WHERE id = @id AND companyId = @empresa AND (routeId IS NULL OR @scope IS NULL OR routeId = @scope)`)
+      .get({ id: Number(req.body.avisoId) || -1, empresa: req.empresa, scope: req.scope || null });
+    if (!aviso) return res.status(404).json({ error: 'Ese aviso no existe' });
+  }
+  const r = central.responder({ companyId: req.empresa, noticeId: aviso ? aviso.id : null,
+    autor: req.dispatchUser.unitId, texto: req.body?.texto });
+  if (r.error) return res.status(400).json({ error: r.error });
+  if (aviso && !aviso.vistoEn) {
+    db.prepare('UPDATE notices SET vistoEn = ?, vistoPor = ? WHERE id = ?').run(Date.now(), req.dispatchUser.unitId, aviso.id);
+  }
+  audit(req.dispatchUser.unitId, 'mensaje_a_central', aviso ? String(aviso.id) : null, r.texto.slice(0, 80), aviso ? aviso.routeId : null);
+  res.json({ ok: true });
+});
+
 // Gestión del desvío de una ruta: a partir de cuántos metros se considera
 // fuera, y silenciarlo un rato cuando el desvío es conocido (una obra, un
 // desfile, un embotellamiento que ya está avisado).
@@ -9212,7 +9235,7 @@ vigilar(salud, {
 // Si CREATOR_PASSWORD no está en el entorno, esto devuelve null y las rutas
 // del creador NO SE REGISTRAN: no dan 401 ni 403, no existen. El panel
 // apagado es indistinguible de un servidor que nunca lo tuvo.
-montarPanelDelCreador(app, {
+const rutaDelCreador = montarPanelDelCreador(app, {
   db,
   audit,
   origenDe,
@@ -9241,6 +9264,54 @@ montarPanelDelCreador(app, {
     return { ...r, detalle: [...r.problemas, ...r.avisos].map(c => ({ codigo: c, grave: r.problemas.includes(c), texto: TEXTOS_SALUD[c] || c })) };
   },
 });
+
+// ─── EL PORTAL DE LA CENTRAL ─────────────────────────────────
+// Donde los trabajadores ven todas las rutas y mandan su parte del día
+// (server/central.js). Sus cuentas se crean en el panel del creador: sin él
+// no hay quién las cree, así que tampoco se monta y /central no existe.
+const central = rutaDelCreador ? montarCentral(app, {
+  db, audit, origenDe, rutaDelCreador,
+  vivoDe: conteosDeRuta,
+  // Cuántos paneles de Despacho de esa cooperativa están conectados ahora
+  panelesDe: (companyId) => {
+    let n = 0;
+    for (const id of clients.values()) {
+      const p = profiles.get(id);
+      if (p && p.role === 'dispatch' && p.companyId === companyId) n++;
+    }
+    return n;
+  },
+}) : null;
+
+// El estado de una ruta en CONTEOS, para la vista de todas juntas. Sin
+// códigos de combi, sin personas y sin posiciones: el operador del sistema
+// no mira choferes (ver el encabezado de central-datos.js). Reusa el último
+// estado emitido, así que con la ruta andando no se calcula nada de nuevo.
+function conteosDeRuta(routeId) {
+  const flota = contarFlotaStmt.get(routeId).c;
+  const v = { enRuta: 0, flota, sinSenal: 0, yendo: 0, ausentes: 0, fuera: 0,
+    brechas: { verde: 0, ambar: 0, rojo: 0 }, objetivoMin: (routeOf(routeId) || {}).targetGapMin || 2, sos: [] };
+  if (unidadesDeRuta(routeId).length) {
+    let e = ultimoEstado.get(routeId);
+    if (!e || Date.now() - e.timestamp > 4 * STATE_INTERVAL_MS) e = buildState(routeId);
+    v.enRuta = e.totalOnRoute; v.sinSenal = e.sinSenal; v.yendo = e.yendo; v.ausentes = e.ausentes;
+    v.objetivoMin = e.targetGapMin;
+    v.fuera = e.units.filter(u => { const d = desvios.get(u.unitId); return d && d.fuera; }).length;
+    // El mismo juicio que los colores de Despacho (`gapColor`): 15 y 30 %
+    for (const g of Object.values(e.gaps)) {
+      if (!g.toAhead) continue;
+      const [m, s] = g.toAhead.split(':').map(Number);
+      const desvio = Math.abs(m + s / 60 - e.targetGapMin) / e.targetGapMin;
+      v.brechas[desvio <= 0.15 ? 'verde' : desvio <= 0.30 ? 'ambar' : 'rojo']++;
+    }
+  }
+  const corte = Date.now() - SOS_ABIERTO_MS;
+  v.sos = [
+    ...sosAbiertosDeRutaStmt.all(routeId, corte).map(f => f.timestamp),
+    ...[...sosEnMemoria.values()].filter(f => f.routeId === routeId && !f.atendidoEn && f.timestamp > corte).map(f => f.timestamp),
+  ].sort((a, b) => a - b);
+  return v;
+}
 
 // ─── APP WEB ─────────────────────────────────────────────────
 // El mismo servidor sirve la app del chofer y el panel de Despacho:
@@ -10720,6 +10791,10 @@ function sosAbiertoReciente(unitId) {
       ORDER BY id DESC LIMIT 1`).get(unitId, desde) || null;
   } catch (e) { salud.anotarFallaDeBase(e); return null; }
 }
+
+// Para el portal de la central: solo cuándo, nunca quién ni dónde
+const sosAbiertosDeRutaStmt = db.prepare(
+  "SELECT timestamp FROM messages WHERE kind = 'sos' AND routeId = ? AND atendidoEn IS NULL AND timestamp > ? ORDER BY timestamp");
 
 // Los SOS que la base no pudo guardar (ver `dispararSos`): id negativo.
 const sosEnMemoria = new Map();

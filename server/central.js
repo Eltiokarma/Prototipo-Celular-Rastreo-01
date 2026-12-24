@@ -1,0 +1,275 @@
+// La puerta del portal de la central: quién entra y qué puede hacer.
+//
+// ═══ POR QUÉ NO ES UNA PESTAÑA MÁS DEL PANEL DEL CREADOR ═══
+// La clave del creador abre todo: suspender una cooperativa, bajarse la base
+// entera, cambiar el recorrido con el que se mide una ruta. Dársela a cada
+// trabajador para que mande su parte del día sería darles eso también, y sin
+// saber quién hizo qué, porque es una sola clave para todos. Acá cada persona
+// tiene SU cuenta, y lo que puede hacer se decide en este archivo.
+//
+//   CREADOR    la estructura: cooperativas, rutas, trazados, respaldos, y las
+//              cuentas de este portal. Sigue siendo una sola clave, la tuya.
+//   DIRECCIÓN  ve todo el portal, lee los partes y contesta las decisiones.
+//   EQUIPO     ve el estado de las rutas, manda su parte, lleva los asuntos
+//              y el seguimiento. Avisos a cooperativas, solo con permiso.
+//
+// Los tres mundos no se tocan: un token de acá no sirve en /creador ni en
+// /admin, y los de allá no sirven acá.
+//
+// ═══ LA SESIÓN ═══
+// En una cookie HttpOnly: el código de la página no puede leerla, y no queda
+// nada en localStorage. En la base se guarda la huella, no el token. Dura
+// doce horas —una jornada— y sobrevive a un reinicio del servidor: un
+// despliegue a mediodía no puede botar a alguien a medio escribir su parte.
+// `SameSite=Strict` y el JSON obligatorio cierran los pedidos armados desde
+// otra página.
+'use strict';
+
+const crypto = require('crypto');
+const path = require('path');
+const { hashPassword, verifyPasswordAsync } = require('./base');
+const { crearCentral, cuentas, guardarCuenta, cuentaPublica, CLAVE_MINIMA } = require('./central-datos');
+
+// Si alguien puso el panel del creador justo en /central, el portal se corre
+// a un costado en vez de taparlo a medias.
+const baseDelPortal = (creador) => /^\/central(\/|$)/.test(creador || '') ? '/portal' : '/central';
+const COOKIE = 'central_sesion';
+const SESION_MS = 12 * 60 * 60_000;
+const INTENTOS_CUENTA = 6;            // por cuenta y origen
+const INTENTOS_IP = 30;               // una oficina entera sale por la misma IP
+const BLOQUEO_MS = 15 * 60_000;
+
+const huella = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+
+function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCreador }) {
+  const BASE = baseDelPortal(rutaDelCreador);
+  const central = crearCentral(db, { vivoDe, panelesDe });
+  // Contra quién comparar cuando el usuario no existe, para que tarde lo mismo
+  const NADIE = hashPassword(crypto.randomBytes(16).toString('hex'));
+
+  // Firma con el prefijo `central/`: no es un código válido de cuenta (lleva
+  // barra), así que ningún usuario de una cooperativa puede llamarse igual.
+  // Va al casillero de la plataforma salvo que se pase la cooperativa, y eso
+  // se hace SOLO con los avisos: lo demás es interno —el título de un asunto,
+  // en qué etapa está un cliente— y la cooperativa lee su propia auditoría.
+  const anotar = (req, accion, sobre, detalle, companyId) =>
+    audit('central/' + req.cuenta.usuario, accion, sobre == null ? null : String(sobre), detalle || null, null, companyId || '__plataforma__');
+
+  // ─── INTENTOS ──────────────────────────────────────────────
+  const intentos = new Map();   // clave → { n, hasta }
+  const bloqueado = (k) => { const e = intentos.get(k); return !!e && e.hasta > Date.now(); };
+  const fallo = (k, max) => {
+    const e = intentos.get(k) || { n: 0, hasta: 0, en: Date.now() };
+    if (Date.now() - e.en > BLOQUEO_MS) { e.n = 0; e.en = Date.now(); }
+    if (++e.n >= max) { e.hasta = Date.now() + BLOQUEO_MS; e.n = 0; }
+    intentos.set(k, e);
+  };
+  setInterval(() => {
+    const ahora = Date.now();
+    for (const [k, e] of intentos) if (e.hasta < ahora && ahora - e.en > BLOQUEO_MS) intentos.delete(k);
+    try { db.prepare('DELETE FROM central_sesiones WHERE expira < ?').run(ahora); } catch {}
+  }, 10 * 60_000).unref();
+
+  // ─── LA SESIÓN ─────────────────────────────────────────────
+  const leerCookie = (req) => {
+    for (const p of String(req.headers.cookie || '').split(';')) {
+      const i = p.indexOf('=');
+      if (i > 0 && p.slice(0, i).trim() === COOKIE) return p.slice(i + 1).trim();
+    }
+    return null;
+  };
+  const ponerCookie = (req, res, valor, ms) => {
+    const https = req.secure || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https';
+    res.setHeader('Set-Cookie', `${COOKIE}=${valor}; Path=${BASE}; HttpOnly; SameSite=Strict; Max-Age=${Math.floor(ms / 1000)}${https ? '; Secure' : ''}`);
+  };
+  const cuentaDe = db.prepare(`
+    SELECT c.*, s.expira FROM central_sesiones s JOIN central_cuentas c ON c.usuario = s.usuario
+    WHERE s.huella = ? AND s.expira > ? AND c.activa = 1`);
+
+  function requiereCentral(req, res, next) {
+    const t = leerCookie(req);
+    const c = t ? cuentaDe.get(huella(t), Date.now()) : null;
+    if (!c) return res.status(401).json({ error: 'Tu sesión terminó. Vuelve a entrar.' });
+    req.cuenta = cuentaPublica(c);
+    req.tokenCentral = t;
+    next();
+  }
+  const soloDireccion = (req, res, next) =>
+    req.cuenta.rol === 'direccion' ? next() : res.status(403).json({ error: 'Esto lo hace dirección' });
+  const quienAvisa = (req, res, next) =>
+    req.cuenta.puedeAvisar ? next() : res.status(403).json({ error: 'Tu cuenta no tiene permiso para mandar avisos a las cooperativas' });
+
+  // Nada de esto se guarda en ningún caché, y un POST que no sea JSON no
+  // entra: es lo que un formulario de otra página podría mandar.
+  app.use(BASE, (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('X-Frame-Options', 'DENY');
+    if (req.method !== 'GET' && !req.is('application/json')) return res.status(415).json({ error: 'Formato no admitido' });
+    next();
+  });
+
+  const mandar = (res, r) => r.error ? res.status(r.status || 400).json({ error: r.error }) : res.json(r);
+
+  app.post(BASE + '/login', async (req, res) => {
+    const usuario = String(req.body?.usuario || '').trim().slice(0, 24);
+    const ip = origenDe(req);
+    const kIp = 'ip ' + ip, kCuenta = `${usuario.toLowerCase()} ${ip}`;
+    if (bloqueado(kIp) || bloqueado(kCuenta)) return res.status(429).json({ error: 'Demasiados intentos. Espera 15 minutos.' });
+    // El intento se cuenta ANTES de verificar y se perdona si acierta: así un
+    // montón en paralelo no pasa el control antes de que se anote ninguno
+    fallo(kIp, INTENTOS_IP); fallo(kCuenta, INTENTOS_CUENTA);
+    const c = usuario ? db.prepare('SELECT * FROM central_cuentas WHERE usuario = ?').get(usuario) : null;
+    const bien = await verifyPasswordAsync(String(req.body?.clave || ''), c ? c.passHash : NADIE);
+    if (!c || !bien || !c.activa) return res.status(401).json({ error: 'El usuario o la clave no coinciden' });
+    intentos.delete(kCuenta); intentos.delete(kIp);
+    const token = crypto.randomBytes(32).toString('hex'), ahora = Date.now();
+    db.prepare('INSERT INTO central_sesiones (huella, usuario, creadoEn, expira) VALUES (?, ?, ?, ?)')
+      .run(huella(token), c.usuario, ahora, ahora + SESION_MS);
+    db.prepare('UPDATE central_cuentas SET ultimoIngreso = ? WHERE usuario = ?').run(ahora, c.usuario);
+    audit('central/' + c.usuario, 'central_login', null, null, null, '__plataforma__');
+    ponerCookie(req, res, token, SESION_MS);
+    res.json({ cuenta: cuentaPublica(c) });
+  });
+
+  app.post(BASE + '/salir', requiereCentral, (req, res) => {
+    db.prepare('DELETE FROM central_sesiones WHERE huella = ?').run(huella(req.tokenCentral));
+    ponerCookie(req, res, '', 0);
+    res.json({ ok: true });
+  });
+
+  app.post(BASE + '/clave', requiereCentral, async (req, res) => {
+    const k = `clave ${req.cuenta.usuario}`;
+    if (bloqueado(k)) return res.status(429).json({ error: 'Demasiados intentos. Espera 15 minutos.' });
+    const c = db.prepare('SELECT * FROM central_cuentas WHERE usuario = ?').get(req.cuenta.usuario);
+    if (!(await verifyPasswordAsync(String(req.body?.actual || ''), c.passHash))) {
+      fallo(k, INTENTOS_CUENTA);
+      return res.status(400).json({ error: 'La clave actual no es esa' });
+    }
+    const nueva = String(req.body?.nueva || '');
+    if (nueva.length < CLAVE_MINIMA) return res.status(400).json({ error: `La clave nueva necesita al menos ${CLAVE_MINIMA} caracteres` });
+    db.prepare('UPDATE central_cuentas SET passHash = ? WHERE usuario = ?').run(hashPassword(nueva), c.usuario);
+    // Se cierran las otras sesiones; ésta sigue
+    db.prepare('DELETE FROM central_sesiones WHERE usuario = ? AND huella <> ?').run(c.usuario, huella(req.tokenCentral));
+    anotar(req, 'central_clave', c.usuario);
+    res.json({ ok: true });
+  });
+
+  // Quién soy, con quién trabajo y qué hay por leer
+  app.get(BASE + '/yo', requiereCentral, (req, res) => {
+    res.json({
+      cuenta: req.cuenta, pendientes: central.pendientes(req.cuenta),
+      equipo: cuentas(db).filter(c => c.activa).map(c => ({ usuario: c.usuario, nombre: c.nombre, rol: c.rol })),
+    });
+  });
+
+  // ─── EL ESTADO DE LAS RUTAS ────────────────────────────────
+  // Una sola foto cada pocos segundos para todos los que estén mirando: diez
+  // personas con el tablero abierto no son diez veces el trabajo.
+  let foto = null;
+  app.get(BASE + '/tablero', requiereCentral, (req, res) => {
+    if (!foto || Date.now() - foto.ahora > 4000) foto = central.tablero();
+    res.json({ ...foto, pendientes: central.pendientes(req.cuenta) });
+  });
+  app.get(BASE + '/rutas/:routeId', requiereCentral, (req, res) => mandar(res, central.ruta(String(req.params.routeId))));
+
+  // ─── EL PARTE ──────────────────────────────────────────────
+  app.get(BASE + '/partes', requiereCentral, (req, res) => {
+    const dia = central.diaValido(req.query?.dia) || central.diaDe();
+    res.json(central.partes(dia, req.cuenta.rol === 'direccion' ? null : req.cuenta.usuario));
+  });
+  app.get(BASE + '/partes/borrador', requiereCentral, (req, res) => res.json(central.borrador(req.cuenta.usuario)));
+  app.post(BASE + '/partes', requiereCentral, (req, res) => {
+    const r = central.guardarParte(req.cuenta.usuario, req.body || {});
+    if (!r.error) anotar(req, r.corregido ? 'parte_corregido' : 'parte_enviado', r.dia, `${r.lineas} cooperativa(s)`);
+    mandar(res, r);
+  });
+  app.post(BASE + '/partes/:id/leido', requiereCentral, soloDireccion, (req, res) => {
+    const r = central.parteVisto(req.params.id, req.cuenta.usuario, req.body?.respuesta);
+    if (!r.error && r.respondido) anotar(req, 'parte_respondido', r.id, `parte de ${r.autor}`);
+    mandar(res, r);
+  });
+
+  // ─── ASUNTOS ───────────────────────────────────────────────
+  app.get(BASE + '/asuntos', requiereCentral, (req, res) => res.json({ asuntos: central.asuntos({ resueltos: req.query?.resueltos === '1' }) }));
+  app.get(BASE + '/asuntos/:id', requiereCentral, (req, res) => mandar(res, central.asunto(req.params.id)));
+  app.post(BASE + '/asuntos', requiereCentral, (req, res) => {
+    const r = central.altaAsunto(req.cuenta.usuario, req.body || {});
+    if (!r.error) anotar(req, 'asunto_abierto', r.id, r.titulo);
+    mandar(res, r);
+  });
+  app.post(BASE + '/asuntos/:id', requiereCentral, (req, res) => mandar(res, central.editarAsunto(req.params.id, req.body || {})));
+  app.post(BASE + '/asuntos/:id/hilo', requiereCentral, (req, res) => {
+    const tipo = req.body?.tipo || 'comentario';
+    if (!['comentario', 'decision', 'resuelto', 'reabierto'].includes(tipo)) return res.status(400).json({ error: 'No se entiende qué hacer con el asunto' });
+    if (tipo === 'decision' && req.cuenta.rol !== 'direccion') return res.status(403).json({ error: 'La decisión la da dirección' });
+    const r = central.moverAsunto(req.params.id, req.cuenta.usuario, tipo, req.body?.texto);
+    if (!r.error && tipo !== 'comentario') anotar(req, 'asunto_' + tipo, r.id, r.titulo);
+    mandar(res, r);
+  });
+
+  // ─── COOPERATIVAS ──────────────────────────────────────────
+  app.get(BASE + '/clientes', requiereCentral, (req, res) => res.json({ clientes: central.clientes() }));
+  app.get(BASE + '/clientes/:id', requiereCentral, (req, res) => mandar(res, central.cliente(req.params.id)));
+  app.post(BASE + '/clientes', requiereCentral, (req, res) => {
+    const r = central.altaCliente(req.body || {});
+    if (!r.error) anotar(req, 'cliente_nuevo', r.id, r.nombre);
+    mandar(res, r);
+  });
+  app.post(BASE + '/clientes/:id', requiereCentral, (req, res) => {
+    // Quién se hace cargo de quién lo reparte dirección
+    if (req.body?.responsable !== undefined && req.cuenta.rol !== 'direccion') return res.status(403).json({ error: 'Las cooperativas las reparte dirección' });
+    const r = central.editarCliente(req.params.id, req.body || {});
+    if (!r.error) anotar(req, 'cliente_editado', r.id, `${r.nombre} · ${r.etapa}${r.responsable ? ' · a cargo de ' + r.responsable : ''}`);
+    mandar(res, r);
+  });
+  app.post(BASE + '/clientes/:id/contactos', requiereCentral, (req, res) => mandar(res, central.altaContacto(req.params.id, req.body || {})));
+  app.post(BASE + '/clientes/:id/contactos/:contacto/quitar', requiereCentral, (req, res) => mandar(res, central.bajaContacto(req.params.id, req.params.contacto)));
+  app.post(BASE + '/clientes/:id/notas', requiereCentral, (req, res) => mandar(res, central.altaNota(req.params.id, req.cuenta.usuario, req.body || {})));
+
+  // ─── MENSAJES ──────────────────────────────────────────────
+  app.get(BASE + '/mensajes', requiereCentral, (req, res) => res.json({ conversaciones: central.mensajes() }));
+  // `clave` la pone la página una vez por envío: si la respuesta se perdió y
+  // la persona vuelve a apretar, sale el mismo aviso y no dos.
+  const enviados = new Map();   // clave → { en, r }
+  app.post(BASE + '/mensajes', requiereCentral, quienAvisa, (req, res) => {
+    const clave = req.body?.clave ? `${req.cuenta.usuario} ${String(req.body.clave).slice(0, 64)}` : null;
+    for (const [k, e] of enviados) if (Date.now() - e.en > 60 * 60_000) enviados.delete(k);
+    if (clave && enviados.has(clave)) return res.json(enviados.get(clave).r);
+    const r = central.mandarAviso(req.body || {});
+    if (!r.error) {
+      for (const a of r.avisos) anotar(req, 'aviso_enviado', a.companyId, a.texto.slice(0, 80), a.companyId);
+      if (clave) enviados.set(clave, { en: Date.now(), r });
+    }
+    mandar(res, r);
+  });
+  app.post(BASE + '/mensajes/:companyId/leido', requiereCentral, (req, res) =>
+    res.json({ ok: true, leidos: central.leerRespuestas(req.params.companyId, req.cuenta.usuario) }));
+
+  // ─── LA PANTALLA ───────────────────────────────────────────
+  // Como la del creador, no vive en project/: ahí se serviría sola aunque el
+  // portal estuviera apagado.
+  app.get(BASE, (req, res) => res.type('html').sendFile(path.join(__dirname, 'central.html')));
+
+  // Cualquier otra cosa bajo /central no existe. Sin esto caería en los
+  // estáticos, que contestan distinto.
+  app.use(BASE, (req, res) => res.status(404).json({ error: 'No existe' }));
+
+  console.log(`Portal de la central montado en ${BASE}`);
+  return central;
+}
+
+// Las cuentas del portal, desde el panel del creador: el único lugar donde
+// se crean, se apagan o se les cambia la clave.
+function montarEquipo(app, { base, requireCreador, db, anotar }) {
+  app.get(base + '/equipo', requireCreador, (req, res) => res.json({ cuentas: cuentas(db), portal: baseDelPortal(base) }));
+  app.post(base + '/equipo', requireCreador, (req, res) => {
+    const r = guardarCuenta(db, req.body || {});
+    if (r.error) return res.status(400).json({ error: r.error });
+    anotar(r.creada ? 'equipo_alta' : 'equipo_editada', r.cuenta.usuario,
+      `${r.cuenta.nombre} · ${r.cuenta.rol}${r.cuenta.activa ? '' : ' · apagada'}${r.claveNueva ? ' · clave nueva' : ''}`);
+    res.json(r);
+  });
+}
+
+module.exports = { montarCentral, montarEquipo };
