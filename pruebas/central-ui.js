@@ -37,7 +37,7 @@ const paso = async (n, fn) => { try { await fn(); } catch (e) { ok(n, false, e.m
     await p.waitForSelector('input[name=usuario], input[autocomplete=username]', { timeout: 60000 });
     if (usuario) {
       await p.locator('input').nth(0).fill(usuario); await p.locator('input').nth(1).fill(d.CLAVE);
-      await p.locator('form button.primario').click(); await p.waitForSelector('main h1');
+      await p.locator('form button.primario').click(); await p.waitForSelector('.marco main h1');
     }
     return p;
   };
@@ -64,7 +64,7 @@ const paso = async (n, fn) => { try { await fn(); } catch (e) { ok(n, false, e.m
     await foto(a, 'pc-01-entrar'); await foto(b, 'cel-01-entrar');
     await b.locator('input').nth(0).fill('yeny'); await b.locator('input').nth(1).fill('no-es-esta'); await b.locator('form button.primario').click();
     await b.waitForSelector('[role=alert]'); await foto(b, 'cel-01b-clave-mal');
-    ok('una clave mala no entra y lo dice', await b.locator('main h1').count() === 0);
+    ok('una clave mala no entra y lo dice', await b.locator('.marco').count() === 0);
     await a.context().close(); await b.context().close();
   });
 
