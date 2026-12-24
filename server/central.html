@@ -638,7 +638,7 @@ function Hoy({ yo, tab, pend }) {
     </dl>
 
     <div className="dos" style={{ marginBottom: 32 }}>
-      <Atencion lista={t.atencion} ahora={t.ahora} />
+      <Atencion lista={t.atencion} ahora={t.ahora} hayRutas={T.rutas > 0} />
       <div className="pila">
         {yo.rol === 'direccion' && <PartesDeHoy p={partes} />}
         <section className="panel"><header><h2>{yo.rol === 'direccion' ? 'Esperan tu decisión' : 'Asuntos a tu cargo'}</h2><a className="boton plano bajo" href={enlace('asuntos')}>Ver todos</a></header>
@@ -680,7 +680,7 @@ function LineaAtencion({ a, ahora }) {
     {a.routeId && <Letrero ruta={a.routeId} />}
   </a></li>;
 }
-function Atencion({ lista, ahora }) {
+function Atencion({ lista, ahora, hayRutas }) {
   const [todas, setTodas] = useState(false);
   const hoy = lista.filter(a => a.nivel <= 2), luego = lista.filter(a => a.nivel > 2);
   // En la computadora entra todo al lado de los partes; en el celular, primero lo de hoy
@@ -690,7 +690,7 @@ function Atencion({ lista, ahora }) {
   return <section className="panel"><header><h2>Necesita atención</h2>{hoy.length > 0 && <Etiqueta tono={hoy[0].nivel === 1 ? 'rojo' : 'ambar'}>{hoy.length} hoy</Etiqueta>}</header>
     {lista.length ? <><ul className="lineas">{ver.map(a => <LineaAtencion key={a.id} a={a} ahora={ahora} />)}</ul>
       {(resto > 0 || todas) && <div style={{ padding: '4px 8px 8px', borderTop: '1px solid var(--divider)' }}><Boton clase="plano" aria-expanded={todas} onClick={() => setTodas(!todas)}>{todas ? 'Ver solo lo de hoy' : `Ver ${resto} que ${resto === 1 ? 'puede' : 'pueden'} esperar`}</Boton></div>}</>
-      : <Vacio titulo="Todo en orden">Aquí aparecen los SOS sin atender, las rutas que no salieron y lo que se quedó sin respuesta.</Vacio>}
+      : <Vacio titulo={hayRutas ? 'Todo en orden' : 'Nada que mirar todavía'}>Aquí aparecen los SOS sin atender, las rutas que no salieron y lo que se quedó sin respuesta.</Vacio>}
   </section>;
 }
 function PartesDeHoy({ p }) {
@@ -1079,7 +1079,7 @@ function Mensajes({ yo, quien, alLeer }) {
       <ul className={'lineas lista' + (x ? ' soloAncha' : '')}>{cs.map(c => { const u = c.hilo[c.hilo.length - 1]; return <li key={c.companyId}><a className="linea" href={enlace('mensajes', c.companyId)} aria-current={quien === c.companyId || undefined}><Escudo c={c} /><span className="centro"><span className="t">{c.nombre}</span><br /><span className="chico tenue corta" style={{ display: 'block' }}>{u ? (u.de === 'central' ? 'Tú: ' : '') + u.texto : 'Sin mensajes'}</span>{c.sinVer > 0 && <span className="chico" style={{ color: 'var(--ambarTinta)', fontWeight: 600 }}>{n1(c.sinVer, 'aviso sin ver', 'avisos sin ver')}</span>}</span><Cuenta n={c.porLeer} que="por leer" /></a></li>; })}</ul>
       {x ? <section style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><header style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '12px 20px', borderBottom: '1px solid var(--divider)' }}><a className="soloCelu" href={enlace('mensajes')} style={{ minWidth: 44, minHeight: 44, display: 'inline-flex', alignItems: 'center' }}><Icono n="volver" /><span className="oculto">Volver a los mensajes</span></a><div style={{ flex: 1 }}><h2 style={{ fontSize: 18 }}>{x.nombre}</h2><p className="chico tenue">{x.paneles ? 'Despacho está conectado' : 'Despacho no está conectado ahora'}</p></div></header>
         <div className="burbujas" style={{ minHeight: 200 }}>{x.hilo.length ? x.hilo.map(m => <div key={m.de + m.id} className={'burbuja' + (m.de === 'central' ? ' nuestra' : '')}>{m.routeId && <Letrero ruta={m.routeId} />}<p className="prosa">{m.texto}</p><footer>{m.de === 'central' ? <>Aviso, {cuando(m.creadoEn)} · {m.vistoEn ? `visto por ${m.vistoPor} ${cuando(m.vistoEn)}` : 'sin ver'}</> : <>{m.autor}, {cuando(m.creadoEn)}</>}</footer></div>) : <p className="tenue">Todavía no hay mensajes con esta cooperativa.</p>}</div>
-        {yo.puedeAvisar && <div style={{ padding: 16, borderTop: '1px solid var(--divider)' }}><Boton onClick={() => setAviso([x.companyId])}>Mandar un aviso a {x.nombre}</Boton></div>}</section>
+        {yo.puedeAvisar && <div style={{ padding: 16, borderTop: '1px solid var(--divider)' }}><Boton onClick={() => setAviso([x.companyId])}>Mandarle un aviso</Boton></div>}</section>
         : <div className="soloAncha vacio" style={{ alignSelf: 'center', justifySelf: 'center' }}><b>Elige una cooperativa</b>para leer la conversación.</div>}
     </div>}
     {aviso && <NuevoAviso cs={cs} elegidas={aviso} alCerrar={(ok) => { setAviso(null); if (ok) d.traer(); }} />}
