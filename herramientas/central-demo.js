@@ -107,6 +107,7 @@ async function armar({ puerto = 3777, carpeta = fs.mkdtempSync(path.join(os.tmpd
 
   // La cooperativa que el servidor crea sola queda apagada: acá sobra
   const base = (await pedir('/creador/empresas', { metodo: 'GET', token: cr })).empresas[0].companyId;
+  await pedir(`/creador/empresas/${base}/datos`, { metodo: 'PUT', token: cr, cuerpo: { name: 'Cooperativa Dos de Mayo' } });
   await pedir(`/creador/empresas/${base}/estado`, { token: cr, cuerpo: { activa: false } });
   if (vacia) return salida;
 

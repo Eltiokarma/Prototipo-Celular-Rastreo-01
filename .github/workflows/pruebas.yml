@@ -36,10 +36,31 @@ jobs:
           sudo mkdir -p /opt/pw-browsers
           sudo ln -sf "$(node -p "require('playwright-core').chromium.executablePath()")" /opt/pw-browsers/chromium
       - run: cd pruebas && npm run sintaxis
-      - run: cd pruebas && node central-ui.js
+      - run: cd pruebas && PLANO=1 node central-ui.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: capturas-central
           path: pruebas/shots/central/
           retention-days: 14
+
+  # Todas las suites del repo, en cuatro máquinas a la vez
+  regresion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { parte: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd server && npm ci
+      - run: cd pruebas && npm ci
+      - name: Chromium, donde lo buscan las suites
+        run: |
+          cd pruebas
+          npx playwright-core install --with-deps chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -p "require('playwright-core').chromium.executablePath()")" /opt/pw-browsers/chromium
+      - run: cd pruebas && mkdir -p shots && node regresion.js --parte ${{ matrix.parte }}/4

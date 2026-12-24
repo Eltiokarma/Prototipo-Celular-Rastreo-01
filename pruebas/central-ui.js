@@ -50,13 +50,23 @@ const paso = async (n, fn) => { try { await fn(); } catch (e) { ok(n, false, e.m
       const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       while (w.nextNode()) { const el = w.currentNode.parentElement; if (!w.currentNode.textContent.trim() || !el || ['SCRIPT', 'STYLE'].includes(el.tagName) || !visible(el)) continue; if (parseFloat(getComputedStyle(el).fontSize) < 12) chicos.push(w.currentNode.textContent.trim().slice(0, 30)); }
       if (innerWidth < 900) for (const el of document.querySelectorAll('button, a.boton, a.linea, nav a, select, input:not([type=radio]):not([type=checkbox])')) { const r = el.getBoundingClientRect(); if (visible(el) && r.height < 40 && !el.closest('.columnas')) dedos.push(`${(el.textContent || el.name || '').trim().slice(0, 24)} ${Math.round(r.height)}`); }
-      return { sobra: document.documentElement.scrollWidth - innerWidth, chicos: [...new Set(chicos)], dedos: [...new Set(dedos)] };
+      // Texto encimado: dos hojas con texto que ocupan el mismo lugar
+      const hojas = [], pisados = [], cortados = [];
+      const w2 = document.createTreeWalker(document.querySelector('main') || document.body, NodeFilter.SHOW_TEXT);
+      while (w2.nextNode()) { const n = w2.currentNode, el = n.parentElement; if (!n.textContent.trim() || !visible(el) || el.closest('option, select, .enviar, .sinred, dialog')) continue; const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) if (r.width > 2) hojas.push({ r, t: n.textContent.trim().slice(0, 24), el }); }
+      for (let i = 0; i < hojas.length; i++) for (let j = i + 1; j < hojas.length; j++) { const a = hojas[i], b = hojas[j]; if (a.t === b.t && a.el === b.el) continue; const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top); if (x > 3 && y > 6) pisados.push(a.t + ' / ' + b.t); }
+      for (const el of document.querySelectorAll('main .letrero, main .etiqueta, main .boton, main .opcion span, main .pildora, main dd, main h1, main h2, main th')) if (visible(el) && el.scrollWidth > el.clientWidth + 2 && el.clientWidth) cortados.push(el.textContent.trim().slice(0, 30));
+      return { pisados: [...new Set(pisados)], cortados: [...new Set(cortados)], sobra: document.documentElement.scrollWidth - innerWidth, chicos: [...new Set(chicos)], dedos: [...new Set(dedos)] };
     });
     ok(`${donde}: no se sale de costado`, m.sobra <= 0, m.sobra);
+    ok(`${donde}: ningún texto se encima ni se corta`, m.pisados.length + m.cortados.length === 0, [...m.pisados.slice(0, 6), ...m.cortados.slice(0, 6)]);
     ok(`${donde}: ningún texto baja de 12`, m.chicos.length === 0, m.chicos.slice(0, 8));
     ok(`${donde}: lo que se toca mide lo que un dedo`, m.dedos.length === 0, m.dedos.slice(0, 8));
   };
-  const foto = async (p, nombre, entera = true) => { await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(150); await p.screenshot({ path: `${SHOT}/${nombre}.png`, fullPage: entera }); await medir(p, nombre); };
+  // `PLANO=1` escribe dónde quedó cada bloque: sirve para revisar la
+  // composición leyendo, cuando no se pueden abrir las capturas
+  const plano = async (p, nombre) => { if (!process.env.PLANO) return; const l = await p.evaluate(() => [...document.querySelectorAll('main h1, main h2, main .panel, main .loza, main .cifras > div, main .linea, main .boton, main .pildora, main .etiqueta, main .letrero, main .fila, main select, main input, main textarea, main tr, main .opcion, main .coop, main .columnas, main .pide, main .contesta, main .burbuja')].filter(e => e.getBoundingClientRect().width).slice(0, 70).map(e => { const r = e.getBoundingClientRect(); return `${e.tagName.toLowerCase()}.${String(e.className).split(' ').join('.')} ${Math.round(r.left)},${Math.round(r.top + scrollY)} ${Math.round(r.width)}x${Math.round(r.height)} ${e.children.length < 3 ? e.textContent.trim().slice(0, 40) : ''}`; })); console.log(`PLANO ${nombre}\n` + l.map(x => 'PLANO   ' + x).join('\n')); };
+  const foto = async (p, nombre, entera = true) => { await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(150); await p.screenshot({ path: `${SHOT}/${nombre}.png`, fullPage: entera }); await medir(p, nombre); await plano(p, nombre); };
 
   console.log('\nLA PUERTA');
   await paso('puerta', async () => {
