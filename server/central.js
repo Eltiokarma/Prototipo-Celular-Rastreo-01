@@ -79,7 +79,7 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
   setInterval(() => {
     const ahora = Date.now();
     for (const [k, e] of intentos) if (e.hasta < ahora && ahora - e.en > BLOQUEO_MS) intentos.delete(k);
-    try { db.prepare('DELETE FROM central_sesiones WHERE expira < ?').run(ahora); } catch {}
+    try { db.prepare('DELETE FROM central_sesiones WHERE expira < ?').run(ahora); central.envio.podar(); } catch {}
   }, 10 * 60_000).unref();
 
   // ─── LA SESIÓN ─────────────────────────────────────────────
@@ -121,7 +121,18 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
     next();
   });
 
-  const mandar = (res, r) => r.error ? res.status(r.status || 400).json({ error: r.error }) : res.json(r);
+  const mandar = (res, r) => {
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    central.envio.guardar(res.req.envio, r);
+    res.json(r);
+  };
+  // Lo que crea algo va con esta guarda: la página manda en `X-Envio` la misma
+  // clave cuando reintenta, y lo que ya se hizo no se hace dos veces
+  const unaVez = (req, res, next) => {
+    req.envio = central.envio.clave(req.get('X-Envio'), req.cuenta.usuario, req.path, req.body);
+    const ya = central.envio.ver(req.envio);
+    return ya ? res.json(ya) : next();
+  };
 
   // Express 4 no atrapa lo que falla en un manejador async: sin esta red el
   // pedido queda abierto para siempre
@@ -226,7 +237,7 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
   // ─── ASUNTOS ───────────────────────────────────────────────
   app.get(BASE + '/asuntos', requiereCentral, (req, res) => res.json({ asuntos: central.asuntos({ resueltos: req.query?.resueltos === '1' }) }));
   app.get(BASE + '/asuntos/:id', requiereCentral, (req, res) => mandar(res, central.asunto(req.params.id)));
-  app.post(BASE + '/asuntos', requiereCentral, (req, res) => {
+  app.post(BASE + '/asuntos', requiereCentral, unaVez, (req, res) => {
     const r = central.altaAsunto(req.cuenta.usuario, req.body || {});
     if (!r.error) anotar(req, 'asunto_abierto', r.id, r.titulo);
     mandar(res, r);
@@ -238,7 +249,7 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
     if (!r.error && r.cambios.length) anotar(req, 'asunto_editado', r.id, r.cambios.join(' · '));
     mandar(res, r);
   });
-  app.post(BASE + '/asuntos/:id/hilo', requiereCentral, (req, res) => {
+  app.post(BASE + '/asuntos/:id/hilo', requiereCentral, unaVez, (req, res) => {
     const tipo = req.body?.tipo || 'comentario';
     if (!['comentario', 'decision', 'resuelto', 'reabierto'].includes(tipo)) return res.status(400).json({ error: 'No se entiende qué hacer con el asunto' });
     if (tipo === 'decision' && req.cuenta.rol !== 'direccion') return res.status(403).json({ error: 'La decisión la da dirección' });
@@ -250,7 +261,7 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
   // ─── COOPERATIVAS ──────────────────────────────────────────
   app.get(BASE + '/clientes', requiereCentral, (req, res) => res.json({ clientes: central.clientes() }));
   app.get(BASE + '/clientes/:id', requiereCentral, (req, res) => mandar(res, central.cliente(req.params.id)));
-  app.post(BASE + '/clientes', requiereCentral, (req, res) => {
+  app.post(BASE + '/clientes', requiereCentral, unaVez, (req, res) => {
     const r = central.altaCliente(req.body || {});
     if (!r.error) anotar(req, 'cliente_nuevo', r.id, r.nombre);
     mandar(res, r);
@@ -262,29 +273,20 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
     if (!r.error && r.cambio) anotar(req, 'cliente_editado', r.id, `${r.nombre} · ${r.etapa}${r.responsable ? ' · a cargo de ' + r.responsable : ''}`);
     mandar(res, r);
   });
-  app.post(BASE + '/clientes/:id/contactos', requiereCentral, (req, res) => mandar(res, central.altaContacto(req.params.id, req.body || {})));
+  app.post(BASE + '/clientes/:id/contactos', requiereCentral, unaVez, (req, res) => mandar(res, central.altaContacto(req.params.id, req.body || {})));
   // El contacto se borra de verdad; queda quién lo quitó y de dónde, sin el dato
   app.post(BASE + '/clientes/:id/contactos/:contacto/quitar', requiereCentral, (req, res) => {
     const r = central.bajaContacto(req.params.id, req.params.contacto);
     if (!r.error) anotar(req, 'contacto_quitado', req.params.id);
     mandar(res, r);
   });
-  app.post(BASE + '/clientes/:id/notas', requiereCentral, (req, res) => mandar(res, central.altaNota(req.params.id, req.cuenta.usuario, req.body || {})));
+  app.post(BASE + '/clientes/:id/notas', requiereCentral, unaVez, (req, res) => mandar(res, central.altaNota(req.params.id, req.cuenta.usuario, req.body || {})));
 
   // ─── MENSAJES ──────────────────────────────────────────────
   app.get(BASE + '/mensajes', requiereCentral, (req, res) => res.json({ conversaciones: central.mensajes() }));
-  // `clave` la pone la página una vez por envío: si la respuesta se perdió y
-  // la persona vuelve a apretar, sale el mismo aviso y no dos.
-  const enviados = new Map();   // clave → { en, r }
-  app.post(BASE + '/mensajes', requiereCentral, quienAvisa, (req, res) => {
-    const clave = req.body?.clave ? `${req.cuenta.usuario} ${String(req.body.clave).slice(0, 64)}` : null;
-    for (const [k, e] of enviados) if (Date.now() - e.en > 60 * 60_000) enviados.delete(k);
-    if (clave && enviados.has(clave)) return res.json(enviados.get(clave).r);
+  app.post(BASE + '/mensajes', requiereCentral, quienAvisa, unaVez, (req, res) => {
     const r = central.mandarAviso(req.body || {});
-    if (!r.error) {
-      for (const a of r.avisos) anotar(req, 'aviso_enviado', a.companyId, a.texto.slice(0, 80), a.companyId);
-      if (clave) enviados.set(clave, { en: Date.now(), r });
-    }
+    if (!r.error) for (const a of r.avisos) anotar(req, 'aviso_enviado', a.companyId, a.texto.slice(0, 80), a.companyId);
     mandar(res, r);
   });
   app.post(BASE + '/mensajes/:companyId/leido', requiereCentral, (req, res) =>

@@ -25,9 +25,9 @@ async function arrancar(env = {}) {
   throw new Error('el servidor no arrancó');
 }
 const parar = async () => { const s = servidor; const fin = new Promise(r => s.on('exit', r)); s.kill(); await fin; };
-const pedir = async (ruta, { m, token, ck, c, tipo } = {}) => {
+const pedir = async (ruta, { m, token, ck, c, tipo, envio } = {}) => {
   const r = await fetch(API + ruta, { method: m || (c ? 'POST' : 'GET'), body: c ? (typeof c === 'string' ? c : JSON.stringify(c)) : undefined, redirect: 'manual',
-    headers: { ...(c ? { 'Content-Type': tipo || 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(ck ? { Cookie: ck } : {}) } });
+    headers: { ...(c ? { 'Content-Type': tipo || 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(ck ? { Cookie: ck } : {}), ...(envio ? { 'X-Envio': envio } : {}) } });
   const texto = await r.text(); let body = null; try { body = JSON.parse(texto); } catch {}
   return { s: r.status, b: body || {}, texto, set: r.headers.get('set-cookie') || '', cache: r.headers.get('cache-control') };
 };
@@ -35,7 +35,7 @@ const limpiar = () => { for (const f of [DB, DB + '-wal', DB + '-shm']) { try { 
 
 (async () => {
   limpiar(); await arrancar();
-  const cr = (await pedir('/creador/login', { c: { password: CREADOR } })).b.token;
+  let cr = (await pedir('/creador/login', { c: { password: CREADOR } })).b.token;
   const cuenta = (c) => pedir('/creador/equipo', { token: cr, c });
 
   console.log('\nLAS CUENTAS LAS DA EL CREADOR');
@@ -138,12 +138,25 @@ const limpiar = () => { for (const f of [DB, DB + '-wal', DB + '-shm']) { try { 
   ok('uno resuelto no se cambia ni se comenta sin reabrirlo', (await pedir('/central/asuntos/' + a2, { ck: ana.ck, c: { urgente: true } })).s === 409 && (await pedir(`/central/asuntos/${a2}/hilo`, { ck: ana.ck, c: { texto: 'algo' } })).s === 409);
 
   console.log('\nAVISOS A LAS COOPERATIVAS');
-  const aviso = { companyIds: [base], texto: 'Mantenimiento el domingo', clave: 'k-1' };
+  const aviso = { companyIds: [base], texto: 'Mantenimiento el domingo' }, envio = 'envio-de-prueba-1';
   ok('sin permiso no sale', (await pedir('/central/mensajes', { ck: ana.ck, c: aviso })).s === 403);
-  await Promise.all([0, 1, 2].map(() => pedir('/central/mensajes', { ck: beto.ck, c: aviso })));
+  await Promise.all([0, 1, 2].map(() => pedir('/central/mensajes', { ck: beto.ck, c: aviso, envio })));
   ok('tres toques, un aviso', db.prepare('SELECT COUNT(*) c FROM notices').get().c === 1, db.prepare('SELECT COUNT(*) c FROM notices').get().c);
+  await parar(); await arrancar(); cr = (await pedir('/creador/login', { c: { password: CREADOR } })).b.token;
+  await pedir('/central/mensajes', { ck: beto.ck, c: aviso, envio });
+  const trasReinicio = db.prepare('SELECT COUNT(*) c FROM notices').get().c;
+  await pedir('/central/mensajes', { ck: beto.ck, c: { ...aviso, texto: 'Mantenimiento el lunes' }, envio });
+  ok('ni con un reinicio en el medio; y si cambió el texto, es otro aviso', trasReinicio === 1 && db.prepare('SELECT COUNT(*) c FROM notices').get().c === 2, trasReinicio);
+  db.prepare("DELETE FROM notices WHERE texto LIKE '%lunes%'").run();
+  const lleva = (envio) => pedir(`/central/clientes/${cid}/notas`, { ck: ana.ck, c: { tipo: 'nota', texto: 'Una sola' }, envio });
+  const [n1, n2] = [await lleva('envio-de-prueba-2'), await lleva('envio-de-prueba-2')];
+  ok('reintentar una nota devuelve la misma', n1.s === 200 && n1.b.id === n2.b.id && db.prepare("SELECT COUNT(*) c FROM central_notas WHERE texto = 'Una sola'").get().c === 1);
   const av = (await pedir('/admin/avisos', { token: desp })).b.avisos;
   ok('Despacho lo ve y contesta', av.length === 1 && (await pedir('/admin/central', { token: desp, c: { avisoId: av[0].id, texto: 'Entendido' } })).s === 200);
+  const cuantas = () => db.prepare('SELECT COUNT(*) c FROM central_respuestas').get().c, van = cuantas();
+  for (let i = 0; i < 2; i++) await pedir('/admin/central', { token: desp, c: { texto: 'De nuevo', envio: 'envio-de-prueba-3' } });
+  ok('reintentar desde Despacho tampoco duplica', cuantas() === van + 1);
+  db.prepare("DELETE FROM central_respuestas WHERE texto = 'De nuevo'").run();
   const conv = (await pedir('/central/mensajes', { ck: ana.ck })).b.conversaciones.find(c => c.companyId === base);
   ok('la respuesta llega, y el aviso queda visto', conv.porLeer === 1 && conv.hilo.length === 2 && !!conv.hilo.find(m => m.de === 'central').vistoEn, conv.hilo.map(m => m.de));
   ok('un chofer no le escribe a la central', [401, 403].includes((await pedir('/admin/central', { token: ch, c: { texto: 'hola' } })).s));

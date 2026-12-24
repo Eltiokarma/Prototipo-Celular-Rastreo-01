@@ -262,8 +262,8 @@ async function sembrarCentral(db, pedir, ahora) {
   }
   for (const u of ['yeny', 'gladys']) { await parte(u); db.prepare('UPDATE central_partes SET creadoEn = ? WHERE dia = ? AND autor = ?').run(ahora - (u === 'yeny' ? 40 : 15) * 6e4, dia(0), u); }
 
-  await dir('/mensajes', { companyIds: ['PUENTE', 'CERROS', 'SURCO'], texto: 'Este domingo de 2 a 4 de la mañana el sistema estará en mantenimiento. No afecta el servicio del día.', clave: 'demo-1' });
-  await yeny('/mensajes', { companyIds: ['TOTORA'], texto: 'Hoy la 31 está saliendo amontonada desde Salida Puno. ¿Pueden espaciar las salidas de la tarde?', clave: 'demo-2' });
+  await dir('/mensajes', { companyIds: ['PUENTE', 'CERROS', 'SURCO'], texto: 'Este domingo de 2 a 4 de la mañana el sistema estará en mantenimiento. No afecta el servicio del día.' });
+  await yeny('/mensajes', { companyIds: ['TOTORA'], texto: 'Hoy la 31 está saliendo amontonada desde Salida Puno. ¿Pueden espaciar las salidas de la tarde?' });
   db.prepare('UPDATE notices SET creadoEn = creadoEn - ?').run(5 * 36e5);
   db.prepare("UPDATE notices SET creadoEn = creadoEn - ? WHERE companyId = 'SURCO'").run(5 * 864e5);
   db.prepare("UPDATE notices SET vistoEn = ?, vistoPor = 'desp-cerros' WHERE companyId = 'CERROS'").run(ahora - 3 * 36e5);

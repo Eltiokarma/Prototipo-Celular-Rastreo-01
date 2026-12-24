@@ -49,7 +49,9 @@ const NUNCA_CACHEAR = [
   /\/informe/,
   /\/creador/,
   // La central de las cooperativas: lleva sesión por cookie, sin Authorization
+  // (en /portal queda si el panel del creador ocupa /central)
   /\/central(\/|$|\?)/,
+  /\/portal(\/|$|\?)/,
   /\/(gps|presencia|trafico|sos|estado)(\/|$|\?)/,
 ];
 

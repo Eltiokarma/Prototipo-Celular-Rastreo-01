@@ -6262,23 +6262,26 @@ function Panel({ session, onLogout, onAuthError, modo, onAlternarModo }) {
   };
   // Contestarle a la central sobre un aviso. Contestar también lo da por
   // visto. Solo se borra lo escrito cuando el servidor dijo que llegó.
-  const [respAviso, setRespAviso] = React.useState(null);   // { id, texto, estado }
+  // `envio` se repite al reintentar lo mismo: si la primera sí había llegado, el
+  // servidor no la anota dos veces. Cambia cuando cambia el texto.
+  const [respAviso, setRespAviso] = React.useState(null);   // { id, texto, estado, envio }
   const responderAviso = async (e) => {
     e.preventDefault();
     const { id, texto, estado } = respAviso;
     if (!texto.trim() || estado === 'va') return;
-    setRespAviso(x => ({ ...x, estado: 'va' }));
+    const envio = respAviso.envio || Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+    setRespAviso(x => ({ ...x, estado: 'va', envio }));
     try {
       const r = await fetch(HTTP_URL + '/admin/central', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.token },
-        body: JSON.stringify({ avisoId: id, texto }),
+        body: JSON.stringify({ avisoId: id, texto, envio }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) return setRespAviso(x => x && ({ ...x, estado: d.error || 'No se pudo enviar. Vuelve a intentarlo.' }));
       setAvisos(a => a.filter(x => x.id !== id)); setRespAviso(null);
     } catch {
-      setRespAviso(x => x && ({ ...x, estado: 'Sin conexión: no se envió. Lo que escribiste sigue aquí.' }));
+      setRespAviso(x => x && ({ ...x, estado: 'Sin conexión: no sabemos si llegó. Envíala otra vez, no se duplica.' }));
     }
   };
 
@@ -7047,7 +7050,7 @@ function Panel({ session, onLogout, onAuthError, modo, onAlternarModo }) {
             <form onSubmit={responderAviso} style={{ flexBasis: '100%', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <input autoFocus aria-label="Tu respuesta a la administración del sistema" maxLength={500}
                 placeholder="Tu respuesta" value={respAviso.texto}
-                onChange={e => { const t = e.target.value; setRespAviso(x => ({ ...x, texto: t })); }}
+                onChange={e => { const t = e.target.value; setRespAviso(x => ({ ...x, texto: t, envio: null })); }}
                 style={{
                   flex: '1 1 240px', minWidth: 0, height: 40, padding: '0 12px', fontSize: 16,
                   background: HUD.surface, color: HUD.fg, border: `1px solid ${HUD.ambarBorde}`,

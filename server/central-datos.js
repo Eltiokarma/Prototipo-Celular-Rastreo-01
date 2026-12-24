@@ -18,6 +18,7 @@
 // suite `central` lo comprueba buscando nombres y códigos en la respuesta.
 'use strict';
 
+const crypto = require('crypto');
 const { hashPassword, idLimpio, idReservado } = require('./base');
 const coop = require('./cooperativas');
 const marca = require('./marca');
@@ -145,6 +146,12 @@ function crearTablas(db) {
       creadoEn INTEGER NOT NULL,
       vistoEn INTEGER,
       vistoPor TEXT
+    );
+    -- Lo ya mandado, para que reintentar no duplique (ver \`envio\`)
+    CREATE TABLE IF NOT EXISTS central_envios (
+      clave TEXT PRIMARY KEY,
+      respuesta TEXT NOT NULL,
+      creadoEn INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_central_respuestas ON central_respuestas (companyId, id);
   `);
@@ -830,12 +837,35 @@ function crearCentral(db, { vivoDe, panelesDe }) {
     const salidos = db.transaction(() => ids.map(companyId => coop.aviso(db, { companyId, texto: t })))();
     return { ok: true, avisos: salidos };
   }
-  function responder({ companyId, noticeId, autor, texto: t }) {
+  // ─── REINTENTAR SIN DUPLICAR ───────────────────────────────
+  // Si la respuesta se perdió en el camino, la página no sabe si llegó y manda
+  // de nuevo con la MISMA clave: acá se contesta lo de la primera vez y no se
+  // hace nada. En la base y no en memoria: entre un intento y otro puede haber
+  // un despliegue. La clave lleva el contenido adentro: si lo cambiaron, es
+  // otro envío y no una repetición.
+  const ENVIO_MS = 24 * 3600_000;
+  const envio = {
+    clave: (e, ...partes) => typeof e === 'string' && /^[\w-]{8,64}$/.test(e)
+      ? crypto.createHash('sha256').update(JSON.stringify([e, ...partes])).digest('hex') : null,
+    ver: (clave) => { const f = clave && db.prepare('SELECT respuesta FROM central_envios WHERE clave = ?').get(clave); return f ? JSON.parse(f.respuesta) : null; },
+    guardar: (clave, r) => { if (clave) db.prepare('INSERT OR IGNORE INTO central_envios (clave, respuesta, creadoEn) VALUES (?, ?, ?)').run(clave, JSON.stringify(r), Date.now()); },
+    podar: () => db.prepare('DELETE FROM central_envios WHERE creadoEn < ?').run(Date.now() - ENVIO_MS),
+  };
+
+  const RESPUESTAS_POR_HORA = 60;   // por cooperativa: más que eso no es una persona escribiendo
+  function responder({ companyId, noticeId, autor, texto: t, envio: e }) {
     const cuerpo = texto(t, 500);
     if (!cuerpo) return { error: 'El mensaje está vacío' };
+    const clave = envio.clave(e, companyId, autor, noticeId || null, cuerpo), ya = envio.ver(clave);
+    if (ya) return { ...ya, repetido: true };
+    if (db.prepare('SELECT COUNT(*) n FROM central_respuestas WHERE companyId = ? AND creadoEn > ?').get(companyId, Date.now() - 3600_000).n >= RESPUESTAS_POR_HORA) {
+      return { error: 'Van demasiados mensajes en la última hora. Espera un rato.', status: 429 };
+    }
     const id = db.prepare('INSERT INTO central_respuestas (companyId, noticeId, autor, texto, creadoEn) VALUES (?, ?, ?, ?, ?)')
       .run(companyId, noticeId || null, autor, cuerpo, Date.now()).lastInsertRowid;
-    return { ok: true, id: Number(id), texto: cuerpo };
+    const r = { ok: true, id: Number(id), texto: cuerpo };
+    envio.guardar(clave, r);
+    return r;
   }
   function leerRespuestas(companyId, quien) {
     return db.prepare('UPDATE central_respuestas SET vistoEn = ?, vistoPor = ? WHERE companyId = ? AND vistoEn IS NULL')
@@ -861,7 +891,7 @@ function crearCentral(db, { vivoDe, panelesDe }) {
     tablero, ruta, clientes, cliente, altaCliente, editarCliente, altaContacto, bajaContacto, altaNota,
     asuntos, asunto, altaAsunto, editarAsunto, moverAsunto,
     borrador, guardarParte, partes, parteVisto,
-    mensajes, mandarAviso, responder, leerRespuestas, pendientes, diaDe, diaValido,
+    mensajes, mandarAviso, responder, leerRespuestas, pendientes, envio, diaDe, diaValido,
   };
 }
 

@@ -143,13 +143,36 @@ const paso = async (n, fn) => { try { await fn(); } catch (e) { ok(n, false, e.m
     await p.locator('dialog button.primario').click(); await p.waitForTimeout(200); await p.screenshot({ path: SHOT + '/pc-32-aviso-confirmar.png' });
     ok('antes de mandar dice a cuántas', /2 cooperativas/.test(await p.innerText('dialog')));
     await p.locator('dialog button.primario').click(); await p.waitForSelector('dialog', { state: 'detached' }); ok('y sale', true);
-    await ir(p, 'asuntos'); await p.locator('button:has-text("Abrir un asunto")').click(); await p.waitForTimeout(400); await p.screenshot({ path: SHOT + '/pc-33-nuevo-asunto.png' });
+    await ir(p, 'asuntos'); await p.locator('button:has-text("+ Asunto")').click(); await p.waitForTimeout(400); await p.screenshot({ path: SHOT + '/pc-33-nuevo-asunto.png' });
     await p.keyboard.press('Escape'); await ir(p, 'hoy');
     await p.context().setOffline(true); await p.waitForSelector('text=Sin conexión con el servidor', { timeout: 25000 }); await foto(p, 'pc-34-sin-conexion');
     ok('sin red dice de qué hora es lo que se ve', /es de las \d/.test(await p.innerText('.sinred')));
     await p.context().close();
   });
   if (h) await h.context().close();
+  console.log('\nCUANDO ALGO SALE MAL');
+  await paso('tropiezos', async () => {
+    const p = await abrir(1440, 900, 'gladys');
+    // La nota llega, la respuesta se pierde, y la persona vuelve a apretar
+    await ir(p, resolver('cooperativas/PUENTE'));
+    let perdida = false;
+    await p.route('**/central/clientes/*/notas', async (r) => { if (perdida) return r.continue(); perdida = true; await r.fetch(); await r.abort(); });
+    await p.locator('main textarea').first().fill('Quedamos para el sábado a las 7'); await p.locator('button:has-text("Anotar")').click();
+    await p.waitForSelector('text=no se duplica'); ok('si la respuesta se pierde, no dice ni que sí ni que no', true);
+    await p.locator('button:has-text("Anotar")').click(); await p.waitForSelector('[role=table] >> text=Quedamos para el sábado a las 7');
+    ok('y mandarla otra vez no la duplica', await p.locator('[role=table] >> text=Quedamos para el sábado a las 7').count() === 1);
+    // El campo de fecha pasa por años imposibles mientras se teclea
+    await ir(p, 'asuntos/2'); const fecha = p.locator('main input[type=date]');
+    await fecha.fill('0002-03-09'); await p.waitForTimeout(1000); const quejas = await p.locator('main [role=alert]').count();
+    await fecha.fill('2027-03-09'); await p.waitForTimeout(1500); await p.reload(); await p.waitForSelector('main input[type=date]');
+    ok('la fecha se guarda sola, y la que está a medias no', quejas === 0 && await fecha.inputValue() === '2027-03-09', [quejas, await fecha.inputValue()]);
+    await p.evaluate(() => { location.hash = '#/%'; }); await p.waitForTimeout(400);
+    ok('un enlace mal copiado abre Hoy, no una página en blanco', await p.locator('main h1').count() === 1 && /Hoy/.test(await p.innerText('main h1')));
+    await ir(p, 'partes'); await p.locator('button:has-text("Corregir")').click(); await p.locator('main textarea').last().fill('Esto es privado');
+    await p.locator('header button:has-text("Salir")').click(); await p.waitForSelector('input[autocomplete=username]');
+    ok('al salir no queda el borrador en la computadora', await p.evaluate(() => !JSON.stringify({ ...sessionStorage }).includes('privado')));
+    await p.context().close();
+  });
   console.log('\nVACÍA, EL PRIMER DÍA');
   await paso('vacía', async () => {
     const [a, b] = await Promise.all([abrir(1440, 900, 'direccion', { api: vacio.API }), abrir(390, 844, 'yeny', { api: vacio.API })]);

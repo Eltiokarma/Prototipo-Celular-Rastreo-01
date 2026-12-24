@@ -329,16 +329,23 @@ const BASE = location.pathname.replace(/\/+$/, '');
 // `sinRed` separa «el servidor dijo que no» de «no sabemos si llegó»: son dos
 // mensajes distintos para el que apretó Enviar.
 let alSalir = () => {};
+const alAzar = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+// Lo que no sabemos si llegó, con la clave que llevaba: si se manda lo mismo
+// otra vez va con la misma, y el servidor no lo hace dos veces.
+const enDuda = new Map();
 async function pedir(ruta, cuerpo) {
   let res;
+  const que = cuerpo === undefined ? null : ruta + JSON.stringify(cuerpo), envio = que && (enDuda.get(que) || alAzar());
+  if (que) enDuda.set(que, envio);
   try {
     res = await fetch(BASE + ruta, cuerpo === undefined ? { credentials: 'same-origin' } : {
       method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo),
+      headers: { 'Content-Type': 'application/json', 'X-Envio': envio }, body: JSON.stringify(cuerpo),
     });
   } catch (e) {
     throw Object.assign(new Error('No hay conexión con el servidor.'), { sinRed: true });
   }
+  if (res.status < 500) enDuda.delete(que);
   const datos = await res.json().catch(() => ({}));
   if (res.status === 401 && ruta !== '/login') { alSalir(); throw new Error(datos.error || 'Tu sesión terminó.'); }
   if (!res.ok) throw Object.assign(new Error(datos.error || 'El servidor no pudo hacerlo.'), { status: res.status, sinRed: res.status >= 500 });
@@ -494,7 +501,7 @@ function NoLlego({ error, traer }) {
   return <div className="aviso rojo" role="alert"><p>{error.sinRed ? 'No pudimos traer esto. Revisa tu conexión: no quiere decir que no haya datos.' : error.message}</p>
     <p style={{ marginTop: 10 }}><Boton onClick={traer}>Reintentar</Boton></p></div>;
 }
-const Fallo = ({ e, dudoso }) => !e ? null : <p className="falta" role="alert">{e.sinRed ? (dudoso || 'No sabemos si llegó. Vuelve a intentarlo.') : e.message}</p>;
+const Fallo = ({ e, dudoso }) => !e ? null : <p className="falta" role="alert">{e.sinRed ? (dudoso || 'No sabemos si llegó. Vuelve a intentarlo: no se duplica.') : e.message}</p>;
 function Dialogo({ titulo, alCerrar, children }) {
   const ref = useRef(null);
   useEffect(() => { const d = ref.current; d.showModal(); return () => d.close(); }, []);
@@ -592,7 +599,7 @@ function Marco({ yo, pend, tab, sitio, children, alCuenta }) {
       <Boton clase="fantasma soloCelu" style={{ marginLeft: 'auto', width: 44, padding: 0 }} aria-label="Mi cuenta" onClick={alCuenta}><Icono n="persona" /></Boton>
       <Boton clase="fantasma soloAncha" onClick={cerrarSesion}><Icono n="salir" tam={17} />Salir</Boton>
     </header>
-    {sos.slice(0, 2).map(a => <div key={a.id} className="franja sos" role="alert"><span className="negra">SOS</span><span>{[a.routeId, a.cooperativa, a.desde && `${hace(a.desde, t.ahora)}, nadie lo atendió`].filter(Boolean).join(' · ')}</span><a className="boton" href={destino(a)}>Ver<span className="soloAncha">la ruta</span></a></div>)}
+    {sos.slice(0, 2).map(a => <div key={a.id} className="franja sos" role="alert"><span className="negra">SOS</span><span>{[a.routeId, a.cooperativa, a.desde && `${hace(a.desde, t.ahora)}, nadie lo atendió`].filter(Boolean).join(' · ')}</span><a className="boton" href={destino(a)}>Ver <span className="soloAncha">la ruta</span></a></div>)}
     {tab.error && t && <SinRed desde={tab.en} />}</div>
     <div className="marco">
       <nav className="riel" aria-label="Secciones"><div>{GRUPOS.map(([g, items]) => <div key={g} className="grupo"><div className="rotulo">{g}</div>
@@ -1068,16 +1075,16 @@ function Mensajes({ yo, quien, alLeer }) {
 }
 function NuevoAviso({ cs, inicio, alCerrar }) {
   const [a, setA] = useState(new Set(inicio.a)), [t, setT] = useState(inicio.t), [paso, setPaso] = useState(inicio.t ? 2 : 1), [falta, setFalta] = useState(false);
-  const x = useAccion(), clave = useRef(Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16)).join(''));
+  const x = useAccion();
   const nombres = cs.filter(c => a.has(c.companyId)).map(c => c.nombre);
   const tocar = (id) => { const s = new Set(a); s.has(id) ? s.delete(id) : s.add(id); setA(s); };
-  return <Dialogo titulo="Nuevo aviso" alCerrar={() => alCerrar()}><form noValidate onSubmit={e => { e.preventDefault(); if (!a.size || !t.trim()) { setFalta(true); return; } if (paso === 1) { setPaso(2); return; } x.correr(async () => { await pedir('/mensajes', { companyIds: [...a], texto: t, clave: clave.current }); alCerrar(true); }); }}>
+  return <Dialogo titulo="Nuevo aviso" alCerrar={() => alCerrar()}><form noValidate onSubmit={e => { e.preventDefault(); if (!a.size || !t.trim()) { setFalta(true); return; } if (paso === 1) { setPaso(2); return; } x.correr(async () => { await pedir('/mensajes', { companyIds: [...a], texto: t }); alCerrar(true); }); }}>
     <h2 className="negra">{paso === 1 ? 'Nuevo aviso' : `¿Lo mandamos a ${n1(a.size, 'cooperativa', 'cooperativas')}?`}</h2>
     {paso === 1 ? <><label className="campo"><span>Mensaje</span><textarea autoFocus maxLength={500} value={t} onChange={e => setT(e.target.value)} /><small className="dato">{t.length} de 500</small>{falta && !t.trim() && <span className="falta">Escribe el mensaje</span>}</label>
       <fieldset><legend className="campoTitulo">Para quién</legend><label className="marcar"><input type="checkbox" checked={a.size === cs.length} ref={el => { if (el) el.indeterminate = a.size > 0 && a.size < cs.length; }} onChange={e => setA(new Set(e.target.checked ? cs.map(c => c.companyId) : []))} />Todas ({cs.length})</label>
         <div style={{ maxHeight: 220, overflowY: 'auto', borderTop: '1px solid var(--divider)' }}>{cs.map(c => <label key={c.companyId} className="marcar"><input type="checkbox" checked={a.has(c.companyId)} onChange={() => tocar(c.companyId)} />{c.nombre}</label>)}</div>{falta && !a.size && <p className="falta">Elige al menos una</p>}</fieldset></>
       : <><p>Lo van a ver en su panel de Despacho: <b>{nombres.join(', ')}</b>. Un aviso enviado no se puede retirar.</p><div className="aviso"><p className="prosa">{t}</p></div></>}
-    <Fallo e={x.error} dudoso="No sabemos si salió. Vuelve a mandarlo: no se duplica." />
+    <Fallo e={x.error} dudoso="No sabemos si salió. Mándalo otra vez tal cual: no se duplica. Si lo cambias, pueden llegarles los dos." />
     <div className="juntos"><button className="boton primario" aria-busy={x.ocupado || undefined}>{x.ocupado ? 'Mandando…' : paso === 1 ? 'Revisar' : `Mandar a ${a.size}`}</button><Boton onClick={() => paso === 2 ? setPaso(1) : alCerrar()}>{paso === 2 ? 'Volver a editar' : 'Cancelar'}</Boton></div></form></Dialogo>;
 }
 

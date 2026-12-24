@@ -7554,12 +7554,12 @@ app.post('/admin/central', requireDispatch, (req, res) => {
     if (!aviso) return res.status(404).json({ error: 'Ese aviso no existe' });
   }
   const r = central.responder({ companyId: req.empresa, noticeId: aviso ? aviso.id : null,
-    autor: req.dispatchUser.unitId, texto: req.body?.texto });
-  if (r.error) return res.status(400).json({ error: r.error });
+    autor: req.dispatchUser.unitId, texto: req.body?.texto, envio: req.body?.envio });
+  if (r.error) return res.status(r.status || 400).json({ error: r.error });
   if (aviso && !aviso.vistoEn) {
     db.prepare('UPDATE notices SET vistoEn = ?, vistoPor = ? WHERE id = ?').run(Date.now(), req.dispatchUser.unitId, aviso.id);
   }
-  audit(req.dispatchUser.unitId, 'mensaje_a_central', aviso ? String(aviso.id) : null, r.texto.slice(0, 80), aviso ? aviso.routeId : null);
+  if (!r.repetido) audit(req.dispatchUser.unitId, 'mensaje_a_central', aviso ? String(aviso.id) : null, r.texto.slice(0, 80), aviso ? aviso.routeId : null);
   res.json({ ok: true });
 });
 
