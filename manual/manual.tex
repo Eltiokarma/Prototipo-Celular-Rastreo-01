@@ -142,7 +142,7 @@
   \end{tikzpicture}%
   \includegraphics[width=2.6cm]{img/logo}\par
   \vspace{2.6cm}
-  {\large\color{marca}\bfseries CONTROL DE FLOTA PARA COOPERATIVAS DE TRANSPORTE}\par\vspace{12pt}
+  {\large\color{marca}\bfseries CONTROL DE FLOTA PARA EMPRESAS DE TRANSPORTE}\par\vspace{12pt}
   {\fontsize{50}{54}\selectfont\bfseries\color{tinta} Micros Tempo}\par\vspace{8pt}
   {\fontsize{26}{30}\selectfont\color{tinta2} Manual de usuario}\par\vspace{22pt}
   {\large\color{tenue} Para el chofer, el cobrador, Despacho, la gerencia\\y la central que administra el sistema.}\par
@@ -176,13 +176,13 @@ falta leer el manual entero: cada uno va a su capítulo.
 Chofer & Mirar de reojo, manejando, cuánto le lleva la combi de adelante y la de atrás; avisar tráfico; pedir ayuda; hablar con la ruta y con Despacho. & Capítulos \ref{cap:ideas} y \ref{cap:chofer} \\
 Cobrador & Lo mismo que el chofer, desde su propio celular, sin que su GPS cuente. & Capítulo \ref{cap:cobrador} \\
 Despacho & Operar el día: ver la flota en el mapa, atender emergencias, escribirle a una combi, dar de alta a la gente, sacar informes. & Capítulos \ref{cap:ideas} y \ref{cap:despacho} \\
-Gerencia & Todo lo de Despacho más los números del período y las combis; la de toda la cooperativa, también los datos de la empresa. & Capítulo \ref{cap:gerencia} \\
-Central & Dar de alta cooperativas, dibujar sus recorridos, respaldar la base y mirar la salud del sistema. & Capítulo \ref{cap:central} y el anexo \ref{cap:operacion} \\
+Gerencia & Todo lo de Despacho más los números del período y las combis; la de toda la empresa, también corrige sus datos. & Capítulo \ref{cap:gerencia} \\
+Central & Dar de alta empresas de transporte, dibujar sus recorridos, respaldar la base y mirar la salud del sistema. & Capítulo \ref{cap:central} y el anexo \ref{cap:operacion} \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-Las capturas son del sistema funcionando, con una cooperativa inventada para el
+Las capturas son del sistema funcionando, con una empresa de transporte inventada para el
 manual: \emph{Transportes Altiplano}, con dos rutas por calles de Juliaca
 (la 18A, \emph{Norte \idavuelta{} Taparachi}, y la 18B), trece combis y quince
 personas. Los nombres, placas y números son de mentira.
@@ -203,7 +203,7 @@ nuevo primero. Cada línea dice dónde está explicado.
 \midrule
 Chofer & \textbf{El reloj marcador}: en la app Android se sale a ruta manteniendo apretado un reloj, que sella tu tarjeta con la hora. & \pageref{sec:reloj} \\
 Chofer & \textbf{Teléfonos de emergencia}: policía, ambulancia, bomberos, serenazgo y tu central, a un toque, en la app y en la web. & \pageref{sec:telefonos} \\
-Chofer & \textbf{Tu velocidad}: si la cooperativa la mide y tú lo aceptaste, la ves tú y nadie más. & \pageref{sec:velocidad} \\
+Chofer & \textbf{Tu velocidad}: si la empresa la mide y tú lo aceptaste, la ves tú y nadie más. & \pageref{sec:velocidad} \\
 Chofer & \textbf{Perfil}, ordenado por filas, y una ayuda \boton{?} que explica cada pantalla. & \pageref{sec:perfil} \\
 Chofer & \textbf{Avisos en ruta}: con la pantalla apagada, un tono distinto para \emph{apura}, \emph{afloja}, \emph{Despacho escribió} y \emph{sin señal}. En Perfil se elige \boton{Sonido}, \boton{Zumbido} (solo vibra) o \boton{Apagado}. & \pageref{sec:sonidos} \\
 Chofer & \textbf{El teléfono avisa cuando Despacho escribe}, aunque la app esté atrás o la pantalla apagada. Tocar el aviso abre ese chat. & \pageref{sec:avisodespacho} \\
@@ -237,7 +237,7 @@ de adelante y cuánto la de atrás. El objetivo es que las combis salgan
 parejas —ni pegadas una a la otra (el \emph{pelotón}, que se reparte los
 pasajeros y deja paraderos vacíos) ni muy separadas—.
 
-Además, la cooperativa ve la flota entera en un mapa, recibe las emergencias
+Además, la empresa de transporte ve la flota entera en un mapa, recibe las emergencias
 al instante, habla con cada combi y cuenta las vueltas, las horas y el
 cumplimiento de cada unidad, sin planillas.
 
@@ -258,7 +258,7 @@ cumplimiento de cada unidad, sin planillas.
 \section{Dónde se entra}
 
 Todo vive en una misma dirección de internet, la que entrega la central al dar
-de alta la cooperativa. Por ejemplo, si la dirección es
+de alta la empresa. Por ejemplo, si la dirección es
 \texttt{https://flota.ejemplo.pe}:
 
 \begin{center}
@@ -690,7 +690,7 @@ lo cierra, con:
 
 \begin{itemize}
   \item \boton{LLAMAR A LA CENTRAL}: una llamada común al teléfono de la
-    central de la cooperativa.
+    central de la empresa.
   \item \boton{MANDAR SMS A LA CENTRAL CON TU POSICIÓN}: un mensaje de texto ya
     escrito, con la combi, el nombre, la posición y un enlace al mapa. Sólo
     hay que tocar enviar.
@@ -698,8 +698,8 @@ lo cierra, con:
     (ambulancia) y \textbf{116} Bomberos.
 \end{itemize}
 
-El número de la central lo carga la gerencia de la cooperativa (Gestión \flecha Empresa) y el
-teléfono lo guarda al entrar, así sirve sin datos. Si la cooperativa no lo
+El número de la central lo carga la gerencia de la empresa (Gestión \flecha Empresa) y el
+teléfono lo guarda al entrar, así sirve sin datos. Si la empresa no lo
 cargó, el panel lo dice y quedan los números de emergencia.
 
 \begin{importante}
@@ -712,7 +712,7 @@ ese momento, la pantalla lo dice: \textbf{no supongas que llegó} si no viste
 \label{sec:telefonos}
 
 \begin{minipage}[t]{0.64\textwidth}\vspace{0pt}
-El SOS le avisa a \textbf{tu cooperativa}. Para llamar a la policía o a una
+El SOS le avisa a \textbf{tu empresa}. Para llamar a la policía o a una
 ambulancia está el \textbf{botón del teléfono}, en la puerta y en las pantallas
 de ruta, en la web y en la app. Abre una lista y con un toque queda marcado:
 
@@ -734,7 +734,7 @@ desliza el SOS.
 \section{Tu velocidad}
 \label{sec:velocidad}
 
-Aparece solo si tu cooperativa mide la velocidad \textbf{y} tú marcaste esa
+Aparece solo si tu empresa mide la velocidad \textbf{y} tú marcaste esa
 casilla al firmar tu consentimiento (sección \ref{sec:caja}). En la app está en
 Perfil \flecha \rotulo{Tu velocidad}; en la web, en la puerta.
 
@@ -840,7 +840,7 @@ y saliste. Lo demás son filas que se abren:
 \midrule
 Ver todos los números & El detalle de tus vueltas y tus brechas. \\
 Lo que Despacho ve de ti & Los mismos datos que tiene Despacho, para que no haya sorpresas. \\
-Tu velocidad & Solo si la cooperativa la mide y tú lo aceptaste (sección \ref{sec:velocidad}). \\
+Tu velocidad & Solo si la empresa la mide y tú lo aceptaste (sección \ref{sec:velocidad}). \\
 Avisos en ruta & Sonido, zumbido o apagado (sección siguiente). \\
 GPS y batería & Si el GPS está prendido, si el permiso está dado y si la batería limita la app, con el botón para arreglar cada uno. También, cómo se usa tu ubicación. \\
 Pantalla & Automática, día o noche. \\
@@ -975,7 +975,7 @@ La app manda la posición con la pantalla apagada sólo si Android la deja.
 Al instalarla hay que darle cinco permisos; se hace una vez por teléfono.
 
 \begin{enumerate}
-  \item \textbf{Instalar la app.} Si la cooperativa te mandó un enlace de
+  \item \textbf{Instalar la app.} Si tu empresa te mandó un enlace de
     \textbf{Google Play}, se instala desde ahí, como cualquier otra, y se
     actualiza sola. Si te mandó el archivo (la APK), la primera vez Android pide permiso para \emph{instalar apps
     desconocidas} desde Archivos o desde el navegador. Se activa
@@ -1092,8 +1092,8 @@ La figura \ref{fig:d02-panel} es el panel con la ruta 18A en marcha. Tiene
 cuatro partes:
 
 \begin{description}[leftmargin=0pt,labelsep=0.6em,itemsep=4pt]
-  \item[La cabecera.] El nombre y el logo de la cooperativa; el selector de
-    \textbf{ruta} (el supervisor ve todas las de la cooperativa); el estado,
+  \item[La cabecera.] El nombre y el logo de la empresa; el selector de
+    \textbf{ruta} (el supervisor ve todas las de la empresa); el estado,
     \rotulo{en vivo · 7 en ruta · 1 sin señal · 1 ausente}; el
     \textbf{objetivo de brecha} vigente; \boton{Gestión} (que en Gestión se
     vuelve \boton{Mapa en vivo}), el botón de la luna (el tema noche) y
@@ -1263,7 +1263,7 @@ diez segundos. Al cobrador no le avisa: lo ve al abrir el chat.
 
 El chat se guarda \textbf{30 días}: después se borra entero, salvo los SOS y
 lo marcado como evidencia. Las fotos y las notas de voz tienen además un tope
-de \textbf{1500 de cada una por cooperativa}: si se pasa antes de los 30
+de \textbf{1500 de cada una por empresa}: si se pasa antes de los 30
 días, las más viejas pierden el contenido y queda la burbuja, \emph{ya no
 disponible}. Si una sirve de prueba (la foto de
 un choque, un audio de una amenaza), al pasar el mouse por el mensaje aparece
@@ -1322,7 +1322,7 @@ se vea esa campana, un SOS puede pasar sin ruido.
 
 \section{Avisos de la central}
 
-Cuando la central necesita avisarle algo a la cooperativa (un pago, un
+Cuando la central necesita avisarle algo a la empresa (un pago, un
 mantenimiento), aparece una franja ámbar arriba del panel hasta que alguien
 toca \boton{Marcar visto}. Queda registrado quién lo vio y cuándo. Con
 \boton{Responder} se le contesta a la central ahí mismo; responder también lo da
@@ -1351,8 +1351,8 @@ el del sol lo devuelve. El panel recuerda la elección.
 \section{Gestión}
 
 \boton{Gestión} abre el espacio de administración, con un menú a la izquierda
-en tres grupos: \emph{Operación del día}, \emph{Ruta y medición} y \emph{La
-cooperativa}. Al lado de cada pestaña, cuántos hay (personas, vehículos,
+en tres grupos: \emph{Operación del día}, \emph{Ruta y medición} y
+\emph{Administración}. Al lado de cada pestaña, cuántos hay (personas, vehículos,
 rutas). \boton{$\langle$ Volver al mapa}, arriba del menú, o \boton{Mapa en
 vivo}, en la cabecera, regresan al panel. Mientras se está en Gestión el mapa
 sigue andando por detrás, y un SOS se ve igual.
@@ -1440,7 +1440,7 @@ abrirlo:
   \item \boton{Anotar firma}, con la fecha del papel y si \boton{Marcó la caja
     negra} (va aparte: se puede firmar lo demás y no eso);
   \item \boton{Lo retiró}, con cómo lo pidió (retirarlo no apaga nada: lo
-    anota, y qué hacer es decisión de la cooperativa);
+    anota, y qué hacer es decisión de la empresa);
   \item el enlace \emph{(abrir para imprimir)} al formulario.
 \end{itemize}
 
@@ -1454,7 +1454,7 @@ versión anterior: los \textbf{lugares puntuales del turno} (dónde salió a rut
 se ausentó o terminó, que suele ser su casa) y las \textbf{marcas automáticas}
 («GPS sospechoso», «entrada tardía»…), que son avisos para que una persona los
 mire y no deciden nada solas. Quien firmó una versión vieja tiene que firmar la
-nueva. La cooperativa guarda el original firmado y le da una copia; la hoja de
+nueva. La empresa guarda el original firmado y le da una copia; la hoja de
 registro y los demás formularios están en la carpeta \texttt{legal/}.
 \end{importante}
 
@@ -1466,18 +1466,18 @@ explica cada archivo. Queda en la Actividad quién lo bajó.
 
 \subsection{Vehículos}
 
-Las combis de la cooperativa, su placa, quién va arriba, quiénes la pueden
+Las combis de la empresa, su placa, quién va arriba, quiénes la pueden
 manejar, y su estado:
 \enverde{n arriba} (hay gente con la app abierta), \enambar{en línea} (la
 combi está en el mapa aunque nadie tenga la pantalla abierta) o
 \rotulo{parada}.
 
 El \textbf{supervisor} (la cuenta de Despacho sin ruta fija) puede
-\textbf{pasar una combi a otra ruta} de la cooperativa con el selector de la
+\textbf{pasar una combi a otra ruta} de la empresa con el selector de la
 columna \rotulo{Ruta}. Pide confirmación: si la combi está andando, la vuelta a
 medias se pierde, su gente pasa con ella y su turno sigue en la ruta nueva.
 
-\pc{d09-vehiculos}{Los vehículos de la cooperativa.}
+\pc{d09-vehiculos}{Los vehículos de la empresa.}
 
 \subsection{Turnos}
 
@@ -1524,7 +1524,7 @@ Una tarjeta por ruta con:
     descarta las vueltas en curso, que se venían midiendo con el otro dibujo.
 \end{itemize}
 
-\pc{d11-rutas}{Las rutas de la cooperativa.}
+\pc{d11-rutas}{Las rutas de la empresa.}
 
 \subsubsection*{El trazador}
 
@@ -1622,12 +1622,12 @@ el período, con qué se midió y en qué huso horario están las horas.
 
 \subsection{Empresa y Actividad}
 
-\textbf{Empresa} muestra los datos de la cooperativa, entre ellos la
+\textbf{Empresa} muestra el nombre, el RUC y el contacto, y también la
 \textbf{central para emergencias} (el número al que llama o manda el SMS un
 chofer cuyo SOS no salió) y el del \textbf{serenazgo}. Los corrige la gerencia.
 
 \textbf{Actividad} es el registro de todo lo que se hizo en el panel de esta
-cooperativa: altas, cambios de clave, cambios de objetivo, correcciones de
+empresa: altas, cambios de clave, cambios de objetivo, correcciones de
 horas, evidencia, SOS, avisos del sistema; y del mando de las combis:
 \emph{tomó la combi que manejaba} (un relevo) y \emph{salió a ruta solo en}
 (la app vio al chofer manejando sin haber salido y nadie contestó el aviso).
@@ -1640,7 +1640,7 @@ de sesión, bloqueos) 90 días; \textbf{operación} (desvíos, SOS, relevos,
 GPS sospechoso) un año; \textbf{gestión} (altas, bajas, claves, correcciones
 de horas, evidencia) dos años.
 
-\pc{d17-actividad}{La actividad de la cooperativa.}
+\pc{d17-actividad}{La actividad de la empresa.}
 
 % ════════════════════════════════════════════════════════════════════════
 \chapter{Gerencia}
@@ -1652,16 +1652,16 @@ cuenta (la da de alta la central), y ve todo lo que ve Despacho. Además:
 \begin{itemize}
   \item administra los \textbf{activos}: da de alta las combis con su placa;
   \item tiene la pestaña \textbf{Números}, con el cumplimiento del período;
-  \item si su cuenta es de \textbf{toda la cooperativa}: corrige los datos y
-    el logo de la empresa, carga el \textbf{teléfono de la central para
+  \item si su cuenta es de \textbf{toda la empresa}: corrige sus datos y
+    su logo, carga el \textbf{teléfono de la central para
     emergencias} y decide sobre la \textbf{caja negra};
   \item cambia la clave de las cuentas de Despacho (un Despacho no puede
     tocar la de otro).
 \end{itemize}
 
-La cuenta de gerencia puede abarcar toda la cooperativa o una sola ruta. La de
+La cuenta de gerencia puede abarcar toda la empresa o una sola ruta. La de
 una sola ruta ve la empresa pero no la puede corregir: los datos, el logo y el
-teléfono de emergencias son de la cooperativa entera. Despacho no puede tocarla: buena parte de lo que mira la gerencia es el
+teléfono de emergencias son de la empresa entera. Despacho no puede tocarla: buena parte de lo que mira la gerencia es el
 trabajo de Despacho.
 
 \section{Dar de alta una combi}
@@ -1674,26 +1674,26 @@ descripción. \boton{+ Vehículo} la crea en la ruta elegida.
 
 \section{La empresa y su logo}
 
-En \textbf{Empresa}, la gerencia de toda la cooperativa corrige el nombre, el RUC y el contacto, y sube
+En \textbf{Empresa}, la gerencia de toda la empresa corrige el nombre, el RUC y el contacto, y sube
 el \textbf{logo} (PNG, JPG o WEBP; se achica solo). También carga el
 \textbf{Teléfono de la central para emergencias}: el número que el chofer
 llama, o al que manda el SMS con su posición, cuando su SOS no sale por
 internet (sección \ref{sec:sos}). \textbf{Conviene cargarlo el primer día}: sin
 él, al chofer sólo le quedan el 105, el 106 y el 116. El logo es lo que ven los
-choferes y el panel: es la señal de que el sistema es de su cooperativa. Sin
+choferes y el panel: es la señal de que el sistema es de su empresa. Sin
 logo se muestran las iniciales.
 
 El \textbf{teléfono del serenazgo} es opcional y cambia según la municipalidad
 del distrito. Cargado, les aparece a los choferes entre los teléfonos de
 emergencia (sección \ref{sec:telefonos}).
 
-\pc{g03-empresa}{Los datos y el logo de la cooperativa.}
+\pc{g03-empresa}{Los datos y el logo de la empresa.}
 
 \section{Velocidad y caja negra}
 \label{sec:caja}
 
 Está en \textbf{Empresa}, más abajo, y solo la ve la gerencia de toda la
-cooperativa. Viene \textbf{apagada}. Prendida, guarda por dónde y a qué velocidad
+empresa. Viene \textbf{apagada}. Prendida, guarda por dónde y a qué velocidad
 va cada combi, para poder reconstruir un accidente.
 
 \begin{itemize}
@@ -1705,13 +1705,13 @@ va cada combi, para poder reconstruir un accidente.
     accidente sin SOS}, con la combi, la hora y qué pasó. Solo alcanza las
     últimas 72 horas y no se puede deshacer.
   \item \boton{Bajar} descarga lo congelado. Cada descarga queda en la Actividad.
-  \item \textbf{El límite} es uno para toda la cooperativa; viene en 50 km/h.
+  \item \textbf{El límite} es uno para toda la empresa; viene en 50 km/h.
 \end{itemize}
 
 \begin{importante}[Es de los dos lados]
 La gerencia \textbf{no ve los excesos de cada chofer}: los ve cada uno en su
 Perfil. Solo se guarda la velocidad de quien marcó la casilla en su
-consentimiento. Y si la policía o la fiscalía piden lo guardado, la cooperativa
+consentimiento. Y si la policía o la fiscalía piden lo guardado, la empresa
 tiene que entregarlo, la favorezca o no. Antes de prenderla, que los choferes lo
 sepan y que un abogado revise los formularios.
 \end{importante}
@@ -1721,7 +1721,7 @@ sepan y que un abogado revise los formularios.
 \section{Números}
 
 Los números del período —\boton{7 días}, \boton{14 días} o \boton{30 días}—,
-de toda la cooperativa o de una ruta. Un «día» es un día de calendario: «7
+de toda la empresa o de una ruta. Un «día» es un día de calendario: «7
 días» son los últimos siete contando hoy.
 
 \begin{itemize}
@@ -1759,7 +1759,7 @@ ruta, la misma con la que se calcula el objetivo automático.
 \chapter{La central}
 \label{cap:central}
 
-La central es el nivel de arriba de todas las cooperativas: quien vende,
+La central es el nivel de arriba de todas las empresas de transporte: quien vende,
 instala y mantiene el sistema. Su panel es una herramienta interna: sobria, sin
 marca y sin «recordarme».
 
@@ -1772,58 +1772,58 @@ muere al cerrar la pestaña.
 
 \pc[0.6]{k01-creador-entrar}{La entrada al panel de la central.}
 
-\section{Cooperativas}
+\section{Empresas de transporte}
 
-La lista de cooperativas, cada una con sus rutas, sus combis, su gente, las
+La lista de empresas, cada una con sus rutas, sus combis, su gente, las
 \emph{unidades-día} del mes (cuántas combis trabajaron cuántos días: es lo que
 se cobra), su última señal y sus cuentas.
 
-\pc{k02b-cooperativas}{Las cooperativas del sistema.}
+\pc{k02b-cooperativas}{Las empresas del sistema.}
 
-\subsection{Una cooperativa nueva}
+\subsection{Una empresa nueva}
 
-\boton{+ Nueva cooperativa} pide el \textbf{código} (no se puede cambiar
+\boton{+ Nueva empresa} pide el \textbf{código} (no se puede cambiar
 después: de él cuelga todo), el nombre, el RUC y el contacto, la
 \textbf{primera ruta} con su nombre, y la \textbf{cuenta de Despacho} con su
 clave. La ruta y la cuenta son opcionales, pero conviene cargarlas acá: sin
 ruta nadie se puede conectar y sin Despacho no hay quién administre. La clave
 se ve una sola vez: hay que anotarla para dictarla.
 
-\pc{k03-nueva-cooperativa}{El alta de una cooperativa.}
+\pc{k03-nueva-cooperativa}{El alta de una empresa.}
 
 \subsection{Administrar}
 
-\boton{Administrar} abre la tarjeta de una cooperativa:
+\boton{Administrar} abre la tarjeta de una empresa:
 
 \begin{itemize}
   \item \textbf{Datos}: nombre, RUC y contacto.
   \item \textbf{Logo}: el mismo que puede subir su gerencia.
-  \item \textbf{Aviso a la cooperativa}: un mensaje que aparece como franja
+  \item \textbf{Aviso a la empresa}: un mensaje que aparece como franja
     ámbar en su panel de Despacho hasta que alguien lo marque visto (por
     ejemplo, un pago pendiente). Puede ir a una sola ruta. No toca el chat de
     los choferes.
   \item \textbf{Cuenta de Despacho}: crearla o restablecerle la clave (sus
-    sesiones abiertas se cierran). Queda en la actividad de esa cooperativa.
+    sesiones abiertas se cierran). Queda en la actividad de esa empresa.
   \item \textbf{Ruta nueva}: el código y el nombre; el recorrido se dibuja
     después, en \boton{RUTAS}.
   \item \textbf{Cuenta de gerencia}: crearla o restablecerla, con alcance a
-    toda la cooperativa o a una ruta.
+    toda la empresa o a una ruta.
 \end{itemize}
 
-\pc{k09-aviso}{La tarjeta de una cooperativa, con un aviso pendiente.}
+\pc{k09-aviso}{La tarjeta de una empresa, con un aviso pendiente.}
 
 \subsection{Suspender}
 
-\boton{Suspender} saca de circulación a una cooperativa entera: desde ese
+\boton{Suspender} saca de circulación a una empresa entera: desde ese
 momento nadie de ella puede entrar, y las sesiones que estaban abiertas se
 cierran en menos de un minuto. La
-confirmación dice el nombre de la cooperativa que se va a suspender. Se puede
+confirmación dice el nombre de la empresa que se va a suspender. Se puede
 reactivar.
 
 \section{Rutas: los trazados}
 
-En \boton{RUTAS} se eligen la cooperativa, la ruta y el \textbf{trazado}. Acá
-se dibujan los recorridos al dar de alta una cooperativa (Despacho a lo sumo
+En \boton{RUTAS} se eligen la empresa, la ruta y el \textbf{trazado}. Acá
+se dibujan los recorridos al dar de alta una empresa (Despacho a lo sumo
 corrige).
 
 \begin{itemize}
@@ -1861,7 +1861,7 @@ a un respaldo está en el anexo \ref{cap:operacion}.
 \section{Sistema}
 
 La salud del servidor: hace cuánto está encendido, el último respaldo, las
-unidades en el mapa, las conexiones, cooperativas, rutas, combis y personas, el
+unidades en el mapa, las conexiones, empresas, rutas, combis y personas, el
 tamaño de la base y la memoria. Arriba, los avisos de riesgo:
 
 \begin{itemize}
@@ -1870,7 +1870,7 @@ tamaño de la base y la memoria. Arriba, los avisos de riesgo:
     producción el servidor directamente no arranca así (anexo
     \ref{cap:operacion}).
   \item \enambar{UN SOLO FACTOR}: el panel entra sólo con clave. Es el nivel
-    que puede crear y suspender cooperativas.
+    que puede crear y suspender empresas.
   \item \enambar{ATENCIÓN}: lo mismo que contesta \texttt{/salud} (poco disco,
     un respaldo viejo, la copia afuera que falla).
 \end{itemize}
@@ -1882,22 +1882,22 @@ una computadora, no en el servidor de verdad.
 
 \section{Actividad}
 
-Lo que pasó en todas las cooperativas juntas: es el único lugar del sistema
+Lo que pasó en todas las empresas juntas: es el único lugar del sistema
 donde se ven así. Las acciones de la central figuran como \textbf{CREADOR}.
 
-\pc{k08-actividad}{La actividad de todas las cooperativas.}
+\pc{k08-actividad}{La actividad de todas las empresas.}
 
 \section{Equipo: quién entra al portal}
 
 La clave de este panel no se comparte: con ella se puede suspender una
-cooperativa. Para que tu gente trabaje, en \boton{EQUIPO} se le crea a cada uno
+empresa. Para que tu gente trabaje, en \boton{EQUIPO} se le crea a cada uno
 su cuenta del portal. Hay dos roles:
 
 \begin{itemize}
 \item \textbf{Dirección}: lee los partes, los contesta, da las decisiones y
-reparte las cooperativas. La primera cuenta tiene que ser ésta.
+reparte las empresas. La primera cuenta tiene que ser ésta.
 \item \textbf{Equipo}: ve todas las rutas, manda su parte del día y lleva los
-asuntos. Mandar avisos a las cooperativas es un permiso aparte.
+asuntos. Mandar avisos a las empresas es un permiso aparte.
 \end{itemize}
 
 Apagar una cuenta cierra su sesión en el acto. Lo que esa persona escribió se
@@ -1920,19 +1920,19 @@ combis distintas por lo menos. Los cortes \emph{sin confirmar} van aparte,
 porque pudo ser el teléfono apagado, la app cerrada o el saldo. Todavía no dice de
 qué operador es la falla.
 \item \textbf{Partes}: uno por persona y por día. El sistema pone los números
-de cada cooperativa; la persona marca \boton{Bien}, \boton{Con problemas} o
+de cada empresa; la persona marca \boton{Bien}, \boton{Con problemas} o
 \boton{Grave}, cuenta el día y dice qué necesita de dirección. Se puede corregir
 el mismo día; el de anoche se puede mandar hasta el mediodía.
 \item \textbf{Asuntos}: lo que no se resuelve hoy, con quién lo lleva y para
 cuándo. Los que esperan una decisión van primero.
-\item \textbf{Cooperativas}: en qué etapa está cada una, sus contactos y lo que
+\item \textbf{Empresas}: en qué etapa está cada una, sus contactos y lo que
 se habló.
 \item \textbf{Mensajes}: los avisos a cada Despacho, si los vieron y qué
 contestaron.
 \end{itemize}
 
 El portal muestra cantidades por ruta. No dice quién maneja ni dónde está cada
-combi: eso lo ve la cooperativa en su Despacho.
+combi: eso lo ve la empresa en su Despacho.
 
 % ════════════════════════════════════════════════════════════════════════
 \chapter{Problemas frecuentes}
@@ -2010,7 +2010,7 @@ combi: eso lo ve la cooperativa en su Despacho.
     dice, falta la clave del mapa en el servidor (es tarea de la central).
   \item[«Me corrigieron las horas».] Despacho las puede corregir con un
     motivo, que queda registrado (Gestión \flecha Turnos). Si no estás de
-    acuerdo, pedir en la cooperativa que te muestren el motivo.
+    acuerdo, pedir en tu empresa que te muestren el motivo.
 \end{description}
 
 % ════════════════════════════════════════════════════════════════════════
@@ -2048,7 +2048,7 @@ combi: eso lo ve la cooperativa en su Despacho.
     mantiene apretado y sella la tarjeta con la hora.
   \item[Ritmo.] A qué velocidad avanza la ruta en cada pedazo y a cada hora.
   \item[Supervisor.] La cuenta de Despacho sin ruta fija: ve todas las rutas de
-    la cooperativa y puede pasar combis de una a otra.
+    la empresa y puede pasar combis de una a otra.
   \item[Trazado.] Un dibujo del recorrido de una ruta (ida y retorno). Una ruta
     puede tener varios y medirse con uno a la vez.
   \item[Tramo.] La ida o el retorno.

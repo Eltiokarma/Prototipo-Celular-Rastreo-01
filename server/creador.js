@@ -126,7 +126,7 @@ function montarPanelDelCreador(app, deps) {
   if (clave.length < CLAVE_MINIMA_CREADOR) {
     console.error('──────────────────────────────────────────────────────────');
     console.error(`CREATOR_PASSWORD tiene menos de ${CLAVE_MINIMA_CREADOR} caracteres.`);
-    console.error('Esta clave abre TODAS las cooperativas del servidor, así que');
+    console.error('Esta clave abre TODAS las empresas del servidor, así que');
     console.error('el panel del creador queda APAGADO hasta que sea más larga.');
     console.error('El resto del sistema funciona normalmente.');
     console.error('──────────────────────────────────────────────────────────');
@@ -280,14 +280,14 @@ function montarPanelDelCreador(app, deps) {
   app.get(BASE + '/empresas/:companyId/marca', requireCreador, (req, res) => {
     const e = db.prepare('SELECT companyId, name, logo FROM companies WHERE companyId = ?')
       .get(String(req.params.companyId));
-    if (!e) return res.status(404).json({ error: 'Esa cooperativa no existe' });
+    if (!e) return res.status(404).json({ error: 'Esa empresa no existe' });
     res.json({ marca: marca.marcaDe(e) });
   });
 
   app.put(BASE + '/empresas/:companyId/logo', requireCreador, (req, res) => {
     const companyId = String(req.params.companyId);
     const e = db.prepare('SELECT companyId, name FROM companies WHERE companyId = ?').get(companyId);
-    if (!e) return res.status(404).json({ error: 'Esa cooperativa no existe' });
+    if (!e) return res.status(404).json({ error: 'Esa empresa no existe' });
 
     const crudo = req.body?.logo;
     if (crudo === null || crudo === '') {
@@ -326,7 +326,7 @@ function montarPanelDelCreador(app, deps) {
   // alguien lo marque visto — y acá se ve si lo vieron, cuándo y quién.
   app.get(BASE + '/empresas/:companyId/avisos', requireCreador, (req, res) => {
     if (!db.prepare('SELECT companyId FROM companies WHERE companyId = ?').get(String(req.params.companyId))) {
-      return res.status(404).json({ error: 'Esa cooperativa no existe' });
+      return res.status(404).json({ error: 'Esa empresa no existe' });
     }
     res.json({ avisos: coop.avisos(db, req.params.companyId) });
   });
@@ -370,7 +370,7 @@ function montarPanelDelCreador(app, deps) {
     });
     if (r.error) return res.status(400).json({ error: r.error });
     anotar(r.creado ? 'alta_gerente' : 'reset_gerente', r.usuario,
-      r.routeId ? `empresa ${r.companyId} · ruta ${r.routeId}` : `empresa ${r.companyId} · toda la cooperativa`,
+      r.routeId ? `empresa ${r.companyId} · ruta ${r.routeId}` : `empresa ${r.companyId} · todas sus rutas`,
       r.companyId);
     res.json(r);
   });
@@ -498,7 +498,7 @@ function montarPanelDelCreador(app, deps) {
     // URL que mezcla la empresa A con la ruta de B es un error que conviene
     // que explote acá y no en silencio.
     if (!rutaDeLaEmpresa(req.params.companyId, req.params.routeId)) {
-      return res.status(404).json({ error: 'Esa ruta no es de esa cooperativa' });
+      return res.status(404).json({ error: 'Esa ruta no es de esa empresa' });
     }
     const variante = varianteDe(req.params.routeId, req.query.variantId);
     if (!variante) return res.status(404).json({ error: 'Esa variante no existe' });
@@ -514,7 +514,7 @@ function montarPanelDelCreador(app, deps) {
 
   app.put(BASE + '/empresas/:companyId/rutas/:routeId/recorrido', requireCreador, (req, res) => {
     if (!rutaDeLaEmpresa(req.params.companyId, req.params.routeId)) {
-      return res.status(404).json({ error: 'Esa ruta no es de esa cooperativa' });
+      return res.status(404).json({ error: 'Esa ruta no es de esa empresa' });
     }
     const variante = varianteDe(req.params.routeId, req.body?.variantId);
     if (!variante) return res.status(404).json({ error: 'Esa variante no existe' });

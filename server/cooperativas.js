@@ -89,7 +89,7 @@ function alta(db, datos = {}) {
   // código la vería entera (barrido del 22/9).
   if (companyId.startsWith('__')) return { error: 'Ese código está reservado para el sistema' };
   const name = String(datos.name || '').trim().slice(0, 80);
-  if (!name) return { error: 'Falta el nombre de la cooperativa' };
+  if (!name) return { error: 'Falta el nombre de la empresa' };
   if (db.prepare('SELECT companyId FROM companies WHERE companyId = ?').get(companyId)) {
     return { error: `Ya existe una empresa con el código ${companyId}` };
   }
@@ -292,7 +292,7 @@ function editar(db, { companyId, name, ruc, contacto } = {}) {
     return { error: `No existe la empresa ${empresa}` };
   }
   const nombre = String(name || '').trim().slice(0, 80);
-  if (!nombre) return { error: 'El nombre de la cooperativa es obligatorio' };
+  if (!nombre) return { error: 'El nombre de la empresa es obligatorio' };
   const rucLimpio = String(ruc || '').trim().slice(0, 20) || null;
   const contactoLimpio = String(contacto || '').trim().slice(0, 80) || null;
   db.prepare('UPDATE companies SET name = ?, ruc = ?, contacto = ? WHERE companyId = ?')

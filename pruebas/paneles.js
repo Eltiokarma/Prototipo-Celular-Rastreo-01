@@ -128,7 +128,7 @@ console.log('\nA7. LA WEB DEL CHOFER VE EL TRÁFICO (Y LAS FOTOS)');
   ok('el chofer web puede avisar tráfico (WS o POST /trafico)', /function setTrafico/.test(realtime) && /HTTP_URL \+ '\/trafico'/.test(realtime) && /ESTOY EN TRÁFICO/.test(prototipo));
   ok('«EN VIVO · N» usa totalOnRoute del servidor', /state\.totalOnRoute/.test(prototipo) && /Number\.isFinite\(totalOnRoute\) \? totalOnRoute/.test(prototipo));
   // Tanda 5a: lo que el gerente y el creador no veían
-  ok('Números elige la ruta y dice su alcance', /routeId=\$\{encodeURIComponent\(ruta\)\}/.test(despacho) && /Toda la cooperativa/.test(despacho));
+  ok('Números elige la ruta y dice su alcance', /routeId=\$\{encodeURIComponent\(ruta\)\}/.test(despacho) && /Toda la empresa/.test(despacho));
   ok('Unidades activas sobre la flota, y la inactiva apagada con «hace N d»', /'Unidades activas'/.test(despacho) && /SIN ACTIVIDAD/.test(despacho));
   ok('vueltas, cumplimiento y salidas por persona', /'Persona', 'Rol', 'Turnos', 'Horas', 'Vueltas', 'Cumple', 'Salidas', 'Unidades'/.test(despacho) && /sinAtribuir/.test(despacho));
   ok('la tendencia por día se dibuja', /resumenGer\.porDia\.map\(d =>/.test(despacho));
@@ -255,6 +255,13 @@ console.log('\nAUDITORÍA DE UI DEL 16/11, FASE 5');
   // X1: el voseo era un chiste interno; el software tutea
   { const textos = [prototipo, despacho, leer('server/creador.html'), leer('app/App.js'), leer('app/hud.js'), leer('server/index.js')].join('\n');
     ok('X1 · ninguna pantalla ni mensaje del servidor vosea', !/(?<![\p{L}])(Deslizá|Mantené|Apurá|Aflojá|Tocá|Ingresá|Escribí|Elegí|Probá|Esperá|salís|tenés|podés|querés|vos)(?![\p{L}])/iu.test(textos)); }
+  // 28/12, pedido de Karma: los clientes son «empresas de transporte». Se miran
+  // los textos, no los comentarios ni los nombres internos (rutas, claves, archivos).
+  { const sinComentarios = t => t.replace(/<!--(?!WHATSAPP)[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;,{}()])\/\/[^\n]*/g, '$1');
+    const internos = /\.cooperativas?\b|'cooperativas'|\bcooperativas?:|icono="cooperativas"|\w*Cooperativa(?:s|Ficha)\b|\bNuevaCooperativa\b/g;
+    const quedan = ['project/Prototipo.html', 'project/despacho.html', 'server/creador.html', 'server/central.html', 'server/landing.html', 'server/privacidad.html', 'server/consentimiento.html', 'app/App.js', 'app/hojas.js']
+      .filter(f => /cooperativa/i.test(sinComentarios(leer(f)).replace(internos, '')));
+    ok('X2 · ninguna pantalla ni documento le dice «cooperativa» a un cliente', quedan.length === 0, quedan); }
 }
 
 console.log(fallas === 0 ? '\nTODO EN ORDEN' : `\n${fallas} FALLAS`);

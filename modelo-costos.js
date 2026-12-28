@@ -373,7 +373,7 @@ function imprimir() {
   P.coberturaMapaPropio = guardadoMapa;
 
   console.log(`\n═══ MARGINALES (sobre 2000/20) ═══`);
-  console.log(`  cooperativa de 100 unidades más (con su panel): $${fmt(coopMarginal, 2)}/mes`);
+  console.log(`  empresa de 100 unidades más (con su panel): $${fmt(coopMarginal, 2)}/mes`);
   console.log(`  unidad más (promedio dentro de esa coop): $${fmt(coopMarginal / 100, 3)}/mes`);
   console.log(`  (una unidad que INAUGURA ruta cuesta más que una que se suma a`);
   console.log(`   una existente: el estado de la ruta se emite entero a cada uno)`);

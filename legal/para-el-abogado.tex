@@ -21,35 +21,35 @@ registro de consentimientos y la solicitud de derechos.
 \end{nota}
 
 \section{1. Qué es el sistema}
-Un servicio que contratan cooperativas de transporte urbano (combis) de
+Un servicio que contratan empresas de transporte urbano (combis) de
 Juliaca y Puno para controlar su flota. Tiene tres partes:
 \begin{itemize}[leftmargin=14pt]
 \item \textbf{La app del conductor y del cobrador} («Control de ruta», Android):
   mientras el conductor declara que está en ruta, manda su ubicación para
   medir la separación con la combi de adelante y la de atrás; tiene chat con
   la central y un botón de emergencia (SOS).
-\item \textbf{El panel de la central} (Despacho y gerencia de cada cooperativa):
+\item \textbf{El panel de la central} (Despacho y gerencia de cada empresa):
   ve las combis en el mapa, atiende los SOS, chatea, da de alta a su gente y
   saca informes de vueltas y horas trabajadas.
-\item \textbf{El panel del operador} (nosotros): da de alta las cooperativas,
+\item \textbf{El panel del operador} (nosotros): da de alta las empresas,
   carga los recorridos y mantiene el servicio.
 \end{itemize}
-Las cuentas las crea cada cooperativa para su propia gente: no hay registro
-abierto ni usuarios anónimos. Cada cooperativa ve sólo sus datos.
+Las cuentas las crea cada empresa para su propia gente: no hay registro
+abierto ni usuarios anónimos. Cada empresa ve sólo sus datos.
 
 \section{2. Quién es quién}
 \begin{tabularx}{\linewidth}{>{\raggedright}p{4.2cm}>{\raggedright}p{3.6cm}X}
 \toprule
 \textbf{Rol en la ley} & \textbf{Quién} & \textbf{Por qué}\\\midrule
 Titular de los datos & Cada conductor y cobrador (y el personal de la central) & Son sus datos: su ubicación, su nombre, sus horas\\
-Responsable del tratamiento (titular del banco de datos) & Cada cooperativa & Ella decide controlar su flota y para qué; inscribe el banco, junta los consentimientos y responde los reclamos\\
-Encargado del tratamiento & El operador del sistema & Guarda y procesa los datos por cuenta de la cooperativa y según sus instrucciones; lo obliga el contrato de encargo\\
+Responsable del tratamiento (titular del banco de datos) & Cada empresa de transporte & Ella decide controlar su flota y para qué; inscribe el banco, junta los consentimientos y responde los reclamos\\
+Encargado del tratamiento & El operador del sistema & Guarda y procesa los datos por cuenta de la empresa y según sus instrucciones; lo obliga el contrato de encargo\\
 Sub-encargados & Railway (servidor), el almacenamiento de las copias de respaldo, Geoapify (mapas) & Proveedores sin los cuales el servicio no funciona\\
 \bottomrule
 \end{tabularx}
 
 \textbf{Un dato que cambia las respuestas:} muchos conductores no son
-empleados de la cooperativa, sino socios o dueños de su combi.
+empleados de la empresa, sino socios o dueños de su combi.
 
 \section{3. Qué datos, y cuándo}
 \begin{itemize}[leftmargin=14pt]
@@ -59,7 +59,7 @@ empleados de la cooperativa, sino socios o dueños de su combi.
 \item \textbf{Antes de empezar el turno}, con la app abierta, el teléfono
   \emph{mira} la ubicación sin mandarla: si ve que el conductor ya está
   manejando y no lo declaró, le avisa y, si no contesta en un minuto, lo pone
-  en ruta solo (la cooperativa ve que fue automático).
+  en ruta solo (la empresa ve que fue automático).
 \item \textbf{Lugares puntuales del turno}, con su hora: dónde se declaró en
   ruta, ausente o fuera ---\textbf{incluido dónde terminó el turno, que suele
   ser el domicilio del conductor}---, dónde se cortó la señal, dónde estuvo
@@ -74,18 +74,18 @@ empleados de la cooperativa, sino socios o dueños de su combi.
   borra a las 72 horas. Con un SOS, o a pedido de la gerencia, se congelan los
   30 minutos de antes y los 10 de después; el programa rechaza cambiarlos o
   borrarlos y les pone una huella digital. Los excesos de velocidad los ve
-  \textbf{sólo el conductor}: el sistema no se los muestra a la cooperativa.
+  \textbf{sólo el conductor}: el sistema no se los muestra a la empresa.
 \item \textbf{Marcas automáticas}: el sistema anota por su cuenta señales
   como «GPS sospechoso» (un GPS que parece simulado), «entrada tardía» (se
   sumó a la ruta por la mitad), «salió solo» o «fuera de ruta». \textbf{No
   producen ninguna consecuencia automática}: son avisos para que una persona
-  de la cooperativa los mire. El contrato obliga a la cooperativa a no
+  de la empresa los mire. El contrato obliga a la empresa a no
   sancionar sólo por una marca y a explicarla si se la piden.
 \item \textbf{Identidad}: nombre, alias, usuario, rol, combi.
 \item \textbf{Chat}: textos, notas de voz y fotos que la persona decide
   mandar; las emergencias (SOS) con su ubicación.
 \item \textbf{Horas trabajadas} (turnos) y \textbf{vueltas} cumplidas: con
-  esto la cooperativa liquida el trabajo.
+  esto la empresa liquida el trabajo.
 \item \textbf{Estado del teléfono} en ruta (batería, ahorro de batería,
   versión de la app): sólo el último valor, sin historia.
 \end{itemize}
@@ -121,7 +121,7 @@ teléfono, no la identidad). Google Play distribuye la app.
 \section{6. Seguridad}
 Todo viaja cifrado (HTTPS). Las contraseñas y las sesiones se guardan como
 huellas irreversibles: ni el operador ni quien robe una copia de la base
-puede verlas ni usarlas. Cada cooperativa está separada de las demás, y
+puede verlas ni usarlas. Cada empresa está separada de las demás, y
 dentro de ella cada rol ve lo que le toca. Las acciones administrativas
 (altas, bajas, claves, correcciones de horas) quedan registradas con quién y
 cuándo. Hay respaldos automáticos verificados y una copia fuera del servidor,
@@ -139,19 +139,19 @@ cifrada con AES-256.
   hasta su plazo.
 \item \textbf{Revocación del consentimiento}: se anota en el sistema y en papel.
   El sistema no apaga la app solo: sin la ubicación no cumple su función, y
-  qué hacer es decisión de la cooperativa.
+  qué hacer es decisión de la empresa.
 \item \textbf{Revisión de una marca automática}: la central la ve con su
   detalle y hora, y puede explicarla.
 \end{itemize}
 
 \section{8. Si hay un incidente}
-El contrato obliga al operador a avisar a la cooperativa \textbf{dentro de las
+El contrato obliga al operador a avisar a la empresa \textbf{dentro de las
 24 horas}, para que ella cumpla las \textbf{48 horas} ante la Autoridad y,
 cuando corresponda, ante los titulares.
 
 \section{9. Lo que necesitamos que conteste}
 \begin{enumerate}[leftmargin=18pt,itemsep=4pt]
-\item ¿Está bien el reparto de roles de la sección 2 (cooperativa
+\item ¿Está bien el reparto de roles de la sección 2 (empresa
   responsable, operador encargado)?
 \item La ubicación de un trabajador para controlar su trabajo, ¿necesita
   consentimiento o entra en la excepción de la relación laboral o
@@ -164,7 +164,7 @@ cuando corresponda, ante los titulares.
   pedirle a cada proveedor (flujo transfronterizo)? ¿Se declara al inscribir
   el banco de datos o aparte?
 \item ¿El operador tiene que inscribir un banco de datos propio (los
-  contactos de cada cooperativa y de quien escribe a soporte)?
+  contactos de cada empresa y de quien escribe a soporte)?
 \item ¿Hay que designar un oficial de datos personales? ¿Cuenta como «gran
   volumen» la ubicación continua de cientos de conductores?
 \item Las \textbf{marcas automáticas}: ¿entran en el derecho a un tratamiento
@@ -176,12 +176,12 @@ cuando corresponda, ante los titulares.
   la hora?
 \item Al dar de baja a una persona, ¿está bien conservar el registro de trabajo
   (turnos, vueltas, actividad) hasta su plazo como excepción a la cancelación?
-\item Si alguien retira el consentimiento, ¿qué tiene que hacer la cooperativa?
+\item Si alguien retira el consentimiento, ¿qué tiene que hacer la empresa?
 \item Los plazos para contestar cada derecho, para ponerlos en la solicitud.
 \item Revisar y ajustar el contrato de encargo, el consentimiento (versión
   2026-12-28), la política de privacidad y la solicitud de derechos.
 \item \textbf{Pedidos de la policía o la fiscalía.} ¿Qué documento obliga a la
-  cooperativa a entregar la caja negra, y en qué plazo? ¿Puede entregarla por
+  empresa a entregar la caja negra, y en qué plazo? ¿Puede entregarla por
   su cuenta, sin que se la pidan? ¿Y si el pedido le llega al operador? (No
   verificamos los artículos del Código Procesal Penal sobre exhibición e
   incautación: confírmelos usted.)
@@ -190,10 +190,10 @@ cuando corresponda, ante los titulares.
 \item \textbf{Valor como prueba}: ¿sirve la huella digital más el registro de
   descargas, o hace falta algo más (copia certificada, cadena de custodia)?
   El operador tiene acceso técnico a la base: ¿cómo conviene resguardarla?
-\item \textbf{Saber y no actuar}: hoy la cooperativa no ve los excesos de
+\item \textbf{Saber y no actuar}: hoy la empresa no ve los excesos de
   velocidad, sólo el conductor. Después de un accidente, ¿la perjudica no
   haberlos mirado, o la perjudicaría más haberlos visto y no hacer nada?
-\item Si un conductor no acepta la caja negra, ¿puede la cooperativa exigirla
+\item Si un conductor no acepta la caja negra, ¿puede la empresa exigirla
   por reglamento interno? ¿Cambia si es socio?
 \item En un accidente mortal, ¿quién puede pedir los datos del fallecido, y qué
   se hace con ellos?
@@ -201,10 +201,10 @@ cuando corresponda, ante los titulares.
 
 \section{Documentos adjuntos}
 \begin{itemize}[leftmargin=14pt,itemsep=0pt]
-\item \texttt{contrato-encargo.pdf} — el contrato de encargo con cada cooperativa (borrador).
+\item \texttt{contrato-encargo.pdf} — el contrato de encargo con cada empresa (borrador).
 \item \texttt{consentimiento.pdf} — el formulario de consentimiento del conductor y del cobrador, versión 2026-12-28.
 \item \texttt{politica-privacidad.pdf} — la política de privacidad publicada en la app, vigente desde el 28/12/2026.
-\item \texttt{registro-consentimientos.pdf} — la hoja con que la cooperativa lleva las firmas y los retiros.
+\item \texttt{registro-consentimientos.pdf} — la hoja con que la empresa lleva las firmas y los retiros.
 \item \texttt{solicitud-derechos.pdf} — el formulario para pedir acceso, rectificación, cancelación, oposición o portabilidad, o retirar el consentimiento.
 \end{itemize}
 \end{document}

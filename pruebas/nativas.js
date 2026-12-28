@@ -781,7 +781,7 @@ const pruebaPresencia = (async () => {
     ok('los textos del servidor para la sesión cerrada salen como uno solo',
        iguales.every(t => t === f.SESION_YA_NO_VALE), iguales);
     ok('lo que no es de la sesión pasa como viene',
-       f.avisoDeSesionCerrada('Tu cooperativa todavía no tiene ninguna ruta cargada') === 'Tu cooperativa todavía no tiene ninguna ruta cargada');
+       f.avisoDeSesionCerrada('Tu empresa todavía no tiene ninguna ruta cargada') === 'Tu empresa todavía no tiene ninguna ruta cargada');
     ok('el authError usa ese texto', /setAviso\(avisoDeSesionCerrada\(e\)\)/.test(app));
   }
   ok('Salir (cerrar sesión): el GPS se para antes del «fuera»',

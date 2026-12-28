@@ -478,7 +478,7 @@ const DEFAULT_COMPANY = idLimpio(process.env.DEFAULT_COMPANY) || 'R14';
 if (db.prepare('SELECT COUNT(*) AS c FROM companies').get().c === 0) {
   db.prepare('INSERT INTO companies (companyId, name, createdAt) VALUES (?, ?, ?)')
     .run(DEFAULT_COMPANY,
-      String(process.env.DEFAULT_COMPANY_NAME || 'Cooperativa de Transportes Juliaca').slice(0, 80),
+      String(process.env.DEFAULT_COMPANY_NAME || 'Empresa de Transportes Juliaca').slice(0, 80),
       Date.now());
   console.log(`Empresa inicial creada: ${DEFAULT_COMPANY}`);
 }
@@ -1694,7 +1694,7 @@ if (REGISTRO_ABIERTO && !ES_DEMO) {
   console.error('             entrar, eligiendo él mismo su código de usuario.');
   console.error('');
   console.error('  Por qué es peligrosa: registrándose con el código de una combi de');
-  console.error('             OTRA cooperativa, esa persona puede cambiarle la clave y');
+  console.error('             OTRA empresa, esa persona puede cambiarle la clave y');
   console.error('             dar de baja a los cobradores de esa combi ajena.');
   console.error('');
   console.error('  Cómo se arregla, según lo que quieras:');
@@ -1714,7 +1714,7 @@ if (REGISTRO_ABIERTO) {
   console.warn('╔══════════════════════════════════════════════════════════╗');
   console.warn('║ MODO=demo con OPEN_REGISTRATION=1: CUALQUIERA que sepa   ║');
   console.warn('║ la URL puede crear una unidad y entrar. Esta instancia    ║');
-  console.warn('║ es descartable — no le cargues datos de una cooperativa. ║');
+  console.warn('║ es descartable — no le cargues datos de una empresa.      ║');
   console.warn('╚══════════════════════════════════════════════════════════╝');
 }
 
@@ -4194,7 +4194,7 @@ async function login(req, res) {
   const empresaDeLaCuenta = companyOf(user.companyId);
   if (empresaDeLaCuenta && !empresaDeLaCuenta.activa) {
     audit(user.unitId, 'login_empresa_inactiva', null, empresaDeLaCuenta.companyId, user.routeId, user.companyId);
-    return res.status(403).json({ error: 'El acceso de esta cooperativa está suspendido.' });
+    return res.status(403).json({ error: 'El acceso de esta empresa está suspendido.' });
   }
 
   loginAttempts.delete(claveIntento(unitId, ip));
@@ -5893,7 +5893,7 @@ app.put('/admin/company/logo', requireGerente, (req, res) => {
   // a una ruta podía cambiarle —o borrarle— la marca a las demás. No cruza de
   // cooperativa; cruza de ruta adentro de una, y no debería.
   if (req.scope) {
-    return res.status(403).json({ error: 'El logo lo cambia la gerencia de toda la cooperativa' });
+    return res.status(403).json({ error: 'El logo lo cambia la gerencia de toda la empresa' });
   }
   const crudo = req.body?.logo;
   // Sacarlo tiene que ser posible: un logo mal subido no puede quedar pegado
@@ -5949,12 +5949,12 @@ app.get('/admin/company', requireDispatch, (req, res) => {
 // cuelga de él todo lo demás, y renombrarlo sería mover la cooperativa entera.
 app.post('/admin/company', requireGerente, (req, res) => {
   if (req.scope) {
-    return res.status(403).json({ error: 'Los datos de la empresa los corrige la gerencia de toda la cooperativa' });
+    return res.status(403).json({ error: 'Estos datos los corrige la gerencia de toda la empresa' });
   }
   const c = companyOf(req.empresa);
   if (!c) return res.status(404).json({ error: 'Esa empresa no existe' });
   const name = String(req.body?.name || '').trim().slice(0, 80);
-  if (!name) return res.status(400).json({ error: 'El nombre de la cooperativa es obligatorio' });
+  if (!name) return res.status(400).json({ error: 'El nombre de la empresa es obligatorio' });
   const ruc = String(req.body?.ruc || '').trim().slice(0, 20) || null;
   const contacto = String(req.body?.contacto || '').trim().slice(0, 80) || null;
   const tel = telefonoValido(req.body?.telefonoCentral);
@@ -5978,7 +5978,7 @@ app.post('/admin/company', requireGerente, (req, res) => {
 // descarga queda en la Actividad.
 function requireGerenciaEntera(req, res, next) {
   requireGerente(req, res, () => {
-    if (req.scope) return res.status(403).json({ error: 'Esto lo ve la gerencia de toda la cooperativa' });
+    if (req.scope) return res.status(403).json({ error: 'Esto lo ve la gerencia de toda la empresa' });
     next();
   });
 }
@@ -6042,7 +6042,7 @@ app.get('/admin/cajas/:id.csv', requireGerenciaEntera, (req, res) => {
   if (!c) return;
   const puntos = db.prepare('SELECT * FROM cajas_puntos WHERE cajaId = ? ORDER BY cuando').all(c.id);
   const lineas = [
-    ['Caja negra', c.id], ['Cooperativa', companyOf(req.empresa)?.name || req.empresa], ['Combi', c.vehicleId],
+    ['Caja negra', c.id], ['Empresa', companyOf(req.empresa)?.name || req.empresa], ['Combi', c.vehicleId],
     ['Motivo', c.motivo], ['Hora del hecho', fechaHora(c.cuando)], ['Periodo', `${fechaHora(c.desde)} a ${fechaHora(c.hasta)}`],
     ['Congelada', fechaHora(c.creadaEn), 'por', c.creadaPor], ['Horas en', husoDelServidor(c.cuando)],
     ['Huella SHA-256', c.huella || 'todavía abierta: se sella 30 minutos después del periodo'],
@@ -7322,7 +7322,7 @@ function datosDePersona(unitId, empresa, quien) {
   const leeme = [
     `TODO LO QUE EL SISTEMA TIENE DE ${String(u.name || u.driverName || u.unitId).toUpperCase()} (usuario ${u.unitId})`,
     '',
-    `Cooperativa: ${emp ? emp.name : empresa} — responsable de estos datos (Ley N.º 29733).`,
+    `Empresa: ${emp ? emp.name : empresa} — responsable de estos datos (Ley N.º 29733).`,
     `Generado el ${fechaHora(ahora)} por ${quien}. Las horas están en ${husoDelServidor(ahora)}.`,
     '',
     'Qué hay en cada archivo (CSV separados por punto y coma; se abren con Excel o Google Sheets):',
@@ -7339,7 +7339,7 @@ function datosDePersona(unitId, empresa, quien) {
     `  presencia.csv               cuándo salió a ruta, se ausentó o terminó (${cuenta.presencia})`,
     `  anomalias.csv               posiciones raras que el sistema anotó (${cuenta.anomalias})`,
     `  excesos-de-velocidad.csv    las veces que pasó el límite de forma sostenida (${cuenta.excesos})`,
-    `  recorrido-ultimas-72-horas.csv   por dónde fue y a qué velocidad, si la cooperativa prendió la caja negra (${cuenta.detalle})`,
+    `  recorrido-ultimas-72-horas.csv   por dónde fue y a qué velocidad, si la empresa prendió la caja negra (${cuenta.detalle})`,
     `  cajas-negras.csv            sus posiciones guardadas alrededor de un SOS o un accidente (${cuenta.congelado})`,
     `  grabaciones.csv y grabaciones/   los recorridos que grabó, con sus puntos (${cuenta.grabaciones})`,
     `  actividad.csv               lo que hizo en el sistema o le hicieron: ingresos, altas, cambios (${cuenta.actividad})`,
@@ -7352,7 +7352,7 @@ function datosDePersona(unitId, empresa, quien) {
     '  - Lo que ya se borró por los plazos de conservación (ver /privacidad): el chat a los 30 días,',
     '    las vueltas y desvíos a los 120, los turnos a los 365, la actividad según su tipo.',
     '',
-    'Para corregir algo o pedir que se borre, hablar con la central de la cooperativa.',
+    'Para corregir algo o pedir que se borre, hablar con la central de la empresa.',
   ].join('\r\n');
   archivos.unshift({ nombre: 'LEEME.txt', datos: '﻿' + leeme + '\r\n' });
   return { archivos, cuenta, fotos, audios };
@@ -9675,7 +9675,7 @@ app.get('/config.js', (req, res) => {
 // escrito en el repositorio; sin la variable queda el canal genérico.
 const PRIVACIDAD_HTML = fs.readFileSync(path.join(__dirname, 'privacidad.html'), 'utf8')
   .replaceAll('__CONTACTO__', String(process.env.CONTACTO_PRIVACIDAD || '').trim()
-    || 'la administración del sistema (su cooperativa tiene el contacto)');
+    || 'la administración del sistema (su empresa tiene el contacto)');
 app.get('/privacidad', (req, res) => {
   res.type('text/html; charset=utf-8').send(PRIVACIDAD_HTML);
 });
@@ -9696,11 +9696,13 @@ app.get('/privacidad', (req, res) => {
 // aunque la cooperativa la tenga prendida (CAJA_DESDE_VERSION).
 // 2026-12-28: declara que cada corte de señal guarda la conexión y el
 // operador del chip. La aceptación de la caja negra de quien firmó la del
-// 22/12 sigue valiendo.
+// 22/12 sigue valiendo. El mismo 28/12 «cooperativa» pasó a «empresa de
+// transporte» sin subir la versión: cambia cómo se nombra al responsable, no
+// qué datos se tratan, y subirla volvería a pedirle la firma a todos.
 const CONSENTIMIENTO_VERSION = '2026-12-28';
 const CONSENTIMIENTO_HTML = fs.readFileSync(path.join(__dirname, 'consentimiento.html'), 'utf8')
   .replaceAll('__CONTACTO__', String(process.env.CONTACTO_PRIVACIDAD || '').trim()
-    || 'la administración del sistema (su cooperativa tiene el contacto)')
+    || 'la administración del sistema (su empresa tiene el contacto)')
   .replaceAll('__VERSION__', CONSENTIMIENTO_VERSION);
 app.get('/consentimiento', (req, res) => {
   // La dirección entera de /privacidad, porque esto se imprime
@@ -10094,7 +10096,7 @@ wss.on('connection', (ws) => {
       const rutas = routesOfCompany(user.companyId);
       const rutaInicial = user.routeId || (rutas[0] ? rutas[0].routeId : null);
       if (!rutaInicial) {
-        ws.send(JSON.stringify({ type: 'auth_error', error: 'Tu cooperativa todavía no tiene ninguna ruta cargada' }));
+        ws.send(JSON.stringify({ type: 'auth_error', error: 'Tu empresa todavía no tiene ninguna ruta cargada' }));
         ws.close();
         return;
       }
@@ -10900,7 +10902,7 @@ app.post('/admin/mensajes/:id/evidencia', requireDispatch, (req, res) => {
     }
     if (!m.evidencia) {
       const ya = db.prepare(`SELECT COUNT(*) n FROM messages WHERE evidencia = 1 AND routeId IN (SELECT routeId FROM routes WHERE companyId = ?)`).get(req.empresa).n;
-      if (ya >= EVIDENCIA_MAX) return res.status(409).json({ error: `La cooperativa ya tiene ${ya} mensajes guardados como evidencia (el tope es ${EVIDENCIA_MAX}). Desmarca los que ya no hagan falta` });
+      if (ya >= EVIDENCIA_MAX) return res.status(409).json({ error: `La empresa ya tiene ${ya} mensajes guardados como evidencia (el tope es ${EVIDENCIA_MAX}). Desmarca los que ya no hagan falta` });
     }
     db.prepare('UPDATE messages SET evidencia = 1, evidenciaPor = ?, evidenciaEn = ?, evidenciaMotivo = ? WHERE id = ?')
       .run(req.dispatchUser.unitId, Date.now(), motivo, m.id);

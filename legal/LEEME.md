@@ -23,13 +23,13 @@
 | Papel en la ley | Quién | Por qué |
 |---|---|---|
 | **Titular de los datos** | Cada chofer y cobrador | Son sus datos: su ubicación, su nombre, sus horas |
-| **Responsable** (titular del banco de datos) | **Cada cooperativa** | Ella decide controlar su flota y para qué. Es la que inscribe el banco, la que junta los consentimientos y a la que se le reclama |
-| **Encargado** del tratamiento | **Tú** (el operador del sistema) | Guardas y procesas los datos por cuenta de la cooperativa, según sus instrucciones. Te obliga el contrato de encargo |
+| **Responsable** (titular del banco de datos) | **Cada empresa de transporte** | Ella decide controlar su flota y para qué. Es la que inscribe el banco, la que junta los consentimientos y a la que se le reclama |
+| **Encargado** del tratamiento | **Tú** (el operador del sistema) | Guardas y procesas los datos por cuenta de la empresa, según sus instrucciones. Te obliga el contrato de encargo |
 | **Sub-encargados** | Railway (servidor), el almacenamiento de las copias afuera, Geoapify (mapas) | Proveedores que tocan datos para que el sistema funcione |
 
 **[confirmar]** Que el abogado esté de acuerdo con este reparto. Lo que
 cambiaría todo es que te consideraran *responsable*: por ejemplo, si usaras
-los datos de las cooperativas para algo propio (estadísticas para vender,
+los datos de las empresas para algo propio (estadísticas para vender,
 mejorar el producto con datos de choferes). Hoy el sistema no lo hace, y el
 contrato lo prohíbe expresamente.
 
@@ -40,13 +40,13 @@ contrato lo prohíbe expresamente.
 Lleva esta carpeta y la política de privacidad (`/privacidad` en el
 servidor). Preguntas concretas:
 
-- [ ] ¿Está bien el reparto de arriba (cooperativa responsable, tú encargado)?
+- [ ] ¿Está bien el reparto de arriba (empresa responsable, tú encargado)?
 - [ ] La ubicación de un trabajador para controlar su trabajo, ¿necesita
       consentimiento o entra en la excepción de la relación laboral o
       contractual (art. 14 de la ley)? **Aunque no haga falta, conviene
       tenerlo firmado**: la ubicación con la pantalla apagada es lo que
       Google Play y cualquier inspección van a mirar primero. Muchos choferes
-      no son empleados de la cooperativa sino socios o dueños de la combi;
+      no son empleados de la empresa sino socios o dueños de la combi;
       eso cambia la respuesta.
 - [ ] ¿Alcanza el formulario en papel (`/consentimiento`) o conviene además
       que la app lo pida al entrar?
@@ -58,7 +58,7 @@ servidor). Preguntas concretas:
       «salió solo»): ¿entran en el derecho a un tratamiento objetivo y en lo
       que el reglamento dice de las decisiones basadas sólo en tratamiento
       automatizado? Hoy el sistema no decide nada solo y el contrato obliga a
-      la cooperativa a no sancionar sólo por una marca (auditoría 11/11);
+      la empresa a no sancionar sólo por una marca (auditoría 11/11);
       falta que el abogado diga si alcanza.
 - [ ] Los **lugares puntuales del turno** (dónde terminó, que suele ser la
       casa del chofer) se guardan 120 días: ¿es proporcional, o conviene
@@ -66,23 +66,23 @@ servidor). Preguntas concretas:
 - [ ] La **velocidad y la caja negra** (22/12): qué documento obliga a entregarla
       a la policía o la fiscalía, si los plazos (365 días por un SOS, 5 años
       por un accidente) están bien, si sirve como prueba, y si a la
-      cooperativa le conviene ver o no ver los excesos. Las preguntas enteras
+      empresa le conviene ver o no ver los excesos. Las preguntas enteras
       están en `para-el-abogado.pdf`, de la 13 a la 18. **No prenderla en
-      ninguna cooperativa antes de esta reunión.**
+      ninguna empresa antes de esta reunión.**
 - [ ] Revisar y ajustar `contrato-encargo.md` y el texto de `/consentimiento`
       (la versión vigente es la del **28/12/2026**: quien firmó una anterior
       tiene que firmar la nueva).
 
-### 2. Cada cooperativa inscribe su banco de datos
+### 2. Cada empresa inscribe su banco de datos
 
-Es de la cooperativa, no tuyo, pero conviene que la ayudes: si no lo hace,
+Es de la empresa, no tuyo, pero conviene que la ayudes: si no lo hace,
 el problema termina siendo del sistema.
 
 - Trámite en **gob.pe**: «Inscribir banco de datos en el Registro Nacional
   de Protección de Datos Personales». Desde el 31/03/2025 es **gratuito y de
   aprobación automática** (con fiscalización posterior), por la plataforma
   virtual de la ANPD.
-- Lo firma el representante legal de la cooperativa, con el documento que
+- Lo firma el representante legal de la empresa, con el documento que
   acredita su representación.
 - Se obtiene una **constancia** y un **código del banco de datos**.
 - Para llenar el formulario, todo lo que pide (qué datos, para qué, quién
@@ -95,12 +95,12 @@ el problema termina siendo del sistema.
 
 ### 3. Tu propio banco de datos
 
-**[confirmar]** Además de lo que guardas por cuenta de las cooperativas,
-tú tienes datos propios: los contactos de cada cooperativa (gerente,
+**[confirmar]** Además de lo que guardas por cuenta de las empresas,
+tú tienes datos propios: los contactos de cada empresa (gerente,
 teléfono de la central, correo), y los de quien te escribe a soporte.
 Probablemente sea un banco «Clientes» tuyo, chico, que también se inscribe.
 
-### 4. El contrato de encargo con cada cooperativa
+### 4. El contrato de encargo con cada empresa
 
 Borrador en **`contrato-encargo.md`**. Va con el contrato comercial (o como
 anexo). Lo que fija: qué datos, para qué, que no los usas para nada más,
@@ -111,7 +111,7 @@ terminar.
 
 1. El formulario está en **`https://<tu servidor>/consentimiento`**. Se
    imprime desde el navegador (Ctrl+P): son dos carillas A4.
-2. Cada uno lo lee, marca las casillas que acepta y firma. La cooperativa
+2. Cada uno lo lee, marca las casillas que acepta y firma. La empresa
    firma también, guarda el original y le da una copia.
 3. Despacho → Gestión → Personas → **Consentimiento de datos personales**:
    se anota la fecha del papel y si marcó la casilla de la **caja negra** (a
@@ -120,9 +120,9 @@ terminar.
    se sube `CONSENTIMIENTO_VERSION` en `server/index.js`. Los que firmaron la
    versión anterior vuelven a aparecer como pendientes.
 5. **Si alguien lo retira**: Despacho anota «Lo retiró», con cómo lo pidió.
-   **[confirmar]** Qué hace la cooperativa en ese caso. El sistema no le
+   **[confirmar]** Qué hace la empresa en ese caso. El sistema no le
    apaga la app solo: sin la ubicación del turno la app no cumple su
-   función, y eso es una decisión de la cooperativa, no del software.
+   función, y eso es una decisión de la empresa, no del software.
 
 ### 6. El oficial de datos personales
 
@@ -138,20 +138,20 @@ tratan datos sensibles o *grandes volúmenes*.
 ### 7. Si hay un incidente (una filtración, un acceso indebido, una pérdida)
 
 **Hay 48 horas** desde que se sabe para avisar a la ANPD y, si los afecta,
-a los titulares. Como la responsable es la cooperativa, el aviso a la ANPD
+a los titulares. Como la responsable es la empresa, el aviso a la ANPD
 lo hace ella: **tú tienes que avisarle a ella antes** (el contrato dice 24
 horas), con lo que se sepa hasta ese momento.
 
 Qué tener listo de antemano:
 
-- [ ] La lista de contactos de cada cooperativa para esto (un nombre y un
+- [ ] La lista de contactos de cada empresa para esto (un nombre y un
       teléfono que atiendan un domingo).
-- [ ] Qué mirar primero en el sistema: la **Actividad** de cada cooperativa
+- [ ] Qué mirar primero en el sistema: la **Actividad** de cada empresa
       (Gestión → Actividad → *Accesos* y *Gestión*: quién entró, qué claves
       se cambiaron), los logs de Railway, y `/salud`.
 - [ ] Cómo cortar: cambiar `DISPATCH_PASSWORD` revoca las sesiones de la
       cuenta DESPACHO; «Clave» en Personas cambia la de cualquiera; una
-      cooperativa se puede suspender desde el panel del creador.
+      empresa se puede suspender desde el panel del creador.
 - [ ] El texto del aviso: qué pasó, qué datos, cuántas personas, qué se
       hizo, a quién preguntar.
 
@@ -164,7 +164,7 @@ Qué tener listo de antemano:
   desvíos 120, turnos y SOS 365, auditoría 90 / 365 / 730 según el tipo; la
   caja negra 72 horas, y lo congelado 365 días o 5 años.
 - **Seguridad**: todo viaja cifrado (HTTPS/WSS); las contraseñas con hash
-  irreversible; acceso separado por cooperativa y por rol; registro de
+  irreversible; acceso separado por empresa y por rol; registro de
   actividad de las acciones administrativas; respaldos verificados y copia
   afuera **cifrada** (AES-256) que el proveedor no puede leer.
 - **Derechos**:
@@ -198,11 +198,11 @@ Para la reunión con el abogado, lleva impresos (o mándale) los PDF:
 | Archivo | Qué es | Quién lo firma |
 |---|---|---|
 | `para-el-abogado.pdf` | **Empezar por acá.** El sistema explicado sin tecnicismos y las 18 preguntas a contestar | — |
-| `contrato-encargo.pdf` | El contrato de encargo con cada cooperativa (borrador) | La cooperativa y tú |
-| `consentimiento.pdf` | El formulario de consentimiento, versión 2026-12-28 | Cada chofer y cobrador, y la cooperativa |
+| `contrato-encargo.pdf` | El contrato de encargo con cada empresa (borrador) | La empresa y tú |
+| `consentimiento.pdf` | El formulario de consentimiento, versión 2026-12-28 | Cada chofer y cobrador, y la empresa |
 | `politica-privacidad.pdf` | La política de privacidad que publica la app (`/privacidad`) | — |
-| `registro-consentimientos.pdf` | La hoja donde la cooperativa anota quién firmó y quién lo retiró | El responsable de la cooperativa |
-| `solicitud-derechos.pdf` | El formulario para pedir acceso, rectificación, cancelación, oposición, portabilidad o retirar el consentimiento | Quien lo pide, y la cooperativa al recibirlo |
+| `registro-consentimientos.pdf` | La hoja donde la empresa anota quién firmó y quién lo retiró | El responsable de la empresa |
+| `solicitud-derechos.pdf` | El formulario para pedir acceso, rectificación, cancelación, oposición, portabilidad o retirar el consentimiento | Quien lo pide, y la empresa al recibirlo |
 
 - Cada PDF sale de su `.tex` (`cd legal && latexmk -pdf <archivo>.tex`; el
   estilo común está en `preambulo.tex`).

@@ -2568,7 +2568,7 @@ function CajaNegra({ api, token, run, busy, setError }) {
           de antes y los {d.despuesMin} de después quedan congelados: el sistema no deja cambiarlos ni borrarlos antes de su plazo.
         </p>
         <p style={parrafo}>
-          Cada chofer ve su velocidad en su Perfil. Aquí no se muestra: la cooperativa solo ve y baja lo congelado, y cada descarga
+          Cada chofer ve su velocidad en su Perfil. Aquí no se muestra: la empresa solo ve y baja lo congelado, y cada descarga
           queda en Actividad.
         </p>
         <div role="status" style={{ display: 'flex', gap: 10, padding: '11px 13px', borderRadius: 12, fontSize: 14, lineHeight: 1.55,
@@ -2592,13 +2592,13 @@ function CajaNegra({ api, token, run, busy, setError }) {
             ? <button data-caja-apagar disabled={busy} style={btnSecundario(42)} onClick={() => guardar({ activa: false }, 'Caja negra apagada')}>Apagar</button>
             : <button data-caja-prender disabled={busy} style={btnPrimario(42)} onClick={() => setPrender(true)}>Prender la caja negra</button>}
         </div>
-        <p style={{ ...parrafo, color: HUD.dim2 }}>En zona urbana el máximo es 50 km/h en avenidas y 30 en calles. El sistema usa un solo límite para toda la cooperativa.</p>
+        <p style={{ ...parrafo, color: HUD.dim2 }}>En zona urbana el máximo es 50 km/h en avenidas y 30 en calles. El sistema usa un solo límite para toda la empresa.</p>
         {prender && (
           <div role="alertdialog" aria-label="Prender la caja negra" style={{ border: `1px solid ${HUD.ambarBorde}`, background: HUD.ambarFondo, color: HUD.ambarTinta, borderRadius: 12, padding: 14 }}>
             <div style={{ fontSize: 14, lineHeight: 1.6, marginBottom: 12 }}>
               Antes de prenderla, los choferes tienen que saberlo: el texto está en el{' '}
               <a href={`${HTTP_URL}/consentimiento`} target="_blank" rel="noreferrer" style={{ color: HUD.bright }}>consentimiento</a> para firmar.
-              Si la policía o la fiscalía piden lo guardado, la cooperativa tiene que entregarlo, la favorezca o no.
+              Si la policía o la fiscalía piden lo guardado, la empresa tiene que entregarlo, la favorezca o no.
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
               <button data-caja-confirmar disabled={busy} style={btnPrimario(40)} onClick={() => guardar({ activa: true }, 'Caja negra prendida')}>Prender</button>
@@ -2683,7 +2683,7 @@ function PanelConsentimiento({ users, vigente, api, run, busy }) {
         <div style={{ fontSize: 12, color: HUD.fg2, lineHeight: 1.5, marginBottom: 10 }}>
           Cada chofer y cobrador firma en papel el formulario
           {' '}<a href={`${HTTP_URL}/consentimiento`} target="_blank" rel="noreferrer" style={{ color: HUD.bright }}>(abrir para imprimir)</a>.
-          {' '}La cooperativa guarda el original y le da una copia. Acá se anota la fecha del papel, y si marcó la casilla
+          {' '}La empresa guarda el original y le da una copia. Acá se anota la fecha del papel, y si marcó la casilla
           de la velocidad y la caja negra: a quien no la marcó no se le guarda la velocidad.
           {vigente && <> Versión vigente del formulario: <strong>{vigente}</strong>.</>}
         </div>
@@ -3391,7 +3391,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
       ['ritmo', 'Ritmo de la ruta', null],
       ['informes', 'Informes', null],
     ]],
-    ['La cooperativa', [
+    ['Administración', [
       ['empresa', 'Empresa', null],
       // Los números del período — la vieja pantalla de gerencia.html, ahora
       // adentro del panel. Solo la ve la cuenta de gerencia: nadie audita su
@@ -3401,16 +3401,16 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
     ]],
   ];
   const TITULOS = {
-    users: ['Personas', 'Choferes, cobradores y encargados de la cooperativa. Acá se dan de alta, se corrigen los datos, se resetean claves y se dan de baja.'],
-    vehicles: ['Vehículos', 'Las combis físicas de la cooperativa y quién va arriba de cada una hoy.'],
+    users: ['Personas', 'Choferes, cobradores y encargados de la empresa. Acá se dan de alta, se corrigen los datos, se resetean claves y se dan de baja.'],
+    vehicles: ['Vehículos', 'Las combis físicas de la empresa y quién va arriba de cada una hoy.'],
     routes: ['Rutas', 'Objetivo de brecha, recorrido cargado y con cuál de los trazados se está midiendo. Los trazados los crea el nivel de arriba; acá se elige.'],
     shifts: ['Turnos', 'Entradas y salidas de la jornada, por unidad.'],
     metrics: ['Vueltas', 'Cada vuelta cerrada con su duración y la brecha promedio que mantuvo.'],
     trabas: ['Dónde se traba', 'En qué punto del recorrido y a qué hora se detienen las combis, y en qué tramo se corta siempre la señal. Es de la RUTA, no de un chofer.'],
     ritmo: ['Ritmo de la ruta', 'Cuánto toma la vuelta según la hora, y en qué pedazos del recorrido se va el tiempo.'],
-    informes: ['Informes', 'Descargas para la cooperativa: vueltas, brechas y turnos en un rango de fechas.'],
-    empresa: ['Empresa', 'Datos de la cooperativa que se muestran en el panel y en la app del chofer.'],
-    audit: ['Actividad', 'Todo lo que se hizo en el panel de esta cooperativa. Solo la de ustedes.'],
+    informes: ['Informes', 'Descargas para la empresa: vueltas, brechas y turnos en un rango de fechas.'],
+    empresa: ['Empresa', 'Datos de la empresa que se muestran en el panel y en la app del chofer.'],
+    audit: ['Actividad', 'Todo lo que se hizo en el panel de esta empresa. Solo la de ustedes.'],
     gerencia: ['Números', 'Cumplimiento, vueltas, horas y SOS del período, por unidad. Cada vuelta se juzga contra el objetivo que regía cuando se cerró.'],
   };
 
@@ -3928,7 +3928,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                   fontSize: 13, color: HUD.dim2, lineHeight: 1.5,
                 }}>
                   Los vehículos (con su placa) los da de alta la <strong>cuenta de
-                  gerencia</strong>: son los activos de la cooperativa. Acá se ve la
+                  gerencia</strong>: son los activos de la empresa. Acá se ve la
                   flota y quién va arriba de cada una.
                 </div>
               )}
@@ -3980,7 +3980,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                           </span>
                           {esSupervisor && routeList.length > 1 ? (
                             <select value={v.routeId || ''} disabled={busy}
-                              title="Pasar esta combi a otra ruta de la cooperativa"
+                              title="Pasar esta combi a otra ruta de la empresa"
                               onChange={e => {
                                 const destino = e.target.value;
                                 if (destino && destino !== v.routeId) setConfirmMover({ v, destino });
@@ -4027,7 +4027,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                 (chofer y cobrador) pero <strong>solo el chofer reporta la
                 posición</strong>: así la unidad no salta entre dos celulares.
                 {esSupervisor && routeList.length > 1 && (
-                  <> Para pasar una combi a otra ruta de la cooperativa —la que rota
+                  <> Para pasar una combi a otra ruta de la empresa —la que rota
                   entre la A y la B—, cambia su ruta en la columna Ruta: va con su gente.</>
                 )}
               </Pie>
@@ -5138,7 +5138,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                       onOk={setOkMsg} onError={setError} />
                     <div>
                       <div style={{ ...rotulo(9), marginBottom: 6 }}>Nombre</div>
-                      <input value={empForm.name} placeholder="Cooperativa de Transportes…"
+                      <input value={empForm.name} placeholder="Empresa de Transportes…"
                         onChange={e => setEmpForm({ ...empForm, name: e.target.value })}
                         style={{ ...campo(44), width: '100%' }} />
                     </div>
@@ -5194,7 +5194,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                       <button disabled={busy} onClick={() => run(async () => {
                         await api('/admin/company', { method: 'POST', body: JSON.stringify(empForm) });
                         await loadEmpresa();
-                      }, 'Datos de la cooperativa guardados')} style={btnPrimario(42)}>Guardar</button>
+                      }, 'Datos de la empresa guardados')} style={btnPrimario(42)}>Guardar</button>
                       <button onClick={() => setEmpForm({
                         name: empresa.empresa.name || '', ruc: empresa.empresa.ruc || '',
                         contacto: empresa.empresa.contacto || '', telefonoCentral: empresa.empresa.telefonoCentral || '',
@@ -5218,11 +5218,11 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                 {empresa.puedeEditar && <CajaNegra api={api} token={session.token} run={run} busy={busy} setError={setError} />}
 
                 <Pie>
-                  El código de la cooperativa es <strong>{empresa.empresa.companyId}</strong> y
+                  El código de la empresa es <strong>{empresa.empresa.companyId}</strong> y
                   no se puede cambiar: de él cuelga todo lo demás.
-                  {' '}Cada cooperativa es un mundo aparte —sus rutas, su gente, su flota
+                  {' '}Cada empresa es un mundo aparte —sus rutas, su gente, su flota
                   y sus informes—; ninguna ve nada de otra, ni desde el panel ni desde
-                  el mapa. Dar de alta una cooperativa nueva se hace desde el nivel de
+                  el mapa. Dar de alta una empresa nueva se hace desde el nivel de
                   arriba, no desde acá.
                 </Pie>
               </div>)}
@@ -5261,13 +5261,13 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                   <select value={rutaGer} disabled={busy}
                     onChange={e => { setRutaGer(e.target.value); setResumenGer(null); loadGerencia(diasGer, e.target.value); }}
                     style={{ ...btnSecundario(38), padding: '0 10px', fontFamily: 'inherit' }}>
-                    <option value="">Toda la cooperativa</option>
+                    <option value="">Toda la empresa</option>
                     {routeList.map(r => <option key={r.routeId} value={r.routeId}>{r.routeId}{r.name && r.name !== r.routeId ? ` · ${r.name}` : ''}</option>)}
                   </select>
                 )}
                 {resumenGer && !(!resumenGer.alcance?.fijo && routeList.length > 1) && (
                   <span style={{ ...rotulo(10, HUD.dim2) }}>
-                    {resumenGer.alcance?.routeId ? `Ruta ${resumenGer.alcance.routeId}${resumenGer.alcance.fijo ? ' (la tuya)' : ''}` : 'Toda la cooperativa'}
+                    {resumenGer.alcance?.routeId ? `Ruta ${resumenGer.alcance.routeId}${resumenGer.alcance.fijo ? ' (la tuya)' : ''}` : 'Toda la empresa'}
                   </span>
                 )}
                 <div style={{ flex: 1 }} />
@@ -5867,13 +5867,13 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                   recorrido: { label: 'cargó el recorrido de', color: HUD.bright },
                   variante: { label: 'cambió el trazado con el que se mide', color: HUD.bright },
                   // La empresa, el logo y las grabaciones
-                  editar_empresa: { label: 'cambió los datos de la cooperativa', color: HUD.bright },
+                  editar_empresa: { label: 'cambió los datos de la empresa', color: HUD.bright },
                   logo: { label: 'cambió el logo', color: HUD.bright },
                   grabacion: { label: 'envió un recorrido grabado', color: HUD.green },
                   grabacion_pedida: { label: 'le pidió una grabación a', color: HUD.bright },
                   grabacion_pedido_cancelado: { label: 'canceló el pedido de grabación a', color: HUD.dim },
                   aviso_visto: { label: 'marcó como visto el aviso', color: HUD.dim },
-                  login_empresa_inactiva: { label: 'intentó entrar con la cooperativa suspendida', color: HUD.red },
+                  login_empresa_inactiva: { label: 'intentó entrar con la empresa suspendida', color: HUD.red },
                   // El mando de la combi (opciones B y C, 30/10)
                   relevo: { label: 'tomó la combi que manejaba', color: HUD.bright },
                   salio_solo: { label: 'salió a ruta solo en', color: HUD.amber },
@@ -5908,7 +5908,7 @@ function AdminModal({ session, onClose, onAuthError, routes, currentRoute, marca
                   style={{ ...btnChico(HUD.fg2), marginTop: 8 }}>Ver más viejos</button>
               )}
               <Pie>
-                Movimientos de <strong>esta</strong> cooperativa, del más nuevo al más viejo.
+                Movimientos de <strong>esta</strong> empresa, del más nuevo al más viejo.
                 Se guardan según el tipo: <strong>gestión</strong> (altas, bajas, claves,
                 correcciones, configuración) {plazosAudit ? plazosAudit.gestion : 730} días;
                 {' '}<strong>operación</strong> (desvíos, SOS, relevos) {plazosAudit ? plazosAudit.operacion : 365};
@@ -6053,7 +6053,7 @@ function SubirLogo({ marca, token, onListo, onOk, onError }) {
 
   return (
     <div>
-      <div style={{ ...rotulo(9), marginBottom: 6 }}>Logo de la cooperativa</div>
+      <div style={{ ...rotulo(9), marginBottom: 6 }}>Logo de la empresa</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         <Marca marca={marca} tam={64} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -7032,7 +7032,7 @@ function Panel({ session, onLogout, onAuthError, modo, onAlternarModo }) {
             {fmtWhen(a.creadoEn)}
           </span>
           <button onClick={() => marcarAviso(a.id)}
-            title="Lo marca visto para toda la cooperativa; queda registrado quién lo vio"
+            title="Lo marca visto para toda la empresa; queda registrado quién lo vio"
             style={{
               height: 32, padding: '0 12px', background: HUD.surface,
               border: `1px solid ${HUD.ambarBorde}`, borderRadius: 8,

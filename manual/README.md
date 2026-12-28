@@ -12,7 +12,7 @@ no maquetas; las únicas ilustraciones son las de los ajustes de Android
 | `img/` | Las capturas que usa (JPEG: con PNG el PDF pesaba diez veces más) |
 | `capturas.js` | Saca las capturas de la app de verdad |
 | `ilustraciones-android.js` | Dibuja las pantallas de **ajustes de Android** (permisos, batería, hora): son ilustraciones, no capturas, porque acá no hay un teléfono ni un emulador. Una captura de verdad con el mismo nombre en `img/` las reemplaza |
-| `demo.js` | La cooperativa inventada de las capturas: gente, combis y dónde arranca cada una |
+| `demo.js` | La empresa inventada de las capturas: gente, combis y dónde arranca cada una |
 | `rutas-demo.json` | Los recorridos de la 18A y la 18B, por calles de Juliaca (sacados de OSM con un ruteador) |
 
 ## Volver a sacar las capturas
@@ -22,8 +22,8 @@ cd pruebas && npm install          # una vez: trae Playwright
 cd .. && node manual/capturas.js
 ```
 
-Levanta un servidor limpio en el puerto 3150 y arma la cooperativa **por las
-pantallas**, como se arma una de verdad: el creador da de alta la cooperativa,
+Levanta un servidor limpio en el puerto 3150 y arma la empresa **por las
+pantallas**, como se arma una de verdad: el creador da de alta la empresa,
 la gerencia carga las combis y el logo, Despacho da de alta a la gente. Después
 pone a andar la flota por `POST /gps` —el mismo camino del teléfono—, con
 posiciones que tienen la firma de un GPS de verdad (si no, el propio sistema

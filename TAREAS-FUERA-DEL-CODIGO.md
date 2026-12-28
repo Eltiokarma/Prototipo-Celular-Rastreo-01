@@ -139,7 +139,7 @@ se reconectan solas). Conviene hacerlo fuera de hora pico.
 
 Hoy los respaldos viven en el mismo disco que la base: si se pierde el
 volumen, se pierden con ella. Esto los saca afuera, cifrados. Los pasos son
-con **Cloudflare R2**: 10 GB gratis por mes, y una base de una cooperativa
+con **Cloudflare R2**: 10 GB gratis por mes, y una base de una empresa
 pesa pocos MB. Backblaze B2 o AWS S3 sirven igual.
 
 - [ ] **Crear la cuenta y el bucket**:
@@ -257,7 +257,7 @@ antes, guardada al lado). Por eso conviene elegir el más nuevo que esté bien.
       chat): la foto de un choque, la nota de voz de un pasajero agresivo.
       Con el motivo, queda un año; sin marcar, las fotos y audios se borran a
       los 30 días. Y que lo que ya no haga falta se desmarque (hay un techo
-      de 500 por cooperativa).
+      de 500 por empresa).
 - [ ] **Decidir el disco** (ahora que las fotos y audios se guardan 30
       días). Cada respaldo local es una copia entera de la base y se
       guardan 28 (una semana). En el piloto, con fotos de peor caso, eso es
@@ -270,7 +270,7 @@ antes, guardada al lado). Por eso conviene elegir el más nuevo que esté bien.
       menos de 500 MB libres.
 - [ ] **Mirar la lista de qué movimiento es de qué tipo** en la auditoría
       (está en `CAMBIOS-PARA-REVISAR.md`, bloque 11) y decir si algo va en
-      otro lado. En particular: el SOS quedó con 365 días; si la cooperativa
+      otro lado. En particular: el SOS quedó con 365 días; si la empresa
       o un abogado quieren el registro de los SOS por más tiempo, se pasa a
       «gestión» (2 años). Y confirmar que 2 años alcanzan para altas, bajas y
       claves.
@@ -305,7 +305,7 @@ antes, guardada al lado). Por eso conviene elegir el más nuevo que esté bien.
       **`legal/LEEME.md`** (pasos en orden y las preguntas para el abogado),
       `legal/contrato-encargo.md` (borrador) y el formulario para imprimir en
       `/consentimiento`. Lo tuyo, en orden: (1) una reunión con un abogado
-      con esa carpeta; (2) que cada cooperativa inscriba su banco de datos en
+      con esa carpeta; (2) que cada empresa inscriba su banco de datos en
       gob.pe (gratis desde 2025; ofrece llenarle el formulario); (3) firmar
       el contrato de encargo con cada una; (4) que cada chofer y cobrador
       firme el consentimiento y Despacho lo anote en Personas; (5) tener
@@ -313,7 +313,7 @@ antes, guardada al lado). Por eso conviene elegir el más nuevo que esté bien.
       ANPD. Lo de abajo es el texto viejo de esta tarea:
 - [ ] ~~**Ley 29733 (datos personales)**~~: inscribir el banco de datos ante la
       ANPD, el consentimiento por escrito del chofer (la ubicación con la
-      pantalla apagada) y el contrato de encargado con cada cooperativa
+      pantalla apagada) y el contrato de encargado con cada empresa
       (PENDIENTES 0.10). Conviene con un abogado.
 - [ ] **Google Play** cuando quieras dejar de repartir la APK a mano: los
       pasos están en `PLAYSTORE.md`. En el formulario de *Seguridad de los

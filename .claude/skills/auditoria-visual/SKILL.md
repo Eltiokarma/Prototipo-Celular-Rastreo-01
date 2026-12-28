@@ -35,7 +35,7 @@ Sobre `project/Prototipo.html`, `project/despacho.html` y
    de un ícono, ni condicionado a un estado que casi nunca se da:
    - despacho: «trazado que no es el que se está midiendo» y «FUERA DE RUTA»;
    - creador: «mismo disco que la aplicación» y «entra solo con clave».
-2. **Las dos confirmaciones nombran sobre qué:** suspender cooperativa (el
+2. **Las dos confirmaciones nombran sobre qué:** suspender empresa (el
    nombre de cuál), cambiar el trazado que se mide (que descarta las vueltas
    en curso). Un `confirm()` genérico o un modal que no dice el objeto es
    falla.

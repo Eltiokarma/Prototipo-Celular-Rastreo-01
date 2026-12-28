@@ -12,7 +12,7 @@ pide Google Play (`PLAYSTORE.md` §4): 12 personas o más, 14 días seguidos.
   choferes, sus cobradores y quien haga de Despacho. Cada una necesita Android
   y su propia cuenta de Google.
 - **Uno que los demás escuchen.** Si él la usa, los otros preguntan.
-- **Alguien de la cooperativa que mire el mapa** en las horas de prueba. Sin
+- **Alguien de la empresa que mire el mapa** en las horas de prueba. Sin
   nadie en Despacho, el SOS no lo ve nadie. Si no hay quien mire, díselo a los
   choferes: en ese horario el SOS es solo para probar y se llama por teléfono.
 
@@ -52,10 +52,10 @@ pide Google Play (`PLAYSTORE.md` §4): 12 personas o más, 14 días seguidos.
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Me van a controlar? | Tu cooperativa ve dónde está tu combi **durante el turno** (también en ausente), tus vueltas y tus horas. Cuando sales de ruta, el teléfono deja de mandar. En tu Perfil ves lo mismo que ellos ven de ti |
+| ¿Me van a controlar? | Tu empresa ve dónde está tu combi **durante el turno** (también en ausente), tus vueltas y tus horas. Cuando sales de ruta, el teléfono deja de mandar. En tu Perfil ves lo mismo que ellos ven de ti |
 | ¿Y mi velocidad? | Despacho ve a cuánto vas en ese momento. La lista de veces que pasaste el límite no se guarda: esa parte está apagada en la prueba |
 | ¿Cuánto me gasta de datos y batería? | Lo estamos midiendo contigo. Lleva el cargador en la combi |
-| ¿Cuánto cuesta? | La prueba es gratis. Después la pagaría la cooperativa, no tú. *(Confírmalo antes de decirlo)* |
+| ¿Cuánto cuesta? | La prueba es gratis. Después la pagaría la empresa, no tú. *(Confírmalo antes de decirlo)* |
 | ¿Es del municipio o de la policía? | No |
 
 No prometas que van a ganar más: todavía no hay un número que lo demuestre.
@@ -80,7 +80,7 @@ No prometas que van a ganar más: todavía no hay un número que lo demuestre.
   que dicen «está buena».
 - No agregar funciones a mitad de la prueba. Solo arreglar lo que falla.
 
-**Anotar** (es lo que Google pregunta al final, y lo que la cooperativa va a
+**Anotar** (es lo que Google pregunta al final, y lo que la empresa va a
 querer ver):
 
 | Fecha | Quién | Celular | Qué pasó o qué dijo | Qué se cambió |

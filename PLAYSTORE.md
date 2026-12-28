@@ -102,7 +102,7 @@ Las que van a mirar con lupa en ésta:
 **El texto para la ubicación en segundo plano** (y el mismo sirve para el
 servicio en primer plano):
 
-> Micros Tempo es la app de trabajo del conductor de una cooperativa de
+> Micros Tempo es la app de trabajo del conductor de una empresa de
 > transporte. Durante el turno envía la ubicación de su unidad al mapa de su
 > central y mide en minutos la separación con las otras unidades de la misma
 > ruta. El celular va en el soporte o guardado, con la pantalla apagada: sin
@@ -125,9 +125,9 @@ pantalla; empieza con la app recién instalada, para que pida los permisos):
 6. Bloqueas la pantalla: se ve la notificación con la brecha.
 7. Desbloqueas, y sales de ruta.
 
-**La cuenta del revisor.** En el panel de la central crea una cooperativa
+**La cuenta del revisor.** En el panel de la central crea una empresa
 aparte, por ejemplo «Demostración», con una ruta dibujada, una combi y un
-chofer. **No uses la cooperativa de verdad**: el revisor vería el chat y los
+chofer. **No uses la empresa de verdad**: el revisor vería el chat y los
 nombres de tu gente. En «Acceso de la app» pones el usuario, la clave y esto:
 
 > Mantén apretado el reloj para salir a ruta. La app pide la ubicación
@@ -179,16 +179,16 @@ copiar):
 4. Pide el acceso a producción y, cuando lo aprueben, **promociona el mismo
    AAB**.
 5. Va a aparecer en las búsquedas de Play. No importa: sin una cuenta de la
-   cooperativa nadie pasa de la primera pantalla, y la descripción lo dice.
+   empresa nadie pasa de la primera pantalla, y la descripción lo dice.
 
 ### 5 · Textos de la ficha (borrador listo)
 
 - **Nombre** (30): `Micros Tempo`
-- **Descripción corta** (80): `Tu brecha en vivo, tu ruta y tu central. Para
-  choferes de cooperativas.`
+- **Descripción corta** (80): `Tu brecha, tu ruta y tu central. Para choferes de
+  empresas de transporte.`
 - **Descripción larga**:
 
-> Micros Tempo es la app del conductor y del cobrador de las cooperativas de
+> Micros Tempo es la app del conductor y del cobrador de las empresas de
 > transporte que usan nuestro control de flota.
 >
 > Al salir a ruta, tu combi aparece en el mapa de tu central y ves en grande
@@ -204,7 +204,7 @@ copiar):
 > Usa la ubicación en segundo plano solo durante el turno, para que tu combi
 > siga en el mapa con la pantalla apagada. Al salir de ruta, deja de enviarla.
 >
-> Necesitas una cuenta creada por tu cooperativa. Si la tuya todavía no usa el
+> Necesitas una cuenta creada por tu empresa de transporte. Si la tuya todavía no usa el
 > sistema, escríbenos a soporte@microstempo.com.
 
 - **Categoría**: Mapas y navegación. **Correo**: `soporte@microstempo.com`.

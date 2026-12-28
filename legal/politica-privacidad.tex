@@ -10,8 +10,8 @@
 {\small\color{tenue}Vigente desde el 28 de diciembre de 2026 · publicada en \texttt{/privacidad} del servidor}
 
 \textbf{Micros Tempo} (control de ruta) es la aplicación del conductor y el cobrador de una
-cooperativa de transporte que contrató este sistema de control de flota. La
-usan personas con una cuenta que su propia cooperativa creó: no tiene
+empresa de transporte que contrató este sistema de control de flota. La
+usan personas con una cuenta que su propia empresa creó: no tiene
 registro abierto ni usuarios anónimos.
 
 \section{Qué datos se recopilan}
@@ -20,17 +20,17 @@ registro abierto ni usuarios anónimos.
   declara que está \emph{en ruta}, el teléfono emite su ubicación de forma
   continua ---también con la pantalla apagada o la aplicación en segundo
   plano---. Es la función central de la app: con esa ubicación se dibuja la
-  combi en el mapa de su cooperativa y se calcula la separación con las demás.
+  combi en el mapa de su empresa y se calcula la separación con las demás.
   \textbf{Fuera del turno no se emite ubicación}: al declarar «fuera de ruta»
   (o al cerrar sesión) el GPS se apaga, y una ausencia prolongada lo apaga
   sola. En la pantalla de inicio de turno, con la aplicación abierta y el
   permiso ya dado, el teléfono \textbf{mira} la ubicación sin enviarla, sólo
   para darse cuenta de si el conductor ya está manejando sin haber salido a
   ruta: si es así le avisa, y si no contesta en un minuto sale a ruta por él
-  ---desde ahí emite como en cualquier turno, y la cooperativa ve que la
+  ---desde ahí emite como en cualquier turno, y la empresa ve que la
   salida fue automática---.
 \item \textbf{Identidad de la cuenta.} Nombre, alias opcional, vehículo y rol,
-  cargados por la cooperativa. Las contraseñas se guardan cifradas de forma
+  cargados por la empresa. Las contraseñas se guardan cifradas de forma
   irreversible.
 \item \textbf{Mensajes del chat de la ruta}: texto, notas de voz y fotos que el
   usuario decide mandar, incluida la emergencia (SOS).
@@ -46,11 +46,11 @@ registro abierto ni usuarios anónimos.
   falla cada uno. El teléfono lo informa durante el turno, junto con la
   ubicación, y se guarda solo si hay un corte. No se leen el número de
   teléfono, ni el identificador del aparato, ni el nombre de la red wifi.
-\item \textbf{Velocidad y caja negra} (apagada, salvo que la gerencia de la cooperativa la prenda; y solo de quien la aceptó en su consentimiento): por dónde va el conductor y a qué velocidad durante el turno. El detalle se borra solo a las 72 horas y no entra en las copias de respaldo. De él salen los \textbf{excesos sostenidos} de velocidad, que el conductor ve en su Perfil y que el sistema no muestra a la cooperativa. Con un SOS, o si la gerencia avisa de un accidente, los 30 minutos de antes y los 10 de después quedan \textbf{congelados}: el sistema no deja cambiarlos ni borrarlos antes de su plazo, y cada descarga queda anotada. La velocidad del momento sí se ve en el mapa de Despacho, con caja negra o sin ella. Son medidas de un GPS, con su margen de error; no dicen quién tuvo la culpa.
+\item \textbf{Velocidad y caja negra} (apagada, salvo que la gerencia de la empresa la prenda; y solo de quien la aceptó en su consentimiento): por dónde va el conductor y a qué velocidad durante el turno. El detalle se borra solo a las 72 horas y no entra en las copias de respaldo. De él salen los \textbf{excesos sostenidos} de velocidad, que el conductor ve en su Perfil y que el sistema no muestra a la empresa. Con un SOS, o si la gerencia avisa de un accidente, los 30 minutos de antes y los 10 de después quedan \textbf{congelados}: el sistema no deja cambiarlos ni borrarlos antes de su plazo, y cada descarga queda anotada. La velocidad del momento sí se ve en el mapa de Despacho, con caja negra o sin ella. Son medidas de un GPS, con su margen de error; no dicen quién tuvo la culpa.
 \item \textbf{Ritmo de la ruta}: cuánto se tarda en cada pedazo del recorrido según la hora. Son sumas de todas las combis juntas; no se guarda de qué combi ni de qué conductor salieron.
 \item \textbf{Marcas automáticas}: el sistema anota por su cuenta señales como
   «GPS sospechoso», «entrada tardía», «salió solo», «fuera de ruta» o «reloj
-  adelantado». Son avisos para que una persona de la cooperativa los mire:
+  adelantado». Son avisos para que una persona de la empresa los mire:
   \textbf{el sistema no sanciona ni decide nada por sí solo}, y el conductor
   puede pedir que se revisen y que se le explique cualquiera.
 \item \textbf{Estado del teléfono}, mientras está en ruta y junto con la
@@ -64,18 +64,18 @@ registro abierto ni usuarios anónimos.
 \end{itemize}
 
 \section{Para qué se usan}
-Para operar la flota de la cooperativa: el mapa en vivo de su central
+Para operar la flota de la empresa: el mapa en vivo de su central
 (Despacho), la separación entre combis, el registro de vueltas y horas con el
-que la cooperativa liquida el trabajo, el chat de coordinación y la atención
+que la empresa liquida el trabajo, el chat de coordinación y la atención
 de emergencias. \textbf{No se usan para publicidad, no se venden ni se
 comparten con terceros para sus propios fines.}
 
 \section{Quién los ve}
 \begin{itemize}[leftmargin=14pt]
-\item \textbf{Su cooperativa}: el personal de Despacho y gerencia de la propia
-  cooperativa, dentro de su alcance. Una cooperativa nunca ve datos de otra.
+\item \textbf{Su empresa de transporte}: el personal de Despacho y gerencia de la propia
+  empresa, dentro de su alcance. Una empresa nunca ve datos de otra.
 \item \textbf{El operador del sistema}, para administrar el servicio y dar soporte.
-\item \textbf{La policía, la fiscalía o un juez}, si lo piden formalmente: lo entrega la cooperativa, que es la responsable de los datos.
+\item \textbf{La policía, la fiscalía o un juez}, si lo piden formalmente: lo entrega la empresa de transporte, que es la responsable de los datos.
 \item \textbf{Proveedores de infraestructura}, solo lo mínimo para funcionar: el
   servidor se aloja en Railway, y el fondo del mapa puede pedir imágenes de
   mapa a Geoapify (ese pedido lleva la dirección IP del teléfono, como
@@ -89,7 +89,7 @@ comparten con terceros para sus propios fines.}
 \toprule
 \textbf{Dato} & \textbf{Retención}\\\midrule\endhead
 Mensajes del chat (texto) & 30 días\\
-Fotos y notas de voz & 30 días. Si una cooperativa junta más de 1500 de cada una, las más viejas se borran antes; queda el aviso de que existieron\\
+Fotos y notas de voz & 30 días. Si una empresa junta más de 1500 de cada una, las más viejas se borran antes; queda el aviso de que existieron\\
 Mensajes que Despacho guardó como evidencia (con el motivo y quién lo hizo) & 365 días, como un SOS; Despacho puede quitarles la marca antes\\
 Vueltas y desvíos de ruta & 120 días\\
 Turnos (horas trabajadas) & 365 días\\
@@ -104,22 +104,22 @@ Caja negra congelada & 365 días por un SOS; 5 años si fue un accidente\\
 Posición en vivo & Solo la última conocida; el recorrido continuo no se guarda, salvo la caja negra de arriba\\
 Estado del teléfono (batería, ahorro de batería) & Solo el último valor, en memoria; no se guarda\\
 Copias de respaldo cifradas & Las borra el almacenamiento a los 30 días\\
-Grabaciones de recorrido & Hasta 25 por cooperativa; las más viejas se borran solas\\
+Grabaciones de recorrido & Hasta 25 por empresa; las más viejas se borran solas\\
 \bottomrule
 \end{longtable}
 
 \section{Seguridad}
 Todos los datos viajan cifrados (HTTPS y WebSocket seguro). Las contraseñas se
-guardan con hash irreversible. El acceso está separado por cooperativa y por
+guardan con hash irreversible. El acceso está separado por empresa y por
 rol, y las acciones administrativas quedan auditadas.
 
 \section{Sus derechos}
-La cuenta la administra su cooperativa: para corregir sus datos, o para darse
+La cuenta la administra su empresa: para corregir sus datos, o para darse
 de baja y pedir el borrado de lo que no sea registro laboral de la
-cooperativa, el primer canal es su central (Despacho). También puede pedirle
+empresa, el primer canal es su central (Despacho). También puede pedirle
 una copia de todo lo que el sistema tiene de usted: Despacho la baja en un
 archivo, con sus mensajes, fotos, turnos y vueltas. El formulario de
-consentimiento que firma con su cooperativa está en \texttt{/consentimiento}.
+consentimiento que firma con su empresa está en \texttt{/consentimiento}.
 También puede escribir al contacto del operador: \llenar[7cm].
 
 \section{Cambios}

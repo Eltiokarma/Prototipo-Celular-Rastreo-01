@@ -1,7 +1,7 @@
 {
   "name": "coop-r14-server",
   "version": "1.0.0",
-  "description": "Servidor en tiempo real del control de flota (multi-cooperativa)",
+  "description": "Servidor en tiempo real del control de flota (multiempresa)",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

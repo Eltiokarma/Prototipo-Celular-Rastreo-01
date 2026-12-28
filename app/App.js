@@ -1555,7 +1555,7 @@ function Entrar({ servidor, aviso, central, onEntrar, clienteRef }) {
     <View style={[s.pantalla, margen]}>
       <BarraDeEstado />
       <Text style={s.tituloChico}>CONTROL DE RUTA</Text>
-      <Text style={s.subtitulo}>Ingresa con el usuario que te dio tu cooperativa</Text>
+      <Text style={s.subtitulo}>Ingresa con el usuario que te dio tu empresa</Text>
 
       <Text style={s.rotulo}>USUARIO</Text>
       <TextInput style={s.campo} value={usuario} onChangeText={setUsuario}
@@ -2612,7 +2612,7 @@ function Perfil({ sesion, diag, telefono, falta, onArreglar, onVerUbicacion, enc
         const hora = (t) => `${fechaCorta(t)}, ${horaCorta(t)}`;
         return ['Tu velocidad', <>
           <Parrafo C={C}>
-            Esta lista solo la ves tú; Despacho ve en su mapa a cuánto vas en ese momento. Es lo que mide el GPS de tu teléfono y puede errar unos km/h. El límite que puso tu cooperativa es {v.limiteKmh} km/h.
+            Esta lista solo la ves tú; Despacho ve en su mapa a cuánto vas en ese momento. Es lo que mide el GPS de tu teléfono y puede errar unos km/h. El límite que puso tu empresa es {v.limiteKmh} km/h.
           </Parrafo>
           <Text style={s.rotulo}>Pasaste el límite</Text>
           {v.excesos.length === 0
@@ -3259,7 +3259,7 @@ function HojaEmergencias({ C, quieto, central, serenazgo, onCerrar }) {
         </Pressable>
       ))}
       <Parrafo C={C}>
-        Llamar no le avisa a Despacho: para eso, desliza el SOS.{central ? '' : ' Tu cooperativa todavía no cargó el teléfono de la central.'}
+        Llamar no le avisa a Despacho: para eso, desliza el SOS.{central ? '' : ' Tu empresa todavía no cargó el teléfono de la central.'}
       </Parrafo>
     </Hoja>
   );
@@ -3290,7 +3290,7 @@ function SosSinRed({ fallo, central, combi, nombre, onCerrar }) {
           </Pressable>
         </>
       ) : (
-        <Text style={s.sosSinRedTexto}>Tu cooperativa no cargó el teléfono de la central.</Text>
+        <Text style={s.sosSinRedTexto}>Tu empresa no cargó el teléfono de la central.</Text>
       )}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {EMERGENCIAS.map(([n, quien]) => (

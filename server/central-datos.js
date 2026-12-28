@@ -429,7 +429,7 @@ function crearCentral(db, { vivoDe, panelesDe, geometriaDe = () => null }) {
       }
       if (v.enRuta >= 1 && r.paneles === 0) {
         poner(2, 'sin-despacho', r, 'Nadie en Despacho',
-          `${plural(v.enRuta, 'combi en ruta', 'combis en ruta')} y ningún panel de la cooperativa conectado.`);
+          `${plural(v.enRuta, 'combi en ruta', 'combis en ruta')} y ningún panel de la empresa conectado.`);
       }
       if (v.enRuta >= 3 && v.sinSenal * 2 >= v.enRuta) {
         poner(2, 'sin-senal', r, 'Media ruta sin señal', `${v.sinSenal} de ${v.enRuta} combis no reportan.`);
@@ -562,8 +562,8 @@ function crearCentral(db, { vivoDe, panelesDe, geometriaDe = () => null }) {
 
   function altaCliente({ nombre } = {}) {
     const n = texto(nombre, 80);
-    if (!n) return { error: 'Falta el nombre de la cooperativa' };
-    if (clientesCrudos().some(k => k.nombre.toLowerCase() === n.toLowerCase())) return { error: 'Ya hay una cooperativa con ese nombre' };
+    if (!n) return { error: 'Falta el nombre de la empresa' };
+    if (clientesCrudos().some(k => k.nombre.toLowerCase() === n.toLowerCase())) return { error: 'Ya hay una empresa con ese nombre' };
     const id = db.prepare("INSERT INTO central_clientes (nombre, etapa, creadoEn) VALUES (?, 'conversando', ?)").run(n, Date.now()).lastInsertRowid;
     return { ok: true, id: Number(id), nombre: n };
   }
@@ -657,10 +657,10 @@ function crearCentral(db, { vivoDe, panelesDe, geometriaDe = () => null }) {
       if (!r) return { error: 'Esa ruta no existe' };
       routeId = r.routeId;
       const k = clientesCrudos().find(x => x.companyId === r.companyId);
-      if (clienteId && k && k.id !== clienteId) return { error: 'Esa ruta es de otra cooperativa' };
+      if (clienteId && k && k.id !== clienteId) return { error: 'Esa ruta es de otra empresa' };
       clienteId = k ? k.id : clienteId;
     }
-    if (clienteId && !clienteCrudo(clienteId)) return { error: 'Esa cooperativa no existe' };
+    if (clienteId && !clienteCrudo(clienteId)) return { error: 'Esa empresa no existe' };
     const resp = d.responsable ? cuentaViva(db, d.responsable) : null;
     if (d.responsable && !resp) return { error: 'Esa persona no está en el equipo' };
     if (d.vence && !diaValido(d.vence)) return { error: 'La fecha no se entiende' };
@@ -804,7 +804,7 @@ function crearCentral(db, { vivoDe, panelesDe, geometriaDe = () => null }) {
     const limpias = new Map();
     for (const l of lineas) {
       const k = suyas.get(String(l && l.companyId));
-      if (!k) return { error: 'Hay una cooperativa que no está a tu cargo' };
+      if (!k) return { error: 'Hay una empresa que no está a tu cargo' };
       if (!ESTADOS_PARTE.includes(l.estado)) return { error: `Falta marcar cómo está ${k.nombre}` };
       const nota = texto(l.nota, 1000);
       if (l.estado !== 'bien' && !nota) return { error: `Cuenta qué pasa en ${k.nombre}` };
@@ -888,7 +888,7 @@ function crearCentral(db, { vivoDe, panelesDe, geometriaDe = () => null }) {
   // demás, que obligaría a adivinar a quiénes les llegó.
   function mandarAviso({ companyIds, texto: t } = {}) {
     const ids = [...new Set((Array.isArray(companyIds) ? companyIds : []).map(String))];
-    if (!ids.length) return { error: 'Elige al menos una cooperativa' };
+    if (!ids.length) return { error: 'Elige al menos una empresa' };
     if (!texto(t, coop.AVISO_MAX)) return { error: 'El aviso está vacío' };
     const vivas = new Set(db.prepare('SELECT companyId FROM companies WHERE activa = 1').all().map(c => c.companyId));
     const mala = ids.find(x => !vivas.has(x));
