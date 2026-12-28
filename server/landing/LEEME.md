@@ -1,7 +1,7 @@
 # Las imágenes de la landing
 
 Las sirve `server/index.js` en `/landing/<archivo>`, leídas al arrancar. Todo
-lo que se ve es de la cooperativa inventada del manual (`manual/demo.js`): acá
+lo que se ve es de la empresa inventada del manual (`manual/demo.js`): acá
 no entra una captura con gente, combis ni posiciones de verdad.
 
 | Archivo | De dónde sale |
