@@ -89,6 +89,7 @@ function medir() {
       try { await pedir('/ping'); break; } catch { if (i > 80) throw new Error('el servidor no arrancó'); }
     }
   };
+  const apagar = () => new Promise(r => { servidor.once('exit', r); servidor.kill(); });
   await arrancar();
 
   console.log('\nLO QUE SIRVE EL SERVIDOR');
@@ -146,7 +147,7 @@ function medir() {
   }
 
   console.log('\nCON EL NÚMERO DE WHATSAPP PUESTO');
-  servidor.kill(); await sleep(500);
+  await apagar();
   await arrancar({ WHATSAPP_VENTAS: '+51 987 654 321' });
   for (const [ancho, alto] of [[320, 640], [1280, 800]]) {
     const ctx = await browser.newContext({ viewport: { width: ancho, height: alto } });
@@ -160,7 +161,7 @@ function medir() {
     await pagina.screenshot({ path: `${S}/shots/landing-whatsapp-${ancho}.png` });
     await ctx.close();
   }
-  servidor.kill(); await sleep(500);
+  await apagar();
   await arrancar({ WHATSAPP_VENTAS: '987 654 321' });
   ok('un número sin código de país no prende el botón', !/wa\.me/.test((await pedir('/landing')).cuerpo.toString()));
 

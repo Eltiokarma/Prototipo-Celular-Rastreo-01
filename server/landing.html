@@ -73,15 +73,15 @@
   a:focus-visible, summary:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; border-radius: 6px; }
 
   /* El logotipo es TEXTO más dos SVG: escala nítido y hereda la tinta */
-  .logotipo { font-weight: 600; font-size: 26px; letter-spacing: .01em; display: inline-flex; align-items: baseline; white-space: nowrap; line-height: 1.3; }
-  .oreloj { width: .68em; height: .68em; margin: 0 .02em; align-self: center; transform: translateY(.09em); }
+  .logotipo { flex: none; font-weight: 600; font-size: 26px; letter-spacing: .01em; display: inline-flex; align-items: baseline; white-space: nowrap; line-height: 1.3; }
+  .oreloj { flex: none; width: .68em; height: .68em; margin: 0 .02em; align-self: center; transform: translateY(.09em); }
 
   header.caja { display: flex; align-items: center; gap: 32px; padding-top: 20px; padding-bottom: 20px; position: relative; z-index: 2; }
   header nav { display: flex; flex: none; margin-left: auto; font-size: 15px; }
   header nav a { display: inline-flex; flex: none; align-items: center; min-height: 44px; color: var(--tinta); text-decoration: none; white-space: nowrap; }
   header nav a + a { margin-left: 28px; }
   header nav a:hover { color: var(--azul); }
-  .entrar { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1.5px solid var(--tinta); border-radius: 12px; font-size: 15px; font-weight: 600; color: var(--tinta); text-decoration: none; white-space: nowrap; }
+  .entrar { display: inline-flex; flex: none; align-items: center; min-height: 44px; padding: 0 20px; border: 1.5px solid var(--tinta); border-radius: 12px; font-size: 15px; font-weight: 600; color: var(--tinta); text-decoration: none; white-space: nowrap; }
   .entrar:hover { background: var(--tinta); color: #fff; }
 
   .pedir { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
@@ -274,6 +274,7 @@
     .tarjetas, .pasos ol { grid-template-columns: minmax(0, 1fr); }
     .tarjetas { margin-top: 40px; gap: 16px; }
     .tarjetas li { min-height: 0; }
+    .tarjetas li:nth-child(3) { order: 1; }
     .pasos ol { gap: 16px; margin-top: 36px; }
     .pasos li { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: clamp(124px, 30vw, 220px); padding: 22px 20px 22px 42%; }
     .pasos img { position: absolute; left: 3%; top: 50%; width: 36%; margin: 0; transform: translateY(-50%); }
@@ -313,6 +314,10 @@
     .uni { padding: 10px; } .uni div { grid-template-columns: minmax(0, 1fr); }
     .sep b, .sep small { white-space: nowrap; } .sep { width: auto; }
     tr > :first-child { padding-left: 14px; } tr > :last-child { padding-right: 14px; }
+  }
+  @media (max-width: 359px) {
+    header .logotipo { font-size: 18px; }
+    .entrar { padding: 0 10px; font-size: 14px; }
   }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } a, .boton, summary { transition: none; } }
 </style>
