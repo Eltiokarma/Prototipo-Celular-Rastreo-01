@@ -9725,15 +9725,24 @@ app.get('/landing', (req, res) => {
 // Sus imágenes (server/landing/, ver su LEEME.md). Se leen al arrancar y se
 // sirve SÓLO lo que está en esa lista: el nombre del pedido no toca el disco.
 // Un día de caché, como Leaflet: si cambia una imagen, mejor nombre nuevo.
-const LANDING_TIPOS = { '.webp': 'image/webp', '.jpg': 'image/jpeg' };
+// Los dibujos (.svg) son texto y van comprimidos: quedan en la quinta parte.
+const LANDING_TIPOS = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 const LANDING_IMAGENES = new Map(fs.readdirSync(path.join(__dirname, 'landing'))
   .filter(f => LANDING_TIPOS[path.extname(f)])
-  .map(f => [f, fs.readFileSync(path.join(__dirname, 'landing', f))]));
+  .map(f => {
+    const crudo = fs.readFileSync(path.join(__dirname, 'landing', f));
+    return [f, { crudo, gzip: f.endsWith('.svg') ? require('zlib').gzipSync(crudo, { level: 9 }) : null }];
+  }));
 app.get('/landing/:archivo', (req, res) => {
   const imagen = LANDING_IMAGENES.get(req.params.archivo);
   if (!imagen) return res.sendStatus(404);
   res.setHeader('Cache-Control', 'public, max-age=86400');
-  res.type(LANDING_TIPOS[path.extname(req.params.archivo)]).send(imagen);
+  res.type(LANDING_TIPOS[path.extname(req.params.archivo)]);
+  if (!imagen.gzip) return res.send(imagen.crudo);
+  res.vary('Accept-Encoding');
+  if (!req.acceptsEncodings('gzip')) return res.send(imagen.crudo);
+  res.setHeader('Content-Encoding', 'gzip');
+  res.send(imagen.gzip);
 });
 if (DOMINIOS_LANDING.length) {
   app.get('/', (req, res, next) => {
