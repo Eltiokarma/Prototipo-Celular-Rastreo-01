@@ -185,11 +185,15 @@ Qué tener listo de antemano:
 | **Railway** | El servidor y la base | Todo (es donde vive la base) | La región elegida en Railway → Settings **[confirmar cuál]** |
 | **Almacenamiento de las copias afuera** (el que configures en `RESPALDO_S3_*`) | Copias de la base | Nada legible: van cifradas antes de salir | La región del bucket |
 | **Geoapify** | El fondo del mapa, cuando no sale del mapa propio | La dirección IP del teléfono que pide la imagen; no la cuenta | Unión Europea **[confirmar]** |
+| **Expo** (EAS Update) | Repartir las actualizaciones de la app | La dirección IP, un identificador al azar de la instalación y, si la app no pudo abrir, el error; no la cuenta ni la ubicación | Estados Unidos **[confirmar]** |
 | **Google Play** | Distribuir la app | Lo que Google ve de cualquier instalación | — |
 
-No reciben datos personales: Expo/EAS (compila la app), ntfy u otro
-servicio de alertas (sólo reciben el estado del servidor) y el dominio y el
-correo (Hostinger).
+No reciben datos personales: ntfy u otro servicio de alertas (sólo reciben el
+estado del servidor) y el dominio y el correo (Hostinger).
+
+**[confirmar]** con el abogado si Expo va en la cláusula sexta del contrato de
+encargo (`contrato-encargo.tex`), donde hoy están Railway, las copias y
+Geoapify.
 
 ## Los archivos de esta carpeta
 
