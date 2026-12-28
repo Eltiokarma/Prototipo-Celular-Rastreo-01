@@ -214,6 +214,21 @@ limitación se resuelva o aparezca una nueva.
   reportan velocidad (se muestra 0; en la caja negra queda vacía, que no es
   lo mismo).
 
+### Con qué operador se corta la señal (28/12)
+
+- **Es el operador del CHIP, no el de la antena.** Una marca que usa la red de
+  otra sale con el código que tenga grabado su chip.
+- **Con dos chips es el elegido para datos en Ajustes.** Si Android cambia solo
+  al otro por mala señal, no se entera.
+- **Se lee una vez por minuto.** Si el teléfono pasó de datos a wifi (o al
+  revés) justo antes de cortarse, ese corte puede quedar con lo anterior.
+- **Con wifi no se anota ningún operador**: el corte es de esa otra red.
+- **La web y las apps anteriores a la 0.3.9 no lo mandan.** Esos cortes quedan
+  en blanco, y en blanco no es de nadie: no se reparten entre los operadores.
+- **Dice con quién se cortó, no por qué.** Un teléfono apagado también deja un
+  corte con su operador; que fue la red sólo es seguro cuando las posiciones
+  llegan después.
+
 ### La caja negra y la velocidad (22/12)
 
 - **Mide un teléfono, no la combi.** Sin señal GPS, sin batería o con el

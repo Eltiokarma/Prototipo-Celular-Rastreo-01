@@ -3148,6 +3148,36 @@ cooperativas son datos personales: entran en la política cuando se use.
 `sintaxis` miran también `central.html`. **Manual:** sí, falta compilar el PDF
 con las capturas nuevas.
 
+## 64. Con qué operador se corta la señal (28/12). App 0.3.9
+
+**Por qué.** Los choferes usan varios operadores: una calle puede fallar con
+uno y andar con otro, y hasta ahora el corte no decía con cuál.
+
+**Qué.**
+- **La app 0.3.9** manda, junto con la batería, si está con datos o con wifi y
+  el operador del chip de datos (`app/red.js`). No le pregunta nada al chofer:
+  Android lo deja leer sin permiso. **Es nativo** (`expo-cellular` y
+  `expo-network`): pide APK nueva, y los teléfonos con una anterior dejan de
+  recibir arreglos hasta instalarla.
+- **El servidor** lo guarda con cada corte (`huecos.red`, `huecos.operador`).
+  Se guarda el código, no el nombre, que cada operador escribe como quiere. Con
+  wifi no se anota ninguno. Sale en `GET /admin/huecos`, en la planilla de
+  señal y en «Bajar todos sus datos». **La central todavía no lo muestra.**
+- **Los legales**, porque decían que nada de esto se guardaba: política y
+  consentimiento **versión 2026-12-28**, contrato, expediente del abogado y
+  `PLAYSTORE.md`. **Quien firmó una versión anterior vuelve a aparecer como
+  pendiente**; la app no se le bloquea y su caja negra sigue como la dejó.
+
+**Mirar.** Qué chip contesta Android con dos puestos sólo se ve en un
+teléfono: el paso está en `TAREAS-FUERA-DEL-CODIGO.md` §0. Lo que no puede
+saber, en `LIMITACIONES.md`.
+
+**La base.** Dos columnas nuevas en `huecos`, vacías en los cortes de antes.
+Volver a la versión anterior no necesita nada.
+
+**Pruebas.** `red` (nueva); `huecos`, `nativas`. **Manual:** sí, la versión
+del consentimiento en `manual.tex`; falta compilar el PDF.
+
 ## Para el manual
 
 **Al día el 23/12:** `manual.tex` y `manual.pdf` cubren los bloques 56 a 61: el
