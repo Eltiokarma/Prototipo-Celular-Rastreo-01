@@ -67,7 +67,7 @@ function pantallas(nombre, C) {
     `<div style="position:relative;${css(s.sosPista)}">${T([s.sosTexto, { left: 0, right: 0, textAlign: 'center' }], 'DESLIZA PARA SOS  →')}${V(s.sosBoton, T(s.sosBotonTexto, 'SOS'))}</div>`;
 
   const ingreso = marco('Ingreso',
-    T(s.tituloChico, 'CONTROL DE RUTA') + T(s.subtitulo, 'Ingresa con el usuario que te dio tu cooperativa') +
+    T(s.tituloChico, 'CONTROL DE RUTA') + T(s.subtitulo, 'Ingresa con el usuario que te dio tu empresa') +
     T(s.rotulo, 'Usuario') + T(s.campo, 'ch-rufino') +
     T(s.rotulo, 'Contraseña') + F(s.campoConBoton, T([s.campo, s.campoSinBorde, { flex: 1 }], '••••••••') + V(s.ojo, T(s.ojoTexto, 'VER'))) +
     V(s.boton, T(s.botonTexto, 'INGRESAR')) +
