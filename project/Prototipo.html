@@ -229,7 +229,7 @@ const P = PALETTE;
 // Esto queda solo para la primerísima pantalla, antes del primer ingreso.
 const COOP = {
   name:  'CONTROL DE RUTA',
-  full:  'Ingresa con el usuario que te dio tu cooperativa',
+  full:  'Ingresa con el usuario que te dio tu empresa',
 };
 
 // El nombre de la cooperativa sobrevive al cierre de sesión: si no, el
@@ -1950,7 +1950,7 @@ function LoginScreen({ onSuccess, notice }) {
         }}>Olvidé mi contraseña</button>
         {olvido && (
           <div style={{ marginTop: 4, lineHeight: 1.5, color: HUD.fg2 }}>
-            Pídele a Despacho de tu cooperativa que te ponga una clave nueva.
+            Pídele a Despacho de tu empresa que te ponga una clave nueva.
             Si eres cobrador, también te la puede cambiar el chofer de tu combi.
           </div>
         )}
@@ -2184,7 +2184,7 @@ function SosAvisos({ fired, fallo, central, combi, nombre, onCerrarFallo }) {
             </>
           ) : (
             <div style={{ color: HUD.dim2, fontSize: 13, textAlign: 'center', marginBottom: 12, lineHeight: 1.4 }}>
-              Tu cooperativa no cargó el teléfono de la central.
+              Tu empresa no cargó el teléfono de la central.
             </div>
           )}
           <div style={{ display: 'flex', gap: 8 }}>
@@ -2259,7 +2259,7 @@ function HojaEmergencias({ central, serenazgo, onCerrar }) {
         </a>
       ))}
       <p style={parrafoHoja()}>
-        Llamar no le avisa a Despacho: para eso, desliza el SOS.{central ? '' : ' Tu cooperativa todavía no cargó el teléfono de la central.'}
+        Llamar no le avisa a Despacho: para eso, desliza el SOS.{central ? '' : ' Tu empresa todavía no cargó el teléfono de la central.'}
       </p>
     </HojaWeb>
   );
@@ -2298,7 +2298,7 @@ function HojaVelocidad({ v, dias, onCerrar }) {
   return (
     <HojaWeb titulo="Tu velocidad" onCerrar={onCerrar} data-hoja-velocidad>
       <p style={parrafoHoja()}>
-        Esta lista solo la ves tú; Despacho ve en su mapa a cuánto vas en ese momento. Es lo que mide el GPS de tu teléfono y puede errar unos km/h. El límite que puso tu cooperativa es {v.limiteKmh} km/h.
+        Esta lista solo la ves tú; Despacho ve en su mapa a cuánto vas en ese momento. Es lo que mide el GPS de tu teléfono y puede errar unos km/h. El límite que puso tu empresa es {v.limiteKmh} km/h.
       </p>
       <h3 style={rotulo}>Pasaste el límite</h3>
       {v.excesos.length === 0 ? <p style={parrafoHoja()}>Ninguna vez en {dias} días.</p>

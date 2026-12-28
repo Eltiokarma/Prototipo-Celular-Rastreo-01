@@ -145,7 +145,7 @@ function revisarClaves(env = process.env, opciones = {}) {
     problemas.push({
       variable: 'DISPATCH_PASSWORD',
       que: `tiene menos de ${claveMinimaDespacho} caracteres`,
-      porque: 'es la cuenta que administra a todos los choferes de la cooperativa.',
+      porque: 'es la cuenta que administra a todos los choferes de la empresa.',
       como: `pon una de ${claveMinimaDespacho} caracteres o más.`,
     });
   } else {
@@ -155,7 +155,7 @@ function revisarClaves(env = process.env, opciones = {}) {
         variable: 'DISPATCH_PASSWORD',
         que: 'ya no es secreta',
         porque: `${motivo}. Cualquiera que la escriba entra como Despacho y administra ` +
-          'a todos los choferes de la cooperativa.',
+          'a todos los choferes de la empresa.',
         como: 'pon una clave nueva, que no haya estado en ningún chat ni en ningún archivo.',
       });
     }
@@ -178,8 +178,8 @@ function revisarClaves(env = process.env, opciones = {}) {
       problemas.push({
         variable: 'CREATOR_PASSWORD',
         que: 'ya no es secreta',
-        porque: `${motivo}. Es la ÚNICA llave que abre TODAS las cooperativas del ` +
-          'servidor: quien entra puede crear una cooperativa, crearse un supervisor ' +
+        porque: `${motivo}. Es la ÚNICA llave que abre TODAS las empresas del ` +
+          'servidor: quien entra puede crear una empresa, crearse un supervisor ' +
           'adentro y mirar lo que quiera de cualquiera de ellas.',
         como: 'pon una clave nueva, larga y aleatoria. Después agrega la huella de la ' +
           'vieja a CLAVES_QUEMADAS con `node herramientas/quemar-clave.js`, para que ' +
@@ -196,7 +196,7 @@ function revisarClaves(env = process.env, opciones = {}) {
       variable: 'CREATOR_PASSWORD',
       que: 'es igual a DISPATCH_PASSWORD',
       porque: 'son dos niveles distintos y tienen que ser dos secretos distintos. Así ' +
-        'como está, quien consigue la clave de una cooperativa consigue la de todas.',
+        'como está, quien consigue la clave de una empresa consigue la de todas.',
       como: 'pon una clave distinta en cada una.',
     });
   }

@@ -372,7 +372,7 @@ function LogoDeEmpresa({ empresa, api, correr, ocupado }) {
       </div>
       <div style={{ fontSize: 12, color: 'var(--dim3)', marginTop: 8, lineHeight: 1.5 }}>
         PNG, JPG o WEBP. Se achica solo a {LADO_LOGO} px.
-        Déjalo puesto al dar de alta: así la cooperativa recibe el sistema con su marca.
+        Déjalo puesto al dar de alta: así la empresa recibe el sistema con su marca.
       </div>
       <input ref={entrada} type="file" accept="image/png,image/jpeg,image/webp"
         style={{ display: 'none' }}
@@ -407,7 +407,7 @@ function AvisosDeEmpresa({ empresa, api, correr, ocupado }) {
       <div className="mono" style={{
         fontSize: 11, letterSpacing: 1, color: 'var(--dim2)',
         textTransform: 'uppercase', marginBottom: 8,
-      }}>Aviso a la cooperativa</div>
+      }}>Aviso a la empresa</div>
       <div className="campo">
         <label>Mensaje</label>
         <textarea value={texto} maxLength={500}
@@ -418,7 +418,7 @@ function AvisosDeEmpresa({ empresa, api, correr, ocupado }) {
         <div className="campo">
           <label>Alcance</label>
           <select value={routeId} onChange={ev => setRouteId(ev.target.value)}>
-            <option value="">Toda la cooperativa</option>
+            <option value="">Toda la empresa</option>
             {empresa.rutas.map(r => (
               <option key={r.routeId} value={r.routeId}>Solo la ruta {r.routeId}</option>
             ))}
@@ -491,7 +491,7 @@ function Empresas({ api, empresas, recargar, aviso, fallo }) {
     await api('/empresas', { method: 'POST', body: JSON.stringify(form) });
     setForm({ companyId: '', name: '', ruc: '', contacto: '', ruta: '', nombreRuta: '', despacho: '', clave: '' });
     setNueva(null);
-  }, 'Cooperativa creada');
+  }, 'Empresa creada');
 
   return (
     <div>
@@ -500,7 +500,7 @@ function Empresas({ api, empresas, recargar, aviso, fallo }) {
           fontSize: 9, fontWeight: 700, letterSpacing: 1.3, color: 'var(--dim3)',
           textTransform: 'uppercase',
         }}>
-          {empresas.length} cooperativa{empresas.length === 1 ? '' : 's'}
+          {empresas.length} empresa{empresas.length === 1 ? '' : 's'}
           {suspendidas ? ` · ${suspendidas} suspendida${suspendidas === 1 ? '' : 's'}` : ''}
         </div>
         <div style={{ flex: 1 }} />
@@ -511,7 +511,7 @@ function Empresas({ api, empresas, recargar, aviso, fallo }) {
           background: nueva ? 'var(--surface)' : 'var(--fg)',
           border: nueva ? '1px solid var(--line)' : 'none',
           color: nueva ? 'var(--dim2)' : '#fff',
-        }}>{nueva ? 'Cancelar' : '+ Nueva cooperativa'}</button>
+        }}>{nueva ? 'Cancelar' : '+ Nueva empresa'}</button>
       </div>
 
       {nueva && (
@@ -522,12 +522,12 @@ function Empresas({ api, empresas, recargar, aviso, fallo }) {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div className="campo">
               <label>Código *</label>
-              <input value={form.companyId} placeholder="COOP-15"
+              <input value={form.companyId} placeholder="EMP-15"
                 onChange={e => setForm({ ...form, companyId: e.target.value })} />
             </div>
             <div className="campo">
               <label>Nombre *</label>
-              <input value={form.name} placeholder="Cooperativa Santa Rosa"
+              <input value={form.name} placeholder="Transportes Santa Rosa"
                 onChange={e => setForm({ ...form, name: e.target.value })} />
             </div>
             <div className="campo">
@@ -560,7 +560,7 @@ function Empresas({ api, empresas, recargar, aviso, fallo }) {
           </div>
           <div style={{ fontSize: 12, color: 'var(--dim2)', lineHeight: 1.5, margin: '4px 0 12px' }}>
             La ruta y la cuenta de Despacho son opcionales, pero conviene
-            cargarlas acá: sin ruta nadie de esa cooperativa se puede conectar,
+            cargarlas acá: sin ruta nadie de esa empresa se puede conectar,
             y sin cuenta de Despacho no hay quien la administre. La clave se
             ve una sola vez — anótala ahora para dictarla.
           </div>
@@ -604,7 +604,7 @@ function Empresas({ api, empresas, recargar, aviso, fallo }) {
               <button disabled={ocupado} onClick={() => correr(
                 () => api(`/empresas/${e.companyId}/estado`, {
                   method: 'POST', body: JSON.stringify({ activa: true }),
-                }), 'Cooperativa habilitada',
+                }), 'Empresa habilitada',
               )} style={{
                 height: 32, padding: '0 12px', fontSize: 12, background: 'var(--surface)',
                 color: 'var(--verdeTinta)', border: '1px solid var(--verdeBorde)',
@@ -690,7 +690,7 @@ function Empresas({ api, empresas, recargar, aviso, fallo }) {
                   <div style={{ fontSize: 11, color: 'var(--dim2)', marginTop: 6, lineHeight: 1.45 }}>
                     Si la cuenta ya existe, se le cambia la clave y se le
                     cierran las sesiones abiertas. Queda registrado en la
-                    actividad de esa cooperativa: ellos van a ver que alguien
+                    actividad de esa empresa: ellos van a ver que alguien
                     de arriba les tocó una cuenta.
                     {e.despacho.length > 0 && (
                       <> Hoy: {e.despacho.map(d =>
@@ -751,7 +751,7 @@ function Empresas({ api, empresas, recargar, aviso, fallo }) {
                   <div className="campo">
                     <label>Alcance</label>
                     <select value={ger.routeId} onChange={ev => setGer({ ...ger, routeId: ev.target.value })}>
-                      <option value="">Toda la cooperativa</option>
+                      <option value="">Toda la empresa</option>
                       {e.rutas.map(r => (
                         <option key={r.routeId} value={r.routeId}>Solo la ruta {r.routeId}</option>
                       ))}
@@ -825,7 +825,7 @@ function Empresas({ api, empresas, recargar, aviso, fallo }) {
                 margin: '16px 0 20px', fontSize: 13, lineHeight: 1.6, color: 'var(--rojoTinta)',
               }}>
                 Corta el acceso <strong>en el acto</strong> a {total === 1 ? 'la única persona' : `las ${total} personas`}
-                {' '}de la cooperativa: {e.despacho.length} cuenta{e.despacho.length === 1 ? '' : 's'} de
+                {' '}de la empresa: {e.despacho.length} cuenta{e.despacho.length === 1 ? '' : 's'} de
                 Despacho y {e.personas} chofer{e.personas === 1 ? '' : 'es'} y cobradores.
                 Las unidades en ruta pierden la conexión y las sesiones abiertas se
                 cierran en el momento.
@@ -834,7 +834,7 @@ function Empresas({ api, empresas, recargar, aviso, fallo }) {
                 <button disabled={ocupado} onClick={() => { setConfirmar(null); correr(
                   () => api(`/empresas/${e.companyId}/estado`, {
                     method: 'POST', body: JSON.stringify({ activa: false }),
-                  }), 'Cooperativa suspendida');
+                  }), 'Empresa suspendida');
                 }} style={{
                   height: 42, padding: '0 16px', fontSize: 13,
                   background: 'var(--red)', color: '#fff', borderRadius: 10,
@@ -1315,7 +1315,7 @@ function Rutas({ api, empresas, aviso, fallo, recargar, sucioPanelRef }) {
       {/* Elegir sobre qué se dibuja: cooperativa → ruta → trazado */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10, marginBottom: 12 }}>
         <div>
-          <label>Cooperativa</label>
+          <label>Empresa</label>
           <select value={companyId} onChange={e => elegirEmpresa(e.target.value)}>
             <option value="">Elige una…</option>
             {empresas.map(e => <option key={e.companyId} value={e.companyId}>{e.name} ({e.companyId})</option>)}
@@ -1449,10 +1449,10 @@ function Rutas({ api, empresas, aviso, fallo, recargar, sucioPanelRef }) {
 
       {!variantId && (
         <div style={{ fontSize: 13, color: 'var(--dim2)', lineHeight: 1.6, maxWidth: 640 }}>
-          Elige cooperativa y ruta para dibujar su recorrido. Acá se crean
-          los trazados y acá se dibujan; la tarjeta de COOPERATIVAS
+          Elige empresa y ruta para dibujar su recorrido. Acá se crean
+          los trazados y acá se dibujan; la tarjeta de EMPRESAS
           administra cuentas y datos. Lo que se guarda sobre el trazado que
-          está midiendo sale en el mapa de esa cooperativa al instante.
+          está midiendo sale en el mapa de esa empresa al instante.
         </div>
       )}
 
@@ -1687,7 +1687,7 @@ function Sistema({ datos }) {
       ? `${datos.salud.numeros.discoLibreMb.toLocaleString('es-PE')} MB` : '—'],
     ['Unidades en el mapa', datos.unidades],
     ['Conexiones', datos.conexiones],
-    ['Cooperativas', `${datos.empresasActivas} de ${datos.empresas}`],
+    ['Empresas', `${datos.empresasActivas} de ${datos.empresas}`],
     ['Rutas', datos.rutas],
     ['Vehículos', datos.vehiculos],
     ['Personas', datos.personas],
@@ -1789,7 +1789,7 @@ function Sistema({ datos }) {
         {!datos.segundoFactor && (
           <Aviso tono="amber" titulo="UN SOLO FACTOR">
             Este panel entra <strong>solo con clave</strong>. Es el nivel que
-            puede crear y suspender cooperativas: falta el segundo factor
+            puede crear y suspender empresas: falta el segundo factor
             (<code>CREATOR_TOTP_SECRET</code>).
           </Aviso>
         )}
@@ -1828,7 +1828,7 @@ function Actividad({ eventos }) {
         fontSize: 13, color: 'var(--dim2)', marginBottom: 16,
         lineHeight: 1.5, maxWidth: 640,
       }}>
-        Todas las cooperativas juntas — es el único lugar del sistema donde se
+        Todas las empresas juntas — es el único lugar del sistema donde se
         ven así. Las acciones del creador figuran como <code>CREADOR</code>.
       </div>
       <div style={{
@@ -1874,7 +1874,7 @@ function Equipo({ api, aviso, fallo }) {
     <div style={{ maxWidth: 760 }}>
       <div style={{ fontSize: 13, color: 'var(--dim2)', marginBottom: 16, lineHeight: 1.5, maxWidth: 640 }}>
         Quién entra a la central y qué puede hacer ahí. Tu clave del creador no se comparte: con
-        estas cuentas no se puede suspender una cooperativa, cambiar un recorrido ni bajar la base.
+        estas cuentas no se puede suspender una empresa, cambiar un recorrido ni bajar la base.
       </div>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 16 }}>
         <a className="mono" href={datos.portal} target="_blank" rel="noopener" style={{ color: 'var(--bright)', fontWeight: 700, fontSize: 13, wordBreak: 'break-all' }}>{direccion}</a>
@@ -1883,7 +1883,7 @@ function Equipo({ api, aviso, fallo }) {
       </div>
       {sinDireccion && (
         <div style={{ background: 'var(--ambarFondo)', border: '1px solid var(--ambarBorde)', borderRadius: 11, padding: '11px 13px', marginBottom: 14, fontSize: 13, color: 'var(--ambarTinta)', lineHeight: 1.5 }}>
-          <b>Empieza por tu propia cuenta, con el rol Dirección.</b> Es la que recibe los partes, los contesta y reparte las cooperativas.
+          <b>Empieza por tu propia cuenta, con el rol Dirección.</b> Es la que recibe los partes, los contesta y reparte las empresas.
         </div>
       )}
       {editando && <CuentaEquipo key={editando.usuario || 'nueva'} c={editando} api={api} cerrar={() => setEditando(null)}
@@ -1931,7 +1931,7 @@ function CuentaEquipo({ c, api, cerrar, listo, fallo }) {
         <div><label htmlFor="eq-clave">{nueva ? 'Clave (mínimo 8)' : 'Clave nueva (vacío: no cambia)'}</label><input id="eq-clave" autoComplete="new-password" value={v.clave} onChange={e => pon({ clave: e.target.value })} /></div>
         <div><label htmlFor="eq-rol">Rol</label><select id="eq-rol" value={v.rol} onChange={e => pon({ rol: e.target.value })}><option value="equipo">Equipo: manda su parte y sigue asuntos</option><option value="direccion">Dirección: lee los partes y decide</option></select></div>
       </div>
-      {v.rol === 'equipo' && <label style={{ ...casilla, marginTop: 8 }}><input type="checkbox" style={{ width: 18, height: 18, margin: 0 }} checked={v.puedeAvisar} onChange={e => pon({ puedeAvisar: e.target.checked })} /><span>Puede mandar avisos a las cooperativas. Salen en su panel de Despacho y no se pueden retirar.</span></label>}
+      {v.rol === 'equipo' && <label style={{ ...casilla, marginTop: 8 }}><input type="checkbox" style={{ width: 18, height: 18, margin: 0 }} checked={v.puedeAvisar} onChange={e => pon({ puedeAvisar: e.target.checked })} /><span>Puede mandar avisos a las empresas. Salen en su panel de Despacho y no se pueden retirar.</span></label>}
       {!nueva && <label style={casilla}><input type="checkbox" style={{ width: 18, height: 18, margin: 0 }} checked={v.activa} onChange={e => pon({ activa: e.target.checked })} /><span>Cuenta encendida. Al apagarla se cierra su sesión en el acto, y lo que escribió se queda.</span></label>}
       <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
         <button disabled={ocupado} style={{ height: 40, padding: '0 18px', background: 'var(--bright)', color: '#fff', fontSize: 14 }}>{ocupado ? 'Guardando…' : nueva ? 'Crear cuenta' : 'Guardar'}</button>
@@ -2020,7 +2020,7 @@ function Panel({ token, onSalir, onVencida }) {
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           }}>Herramienta interna · la sesión muere al cerrar la pestaña</div>
           <div style={{ flex: 1 }} />
-          {[['empresas', 'COOPERATIVAS'], ['rutas', 'RUTAS'], ['respaldos', 'RESPALDOS'], ['equipo', 'EQUIPO'], ['sistema', 'SISTEMA'], ['actividad', 'ACTIVIDAD']].map(([k, etiqueta]) => (
+          {[['empresas', 'EMPRESAS'], ['rutas', 'RUTAS'], ['respaldos', 'RESPALDOS'], ['equipo', 'EQUIPO'], ['sistema', 'SISTEMA'], ['actividad', 'ACTIVIDAD']].map(([k, etiqueta]) => (
             <button key={k} onClick={() => {
               if (k !== pestana && sucioPanelRef.current &&
                   !window.confirm('Hay cambios sin guardar en el recorrido. ¿Descartarlos?')) return;

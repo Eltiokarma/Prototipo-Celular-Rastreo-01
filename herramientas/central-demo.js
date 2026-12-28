@@ -28,12 +28,12 @@ const dormir = ms => new Promise(r => setTimeout(r, ms));
 
 // [código, nombre, rutas, encargado, etapa, contacto]
 const COOPERATIVAS = [
-  ['ALTIPLANO', 'Transportes Altiplano', 'yeny'], ['CELESTE', 'Cooperativa Ruta Celeste', 'yeny'],
-  ['CHASQUI', 'El Chasqui Express', 'yeny'], ['TOTORA', 'Cooperativa La Totora', 'yeny'],
-  ['NEVADO', 'Nevado Blanco', 'hernan'], ['QORI', 'Cooperativa Qori Inti', 'hernan'],
+  ['ALTIPLANO', 'Transportes Altiplano', 'yeny'], ['CELESTE', 'Transportes Ruta Celeste', 'yeny'],
+  ['CHASQUI', 'El Chasqui Express', 'yeny'], ['TOTORA', 'Transportes La Totora', 'yeny'],
+  ['NEVADO', 'Nevado Blanco', 'hernan'], ['QORI', 'Transportes Qori Inti', 'hernan'],
   ['CERROS', 'Tres Cerros', 'hernan'], ['VIENTOS', 'Vientos del Sur', 'hernan'],
-  ['SURCO', 'Cooperativa El Surco', 'gladys'], ['PUENTE', 'Puente Nuevo', 'gladys'],
-  ['ESPIGA', 'Cooperativa La Espiga', 'gladys'], ['AURORA', 'Transportes Aurora', 'gladys'],
+  ['SURCO', 'Transportes El Surco', 'gladys'], ['PUENTE', 'Puente Nuevo', 'gladys'],
+  ['ESPIGA', 'Transportes La Espiga', 'gladys'], ['AURORA', 'Transportes Aurora', 'gladys'],
 ];
 // código, cooperativa, nombre, flota, en ruta, y lo raro
 const RUTAS = [
@@ -109,7 +109,7 @@ async function armar({ puerto = 3777, carpeta = fs.mkdtempSync(path.join(os.tmpd
 
   // La cooperativa que el servidor crea sola queda apagada: acá sobra
   const base = (await pedir('/creador/empresas', { metodo: 'GET', token: cr })).empresas[0].companyId;
-  await pedir(`/creador/empresas/${base}/datos`, { metodo: 'PUT', token: cr, cuerpo: { name: 'Cooperativa Dos de Mayo' } });
+  await pedir(`/creador/empresas/${base}/datos`, { metodo: 'PUT', token: cr, cuerpo: { name: 'Transportes Dos de Mayo' } });
   await pedir(`/creador/empresas/${base}/estado`, { token: cr, cuerpo: { activa: false } });
   if (vacia) return salida;
 
@@ -263,7 +263,7 @@ async function sembrarCentral(db, pedir, ahora) {
     [yeny, 'ALTIPLANO', 'llamada', 'Todo bien. Preguntan si pueden sumar dos combis a la 18A en enero.', 1], [yeny, 'CELESTE', 'visita', 'Revisé las brechas de la 5D con ellos. Salen juntas del paradero en la mañana.', 1],
   ];
   for (const [quien, c, tipo, texto, hace] of notas) { await quien(`/clientes/${id(c)}/notas`, { tipo, texto }); db.prepare('UPDATE central_notas SET creadoEn = ? WHERE id = (SELECT MAX(id) FROM central_notas)').run(ahora - hace * 864e5); }
-  const p1 = (await gladys('/clientes', { nombre: 'Cooperativa Lago Azul' })).id; await gladys(`/clientes/${p1}/notas`, { tipo: 'llamada', texto: 'Tienen 3 rutas. Quieren ver una demostración después de Reyes.' });
+  const p1 = (await gladys('/clientes', { nombre: 'Transportes Lago Azul' })).id; await gladys(`/clientes/${p1}/notas`, { tipo: 'llamada', texto: 'Tienen 3 rutas. Quieren ver una demostración después de Reyes.' });
   await yeny('/clientes', { nombre: 'Transportes Santa Lucía' });
   const dia = (mas) => { const d = new Date(ahora + mas * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const abrir = async (quien, a, hace) => { const r = await quien('/asuntos', a); db.prepare('UPDATE central_asuntos SET creadoEn = ?, vence = COALESCE(?, vence) WHERE id = ?').run(ahora - hace * 864e5, a.vencia || null, r.id); return r.id; };
@@ -279,7 +279,7 @@ async function sembrarCentral(db, pedir, ahora) {
   const E = { yeny: { TOTORA: ['atencion', 'En la 31 salen de a dos o tres juntas del paradero de Salida Puno.'], CELESTE: ['atencion', 'La 5D sigue saliendo junta en la mañana. La 5C va muy bien.'] },
     hernan: { CERROS: ['grave', 'Cuatro combis de la 12 sin datos desde el mediodía. No se les ve en el mapa.'], VIENTOS: ['atencion', 'La 15 no salió hoy: están en asamblea. Vuelven mañana.'], NEVADO: ['atencion', 'Hubo un SOS en la 7A y Despacho todavía no lo marca. Ya los llamé.'] },
     gladys: { PUENTE: ['atencion', 'La 28 sigue a la mitad. La 27 trabaja normal.'], AURORA: ['atencion', 'Falta el recorrido para que arranquen.'], ESPIGA: ['atencion', 'Trabajan sin nadie en Despacho por la tarde.'] } };
-  const TEXTO = { yeny: 'Día normal en mis cuatro cooperativas. Visité Ruta Celeste y revisamos juntos las salidas de la mañana. El Chasqui y Altiplano sin novedades.',
+  const TEXTO = { yeny: 'Día normal en mis cuatro empresas. Visité Ruta Celeste y revisamos juntos las salidas de la mañana. El Chasqui y Altiplano sin novedades.',
     hernan: 'Día movido por los Tres Cerros. Llamé a su presidenta y mañana a primera hora recargan los teléfonos. Qori Inti trabajó completo.',
     gladys: 'Estuve en el paradero de Puente Nuevo toda la mañana hablando con los choferes de la 28. Aurora firmó la prueba.' };
   const PIDE = { yeny: '', hernan: '', gladys: 'Que decidas lo de la 28 antes del sábado: o reunión con los choferes o bono de datos. Yo iría por la reunión.' };

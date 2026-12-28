@@ -11,14 +11,14 @@
 //
 // Uso:
 //   node server/empresa.js listar
-//   node server/empresa.js alta COOP-15 "Cooperativa Santa Rosa" \
+//   node server/empresa.js alta EMP-15 "Transportes Santa Rosa" \
 //        --ruc 20123456789 --contacto "Juan Pérez 951..." \
 //        --ruta R-15 --nombre-ruta "Plaza ↔ Salida Cusco" \
 //        --despacho DESPACHO-15 --clave unaclavelarga
-//   node server/empresa.js despacho COOP-15 DESPACHO-15 otraclavelarga
-//   node server/empresa.js gerencia COOP-15 GERENTE-15 otraclavelarga [--ruta R-15]
-//   node server/empresa.js desactivar COOP-15
-//   node server/empresa.js activar COOP-15
+//   node server/empresa.js despacho EMP-15 DESPACHO-15 otraclavelarga
+//   node server/empresa.js gerencia EMP-15 GERENTE-15 otraclavelarga [--ruta R-15]
+//   node server/empresa.js desactivar EMP-15
+//   node server/empresa.js activar EMP-15
 //
 // La base es la misma que usa el servidor: se respeta DB_FILE.
 
@@ -100,7 +100,7 @@ function listar() {
       ? e.despacho.map(d => d.routeId ? `${d.unitId} (ruta ${d.routeId})` : `${d.unitId} (supervisor)`).join(', ')
       : '— ninguna cuenta'}`);
     console.log(`  Gerencia  ${e.gerencia.length
-      ? e.gerencia.map(g => g.routeId ? `${g.unitId} (ruta ${g.routeId})` : `${g.unitId} (toda la cooperativa)`).join(', ')
+      ? e.gerencia.map(g => g.routeId ? `${g.unitId} (ruta ${g.routeId})` : `${g.unitId} (toda la empresa)`).join(', ')
       : '— ninguna cuenta'}`);
   }
   console.log('');
@@ -143,7 +143,7 @@ function gerencia() {
   const r = hacer(coop.gerente(db, {
     companyId: sueltos[1], usuario: sueltos[2], clave: sueltos[3], routeId: ops.ruta,
   }));
-  const alcance = r.routeId ? `ruta ${r.routeId}` : 'toda la cooperativa';
+  const alcance = r.routeId ? `ruta ${r.routeId}` : 'toda la empresa';
   console.log(r.creado
     ? `Gerente creado: ${r.usuario} en ${r.companyId} (${alcance}).`
     : `Clave restablecida para ${r.usuario} (gerente de ${r.companyId}, ${alcance}).`);
@@ -171,7 +171,7 @@ function estado(activa) {
 
 function ayuda() {
   console.log(`
-Cooperativas — alta y administración desde el servidor
+Empresas de transporte — alta y administración desde el servidor
 
   listar
   alta <empresa> "<nombre>" [--ruc N] [--contacto texto]

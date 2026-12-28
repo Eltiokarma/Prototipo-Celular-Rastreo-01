@@ -406,7 +406,7 @@ const entrar = (api, user, password, cab = {}) =>
     ok('y el mensaje NOMBRA la variable que está mal',
        /OPEN_REGISTRATION/.test(r.salida), r.salida.slice(0, 80));
     ok('dice por qué es peligrosa, no sólo que lo es',
-       /otra cooperativa|cooperativa/i.test(r.salida));
+       /otra empresa/i.test(r.salida));
     ok('y dice cómo desactivarla',
        /saca OPEN_REGISTRATION/i.test(r.salida) && /MODO=demo/.test(r.salida));
 
@@ -483,7 +483,7 @@ const entrar = (api, user, password, cab = {}) =>
     // siempre; sólo un servidor que no arranca obliga a mirarla.
     r = await intentar({ DISPATCH_PASSWORD: CLAVE_LIMPIA, CREATOR_PASSWORD: 'clave-larga-del-creador' });
     ok('la del creador quemada tampoco arranca', r.codigo === 1, { codigo: r.codigo });
-    ok('y dice que abre TODAS las cooperativas', /TODAS las cooperativas/.test(plano(r)));
+    ok('y dice que abre TODAS las empresas', /TODAS las empresas/.test(plano(r)));
 
     // Un solo secreto haciendo dos trabajos: quien consigue el de la
     // cooperativa consigue el de todas.

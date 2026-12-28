@@ -25,31 +25,31 @@ const ok = (n, c, e) => {
   console.log('\nPUERTA');
   let t = await p.innerText('body');
   // Las etiquetas de campo van en mayúscula desde el rediseño
-  ok('pide clave y no muestra nada más', /Creador/.test(t) && /clave/i.test(t) && !/cooperativas/i.test(t));
+  ok('pide clave y no muestra nada más', /Creador/.test(t) && /clave/i.test(t) && !/empresas/i.test(t));
   await p.screenshot({ path: SHOT + '/creador-puerta.png' });
 
   await p.fill('input[type="password"]', 'clave-mal-puesta-1');
   await p.click('button:has-text("Entrar")');
   await p.waitForTimeout(1500);
   t = await p.innerText('body');
-  ok('con la clave mal, no entra', /No coincide/.test(t) && !/Cooperativas/.test(t));
+  ok('con la clave mal, no entra', /No coincide/.test(t) && !/Empresas/i.test(t));
 
   await p.fill('input[type="password"]', 'clave-larga-del-creador');
   await p.click('button:has-text("Entrar")');
   await p.waitForTimeout(2500);
 
-  console.log('\nCOOPERATIVAS');
+  console.log('\nEMPRESAS');
   t = await p.innerText('body');
-  ok('adentro lista las cooperativas', /COOPERATIVAS/.test(t) && /Cooperativa de Transportes Juliaca/.test(t));
+  ok('adentro lista las empresas', /EMPRESAS/.test(t) && /Cooperativa de Transportes Juliaca/.test(t));
   // Desde el retoque de la UI, «vehículo(s)» y «persona(s)» concuerdan en número
   ok('con su tamaño', /\d+ vehículos?\b/.test(t) && /\d+ personas?\b/.test(t), t.match(/\d+ (vehícul|person)\S*/g));
   await p.screenshot({ path: SHOT + '/creador-empresas.png' });
 
   // Alta completa desde la pantalla
-  await p.click('button:has-text("+ Nueva cooperativa")');
+  await p.click('button:has-text("+ Nueva empresa")');
   await p.waitForTimeout(600);
-  await p.fill('input[placeholder="COOP-15"]', 'UI-COOP');
-  await p.fill('input[placeholder="Cooperativa Santa Rosa"]', 'Cooperativa de Prueba');
+  await p.fill('input[placeholder="EMP-15"]', 'UI-COOP');
+  await p.fill('input[placeholder="Transportes Santa Rosa"]', 'Cooperativa de Prueba');
   await p.fill('input[placeholder="R-15"]', 'RUI-1');
   await p.fill('input[placeholder="Plaza ↔ Salida Cusco"]', 'Terminal ↔ Mercado');
   await p.fill('input[placeholder="DESPACHO-15"]', 'DESP-UI');
@@ -58,8 +58,8 @@ const ok = (n, c, e) => {
   await p.click('button:has-text("Crear")');
   await p.waitForTimeout(2500);
   t = await p.innerText('body');
-  ok('se crea una cooperativa entera desde la pantalla',
-    /Cooperativa creada/.test(t) && /Cooperativa de Prueba/.test(t) && /RUI-1/.test(t));
+  ok('se crea una empresa entera desde la pantalla',
+    /Empresa creada/.test(t) && /Cooperativa de Prueba/.test(t) && /RUI-1/.test(t));
 
   // Administrar: corregir datos y renombrar una ruta sin dar nada de baja
   const laNueva = p.locator('[data-empresa="UI-COOP"]');
@@ -106,14 +106,14 @@ const ok = (n, c, e) => {
   await p.getByRole('button', { name: /^Sí, suspender/ }).click();
   await p.waitForTimeout(2000);
   t = await p.innerText('body');
-  ok('confirmada, se suspende', /SUSPENDIDA/.test(t) && /Cooperativa suspendida/.test(t));
+  ok('confirmada, se suspende', /SUSPENDIDA/.test(t) && /Empresa suspendida/.test(t));
   await p.screenshot({ path: SHOT + '/creador-suspendida.png' });
 
   await tarjeta.getByRole('button', { name: 'Habilitar' }).click();
   await p.waitForTimeout(2000);
   t = await p.innerText('body');
-  ok('y se vuelve a habilitar', /Cooperativa habilitada/.test(t) && !/SUSPENDIDA/.test(t),
-    JSON.stringify({ aviso: /Cooperativa habilitada/.test(t), sigue: /SUSPENDIDA/.test(t) }));
+  ok('y se vuelve a habilitar', /Empresa habilitada/.test(t) && !/SUSPENDIDA/.test(t),
+    JSON.stringify({ aviso: /Empresa habilitada/.test(t), sigue: /SUSPENDIDA/.test(t) }));
 
   console.log('\nSISTEMA');
   await p.click('button:has-text("SISTEMA")');
@@ -128,14 +128,14 @@ const ok = (n, c, e) => {
   await p.waitForTimeout(2000);
   t = await p.innerText('body');
   ok('muestra la actividad de todas juntas', /CREADOR/.test(t) && /alta_empresa/.test(t));
-  ok('incluida la de la cooperativa nueva', /UI-COOP/.test(t));
+  ok('incluida la de la empresa nueva', /UI-COOP/.test(t));
   await p.screenshot({ path: SHOT + '/creador-actividad.png' });
 
   console.log('\nRUTAS: EL TRAZADOR');
   await p.click('button:has-text("RUTAS")');
   await p.waitForTimeout(1500);
   t = await p.innerText('body');
-  ok('la pestaña pide elegir cooperativa y ruta', /Elige cooperativa y ruta/.test(t));
+  ok('la pestaña pide elegir empresa y ruta', /Elige empresa y ruta/.test(t));
   ok('la lógica del trazador llegó al navegador',
     (await p.evaluate(() => typeof window.Trazador)) === 'object');
 
@@ -216,7 +216,7 @@ const ok = (n, c, e) => {
   await p.waitForTimeout(1000);
   await p.locator('select').nth(1).selectOption('R-14');
   await p.waitForTimeout(3000);
-  ok('cambiar de cooperativa deja el mapa vivo',
+  ok('cambiar de empresa deja el mapa vivo',
     (await p.locator('.leaflet-container').count()) === 1);
   const caja2 = await p.locator('.leaflet-container').boundingBox();
   await p.mouse.click(caja2.x + caja2.width / 2 - 50, caja2.y + caja2.height / 2);
@@ -247,7 +247,7 @@ const ok = (n, c, e) => {
     const t2 = await p2.innerText('body');
     ok('la pestaña avisa qué faltó, con nombre y apellido',
       /El trazador no pudo cargar/.test(t2) && /leaflet\.js/.test(t2));
-    ok('el resto del panel sigue vivo', /COOPERATIVAS/.test(t2) && /Salir/.test(t2));
+    ok('el resto del panel sigue vivo', /EMPRESAS/.test(t2) && /Salir/.test(t2));
     ok('y sin errores de página', errores2.length === 0, errores2.join(' | ') || undefined);
     await p2.screenshot({ path: SHOT + '/creador-sin-leaflet.png' });
     await p2.close();
@@ -257,7 +257,7 @@ const ok = (n, c, e) => {
   await p.click('button:has-text("Salir")');
   await p.waitForTimeout(1500);
   t = await p.innerText('body');
-  ok('vuelve a la puerta', /clave/i.test(t) && !/COOPERATIVAS/.test(t));
+  ok('vuelve a la puerta', /clave/i.test(t) && !/EMPRESAS/.test(t));
   const guardado = await p.evaluate(() => JSON.stringify({ ls: Object.keys(localStorage), ss: Object.keys(sessionStorage) }));
   ok('y no dejó nada guardado en la máquina', guardado === '{"ls":[],"ss":[]}', guardado);
 
@@ -265,7 +265,7 @@ const ok = (n, c, e) => {
   await p.reload({ waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2500);
   t = await p.innerText('body');
-  ok('recargar tampoco reabre la sesión', /clave/i.test(t) && !/COOPERATIVAS/.test(t));
+  ok('recargar tampoco reabre la sesión', /clave/i.test(t) && !/EMPRESAS/.test(t));
 
   ok('sin errores de consola', errores.length === 0, errores.join(' | ') || undefined);
   console.log(fallas === 0 ? '\nTODO EN ORDEN\n' : `\n${fallas} FALLA(S)\n`);

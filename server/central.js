@@ -109,7 +109,7 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, geometriaD
   const soloDireccion = (req, res, next) =>
     req.cuenta.rol === 'direccion' ? next() : res.status(403).json({ error: 'Esto lo hace dirección' });
   const quienAvisa = (req, res, next) =>
-    req.cuenta.puedeAvisar ? next() : res.status(403).json({ error: 'Tu cuenta no tiene permiso para mandar avisos a las cooperativas' });
+    req.cuenta.puedeAvisar ? next() : res.status(403).json({ error: 'Tu cuenta no tiene permiso para mandar avisos a las empresas' });
 
   // Nada de esto se guarda en ningún caché, y un POST que no sea JSON no
   // entra: es lo que un formulario de otra página podría mandar.
@@ -229,7 +229,7 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, geometriaD
   app.get(BASE + '/partes/borrador', requiereCentral, (req, res) => res.json(central.borrador(req.cuenta.usuario)));
   app.post(BASE + '/partes', requiereCentral, (req, res) => {
     const r = central.guardarParte(req.cuenta.usuario, req.body || {});
-    if (!r.error) anotar(req, r.corregido ? 'parte_corregido' : 'parte_enviado', r.dia, `${r.lineas} cooperativa(s)`);
+    if (!r.error) anotar(req, r.corregido ? 'parte_corregido' : 'parte_enviado', r.dia, `${r.lineas} empresa(s)`);
     mandar(res, r);
   });
   app.post(BASE + '/partes/:id/leido', requiereCentral, soloDireccion, (req, res) => {
@@ -272,7 +272,7 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, geometriaD
   });
   app.post(BASE + '/clientes/:id', requiereCentral, (req, res) => {
     // Quién se hace cargo de quién lo reparte dirección
-    if (req.body?.responsable !== undefined && req.cuenta.rol !== 'direccion') return res.status(403).json({ error: 'Las cooperativas las reparte dirección' });
+    if (req.body?.responsable !== undefined && req.cuenta.rol !== 'direccion') return res.status(403).json({ error: 'Las empresas las reparte dirección' });
     const r = central.editarCliente(req.params.id, req.body || {});
     if (!r.error && r.cambio) anotar(req, 'cliente_editado', r.id, `${r.nombre} · ${r.etapa}${r.responsable ? ' · a cargo de ' + r.responsable : ''}`);
     mandar(res, r);

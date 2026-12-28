@@ -130,10 +130,10 @@ const paso = async (n, fn) => { try { await fn(); } catch (e) { ok(n, false, e.m
     await h.locator('.enviar button.primario').click(); await h.waitForTimeout(300);
     ok('vacío no sale, y dice cuánto falta', /por completar/.test(await h.innerText('.enviar')));
     await foto(h, 'cel-22-parte-falta');
-    const n = await h.locator('.coop').count(); ok('le tocan sus cuatro cooperativas', n === 4, n);
+    const n = await h.locator('.coop').count(); ok('le tocan sus cuatro empresas', n === 4, n);
     for (let i = 0; i < n; i++) await h.locator('.coop').nth(i).locator('label.opcion').nth(i === 0 ? 2 : 0).click();
     await h.locator('.coop').nth(0).locator('textarea').fill('Cuatro combis sin datos desde el mediodía. Recargan mañana.');
-    await h.locator('textarea').nth(1).fill('Día movido. Llamé a tres de las cuatro cooperativas.');
+    await h.locator('textarea').nth(1).fill('Día movido. Llamé a tres de las cuatro empresas.');
     await h.reload(); await h.waitForSelector('.coop');
     ok('recargar no pierde lo escrito', /Recargan mañana/.test(await h.locator('.coop').nth(0).locator('textarea').inputValue()));
     await foto(h, 'cel-23-parte-lleno');
@@ -160,7 +160,7 @@ const paso = async (n, fn) => { try { await fn(); } catch (e) { ok(n, false, e.m
     await ir(p, 'mensajes'); await p.locator('button:has-text("Nuevo aviso")').click(); await p.locator('dialog textarea').fill('Mañana desde las 9 atendemos por teléfono.');
     await p.locator('dialog .marcar').nth(1).click(); await p.locator('dialog .marcar').nth(2).click(); await p.screenshot({ path: SHOT + '/pc-31-aviso.png' });
     await p.locator('dialog button.primario').click(); await p.waitForTimeout(200); await p.screenshot({ path: SHOT + '/pc-32-aviso-confirmar.png' });
-    ok('antes de mandar dice a cuántas', /2 cooperativas/.test(await p.innerText('dialog')));
+    ok('antes de mandar dice a cuántas', /2 empresas/.test(await p.innerText('dialog')));
     await p.locator('dialog button.primario').click(); await p.waitForSelector('dialog', { state: 'detached' }); ok('y sale', true);
     await ir(p, 'asuntos'); await p.locator('button:has-text("+ Asunto")').click(); await p.waitForTimeout(400); await p.screenshot({ path: SHOT + '/pc-33-nuevo-asunto.png' });
     await p.keyboard.press('Escape'); await ir(p, 'hoy');
