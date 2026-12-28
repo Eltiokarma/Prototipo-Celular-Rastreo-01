@@ -262,6 +262,7 @@ if (String(process.env.MODO || '').trim().toLowerCase() !== 'demo' && process.en
 // cerrar lo que se va a retomar. Se vuelve a poner en memoria al final, justo
 // antes de escuchar (ver `retomarMemoria`). Ver `server/memoria.js`.
 const memoria = require('./memoria');
+const operadores = require('./operadores');
 const { crearZip } = require('./zip');
 const RETOMAR_MS = Number(process.env.RETOMAR_MS || 10 * 60_000);
 // Si este arranque es para volver a un respaldo, la memoria de esa copia es
@@ -2142,7 +2143,8 @@ const traficos = new Map();          // vehicleId → { desde }
 //                  DESPUÉS (la app los tenía en cola: fue la red, no el
 //                  teléfono apagado). Metros y velocidad implícita entre los
 //                  dos puntos separan el cerro (lento, sobre el trazado) del
-//                  que se fue y volvió.
+//                  que se fue y volvió. Desde el 28/12, también por dónde
+//                  salían los datos y con qué operador (server/operadores.js).
 //   presencia_log  cada cambio de presencia (ruta, ausente, fuera, olvido) con su
 //                  hora y su lugar: de acá salen los minutos ausente por día.
 //   anomalias      lo puntual que se anota y no se avisa: saltos imposibles
@@ -2217,6 +2219,20 @@ db.exec(`
 }
 
 const huecosAbiertos = new Map();   // vehicleId → { id, startedAt, lat, lng }
+
+// Con qué red estaba el teléfono al cortarse (28/12). NULL en las dos: no se
+// sabe —la web, una app anterior a la 0.3.9, o el corte es de antes—.
+addColumnIfMissing('huecos', 'red', 'TEXT');        // 'movil' | 'wifi' | 'otra'
+addColumnIfMissing('huecos', 'operador', 'TEXT');   // el código del operador, sólo con 'movil'
+// La del último teléfono que reportó cada combi. La pisa CADA envío, también
+// el que no la trae: si al chofer de la 0.3.9 lo releva uno con la web, el
+// operador del primero no puede quedar pegado a los cortes del segundo.
+const redDeCombi = new Map();       // vehicleId → { red, operador, en }
+function anotarRed(vehicleId, telefono) {
+  const { red, operador } = operadores.redValida(telefono && telefono.red);
+  if (red) redDeCombi.set(vehicleId, { red, operador, en: Date.now() });
+  else redDeCombi.delete(vehicleId);
+}
 // Un salto se anota como mucho una vez por minuto por unidad: un GPS malo
 // puede saltar en cada posición y eso es UNA anomalía, no doscientas.
 const ultimoSaltoAnotado = new Map();
@@ -2269,11 +2285,13 @@ function registrarPresencia(vehicleId, routeId, companyId, estado, u, cuando = D
 function abrirHueco(vehicleId, unit) {
   if (huecosAbiertos.has(vehicleId) || unit.lat == null) return;
   let id;
+  const conQue = redDeCombi.get(vehicleId) || { red: null, operador: null };
   try {
-  id = db.prepare(`INSERT INTO huecos (vehicleId, routeId, companyId, startedAt, latDesde, lngDesde, progresoDesde, presencia)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+  id = db.prepare(`INSERT INTO huecos (vehicleId, routeId, companyId, startedAt, latDesde, lngDesde, progresoDesde, presencia, red, operador)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(vehicleId, unit.routeId, unit.companyId || (routeOf(unit.routeId) || {}).companyId || null,
-         unit.timestamp, unit.lat, unit.lng, unit.routeProgress ?? null, unit.presencia || 'ruta').lastInsertRowid;
+         unit.timestamp, unit.lat, unit.lng, unit.routeProgress ?? null, unit.presencia || 'ruta',
+         conQue.red, conQue.operador).lastInsertRowid;
   } catch (e) {
     // El corte se ve igual en el mapa («sin señal»); lo que no queda es el
     // registro. Que eso no corte el barrido de las demás unidades.
@@ -4544,11 +4562,12 @@ app.get('/admin/huecos', requireDispatch, (req, res) => {
   const dias = diasPedidos(req);
   const huecos = db.prepare(`
     SELECT id, vehicleId, routeId, startedAt, endedAt, durationSec, latDesde, lngDesde, latHasta, lngHasta,
-           progresoDesde, progresoHasta, metros, kmh, presencia, recuperadas, cierre
+           progresoDesde, progresoHasta, metros, kmh, presencia, recuperadas, cierre, red, operador
     FROM huecos
     WHERE companyId = @empresa AND (@scope IS NULL OR routeId = @scope) AND startedAt >= @desde
     ORDER BY startedAt DESC LIMIT 500
   `).all({ empresa: req.empresa, scope: req.scope || null, desde: desdeEnDias(dias) });
+  for (const h of huecos) h.operadorNombre = operadores.nombreDeOperador(h.operador);
   res.json({ dias, huecos });
 });
 app.get('/admin/anomalias', requireDispatch, (req, res) => {
@@ -5544,6 +5563,8 @@ app.post('/gps', (req, res) => {
     }
     anotarAparatoDelMando(vehicleId, user.unitId, huella);
   }
+  // Recién acá, con el mando resuelto: el teléfono del relevado no opina
+  anotarRed(vehicleId, req.body && req.body.telefono);
 
   // La presencia puede venir pegada a las posiciones: con la pantalla
   // apagada el WebSocket muere y este POST es el único canal, y así el
@@ -7269,10 +7290,11 @@ function datosDePersona(unitId, empresa, quien) {
     db.prepare(`SELECT * FROM paradas x WHERE ${suyo('x', 'vehicleId', 'startedAt')} ORDER BY x.startedAt`).all(p).map(x => [
       fechaHora(x.startedAt), x.endedAt ? fechaHora(x.endedAt) : '', x.vehicleId, x.routeId,
       x.lat != null ? `${x.lat}, ${x.lng}` : '', x.confirmado ? 'sí' : 'no', x.cierre]));
-  cuenta.cortes = csv('cortes-de-senal.csv', ['Desde', 'Hasta', 'Combi', 'Ruta', 'Dónde se cortó', 'Dónde volvió', 'Cómo terminó'],
+  cuenta.cortes = csv('cortes-de-senal.csv', ['Desde', 'Hasta', 'Combi', 'Ruta', 'Dónde se cortó', 'Dónde volvió', 'Cómo terminó', 'Conexión', 'Operador'],
     db.prepare(`SELECT * FROM huecos h WHERE ${suyo('h', 'vehicleId', 'startedAt')} ORDER BY h.startedAt`).all(p).map(h => [
       fechaHora(h.startedAt), h.endedAt ? fechaHora(h.endedAt) : '', h.vehicleId, h.routeId,
-      h.latDesde != null ? `${h.latDesde}, ${h.lngDesde}` : '', h.latHasta != null ? `${h.latHasta}, ${h.lngHasta}` : '', h.cierre]));
+      h.latDesde != null ? `${h.latDesde}, ${h.lngDesde}` : '', h.latHasta != null ? `${h.latHasta}, ${h.lngHasta}` : '', h.cierre,
+      operadores.CONEXION_ES[h.red] || '', operadores.nombreDeOperador(h.operador) || '']));
   cuenta.presencia = csv('presencia.csv', ['Cuándo', 'Combi', 'Ruta', 'Estado', 'Ubicación'],
     db.prepare(`SELECT * FROM presencia_log x WHERE ${suyo('x', 'vehicleId', 'cuando')} ORDER BY x.cuando`).all(p).map(x => [
       fechaHora(x.cuando), x.vehicleId, x.routeId, x.estado, x.lat != null ? `${x.lat}, ${x.lng}` : '']));
@@ -7866,7 +7888,7 @@ const INFORMES = {
   senal: (filtro) => {
     const filas = db.prepare(`
       SELECT vehicleId, routeId, startedAt, endedAt, durationSec, latDesde, lngDesde, latHasta, lngHasta,
-             progresoDesde, progresoHasta, metros, kmh, presencia, recuperadas, cierre
+             progresoDesde, progresoHasta, metros, kmh, presencia, recuperadas, cierre, red, operador
       FROM huecos
       WHERE startedAt BETWEEN @desde AND @hasta
         AND routeId IN ${RUTAS_DE_LA_EMPRESA}
@@ -7888,7 +7910,7 @@ const INFORMES = {
         'Lat. corte', 'Lng. corte', 'Punto del circuito al cortarse (%)',
         'Lat. vuelta', 'Lng. vuelta', 'Punto del circuito al volver (%)',
         'Metros entre los dos', 'Velocidad implícita (km/h)',
-        'Posiciones del corte que llegaron después', 'Cómo terminó'],
+        'Posiciones del corte que llegaron después', 'Cómo terminó', 'Conexión', 'Operador'],
       filas: filas.map(h => [
         h.vehicleId, h.routeId, fechaHora(h.startedAt), h.endedAt ? fechaHora(h.endedAt) : '',
         h.durationSec === null ? '' : Math.round(h.durationSec / 60), h.presencia || '',
@@ -7896,6 +7918,7 @@ const INFORMES = {
         h.latHasta ?? '', h.lngHasta ?? '', h.progresoHasta == null ? '' : Math.round(h.progresoHasta * 100),
         h.metros ?? '', h.kmh ?? '', h.recuperadas,
         COMO_TERMINO[h.cierre] || (h.endedAt ? h.cierre : 'sigue sin señal'),
+        operadores.CONEXION_ES[h.red] || '', operadores.nombreDeOperador(h.operador) || '',
       ]),
     };
   },
@@ -10266,6 +10289,7 @@ wss.on('connection', (ws) => {
       if (otroTieneElMando(vehicleId, personId)) return;
       { const d = duenoDe.get(vehicleId); if (d && d.personId === personId) d.oidoEn = Date.now(); }
       anotarAparatoDelMando(vehicleId, personId, huellaWs);
+      anotarRed(vehicleId, msg.telefono);   // la web no la sabe: queda en blanco
       // El turno lo abría el `identify`; ahora, la primera posición (y si el
       // barrido lo cerró por mudo y vuelve, lo retoma). Memoizado: no cuesta.
       abrirTurnoSiHaceFalta(personId, vehicleId, rutaDeLaCombi(vehicleId, prof.routeId), 'driver');
@@ -12171,11 +12195,13 @@ setInterval(() => {
 //     de una combi que ya no está en el mapa no va a cerrar nada.
 //   - `canalDe`: por qué puerta entró la última posición. Pasada una hora ya
 //     no explica nada de lo que está llegando ahora.
+//   - `redDeCombi`: la red de quien ya no está en el mapa no abre cortes.
 const PODA_PRESENCIAS_MS = 24 * 3600_000;
 const PODA_ANTIRREBOTE_MS = 3600_000;
 function podarMapasEnMemoria(ahora = Date.now()) {
   for (const [id, t] of salidas) if (ahora - t > ATRASO_MAXIMO_MS) salidas.delete(id);
   for (const [id, c] of canalDe) if (ahora - c.cuando > PODA_ANTIRREBOTE_MS) canalDe.delete(id);
+  for (const [id, r] of redDeCombi) if (!units.has(id) && ahora - r.en > PODA_ANTIRREBOTE_MS) redDeCombi.delete(id);
   for (const [id, p] of presencias) {
     if (!units.has(id) && ahora - (p.tocadaEn || 0) > PODA_PRESENCIAS_MS) presencias.delete(id);
   }
@@ -12260,7 +12286,7 @@ const MEMORIA_CADA_MS = Number(process.env.MEMORIA_CADA_MS || 15_000);
 const retomadas = new Map();   // vehicleId → hasta cuándo
 const memoriaCaliente = () => ({
   units, lapState, tramoState, desvios, paradasAbiertas, traficos, huecosAbiertos,
-  presencias, ausenteEnMarcha, salidas, enLaPuerta, vigenciaEnPausa,
+  presencias, ausenteEnMarcha, salidas, enLaPuerta, vigenciaEnPausa, redDeCombi,
 });
 function guardarMemoria(motivo) {
   try {
@@ -12322,6 +12348,7 @@ function retomarMemoria(previa) {
   cargar(ausenteEnMarcha, m.ausenteEnMarcha);
   cargar(salidas, m.salidas);
   cargar(enLaPuerta, m.enLaPuerta);
+  cargar(redDeCombi, m.redDeCombi);
   cargar(vigenciaEnPausa, m.vigenciaEnPausa, (hasta) => hasta > ahora);
   detectorParadas.importar(previa.extra && previa.extra.paradas);
   console.log(`Memoria caliente retomada (de hace ${Math.round(caido / 1000)} s, ${previa.motivo || '?'}): ` +

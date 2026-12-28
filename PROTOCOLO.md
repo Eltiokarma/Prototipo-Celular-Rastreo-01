@@ -364,6 +364,13 @@ la app, `versionEstado` contra `APP_VERSION_MIN`/`_ACTUAL`: `vieja`,
 `{ "origen": "app"|"web", "bateria": 0..1, "cargando": bool, "optimizada": bool }`.
 Lo que no sea eso queda en null. En memoria; lo de más de 2 h no se manda.
 
+**La red (desde la app 0.3.9).** En `POST /gps`, `telefono` lleva además
+`"red": { "tipo": "movil"|"wifi"|"otra"|null, "operador": "71610"|null }`: por
+dónde salían los datos y el código del operador del chip (el del país más el
+de la red). No va en `telefonos` ni a ninguna pantalla en vivo: sólo queda en
+el corte de señal, si lo hay (4sexies). La web y las apps anteriores no lo
+mandan, y siguen igual.
+
 ### 3.5 `puerta` — sólo a Despacho
 
 Desde el 30/10 («opción A»). Quién entró y no salió a ruta en la ruta que se
@@ -591,6 +598,11 @@ se cortó (`latDesde`, `lngDesde`, `progresoDesde`), dónde reapareció
 `presencia` que tenía, cuántas posiciones DEL corte llegaron después
 (`recuperadas`: si son más de cero fue la red, no el teléfono apagado) y
 cómo terminó (`cierre`: `volvio`, `no_volvio`, `fuera`, `trazado`, `corte`).
+Desde el 28/12, también `red` (`movil`, `wifi`, `otra`), `operador` (el código,
+`71610`) y `operadorNombre` (`Claro`): lo último que dijo el teléfono antes de
+cortarse. `operador` viene sólo con `red: "movil"`: un corte por wifi no es del
+chip. Los tres en null es que no se sabe (la web, una app anterior a la 0.3.9,
+un corte de antes), y no hay que contarlo como de ningún operador.
 El registro de presencia guarda `ruta`, `ausente`, `fuera` y `olvido` (se
 dejó de oír estando ausente: la ausencia termina en la última posición, no
 al fin del rango). `GET /admin/anomalias?dias=N` lista lo puntual: `tipo` en `salto` (más de

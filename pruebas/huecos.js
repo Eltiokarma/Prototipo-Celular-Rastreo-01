@@ -6,7 +6,8 @@
 // llegan después) del teléfono apagado (no llegan); que un salto imposible,
 // el ausente en marcha y el reloj queden anotados; que los minutos ausente se
 // sumen; que todo salga en el resumen del gerente y en dos CSV; y que NADA de
-// esto avise ni acuse en vivo.
+// esto avise ni acuse en vivo. Desde el 28/12, también con qué operador se
+// cortó, y que no se le anote al chip lo que se cortó por wifi.
 const RAIZ = require('path').join(__dirname, '..');
 const { spawn } = require('child_process');
 const WebSocket = require(RAIZ + '/server/node_modules/ws');
@@ -33,6 +34,20 @@ const anillo = t => ({
 
 let servidor = null;
 (async () => {
+  console.log('\nLA RED Y EL OPERADOR: SÓLO LO QUE SE SABE');
+  {
+    const { redValida, nombreDeOperador } = require(RAIZ + '/server/operadores.js');
+    const da = (r) => { const x = redValida(r); return `${x.red}/${x.operador}`; };
+    ok('con datos del chip, el operador vale', da({ tipo: 'movil', operador: '71610' }) === 'movil/71610');
+    ok('con wifi no: ese corte no es del chip', da({ tipo: 'wifi', operador: '71610' }) === 'wifi/null');
+    ok('sin saber por dónde salían los datos, tampoco', da({ operador: '71610' }) === 'null/null');
+    ok('lo raro queda en blanco', [null, 'claro', 7, {}, { tipo: 'movil', operador: 'CLARO' }, { tipo: 'movil', operador: 71610 }, { tipo: 'movil', operador: '7161000' }]
+      .every(r => /^(null|movil)\/null$/.test(da(r))));
+    ok('los cuatro operadores de Perú, con los dos códigos de Entel',
+      ['71606', '71607', '71610', '71615', '71617'].map(nombreDeOperador).join(' ') === 'Movistar Entel Claro Bitel Entel');
+    ok('uno desconocido se muestra por su código, y sin código nada', nombreDeOperador('72405') === '724-05' && nombreDeOperador(null) === null);
+  }
+
   for (const f of [DB, DB + '-wal', DB + '-shm']) { try { fs.unlinkSync(f); } catch {} }
   servidor = spawn('node', [RAIZ + '/server/index.js'], {
     env: { ...process.env, PORT: String(P), DB_FILE: DB, DISPATCH_PASSWORD: 'despacho99', MODO: 'demo',
@@ -65,9 +80,9 @@ let servidor = null;
       body: JSON.stringify({ unitId: u, name: 'Chofer ' + u, password: 'chofer1234' }) });
     ses[u] = await login(u, 'chofer1234');
   }
-  const gps = (u, t, extra = {}, hace = 0) => { const q = anillo(t); return pedir('/gps', {
+  const gps = (u, t, extra = {}, hace = 0, red = null) => { const q = anillo(t); return pedir('/gps', {
     method: 'POST', headers: { Authorization: 'Bearer ' + ses[u].token },
-    body: JSON.stringify({ posiciones: [{ lat: q.lat, lng: q.lng, speed: 20, timestamp: Date.now() - hace, ...extra }] }),
+    body: JSON.stringify({ ...(red ? { telefono: { origen: 'app', bateria: 0.5, red } } : {}), posiciones: [{ lat: q.lat, lng: q.lng, speed: 20, timestamp: Date.now() - hace, ...extra }] }),
   }); };
   const presencia = (u, estado) => pedir('/presencia', { method: 'POST',
     headers: { Authorization: 'Bearer ' + ses[u].token }, body: JSON.stringify({ estado }) });
@@ -78,7 +93,8 @@ let servidor = null;
   // Un panel mirando, para comprobar que nada de esto avisa en vivo
   const ws = new WebSocket(`ws://localhost:${P}`);
   const avisos = [];
-  ws.on('message', raw => { const m = JSON.parse(raw); if (m.type !== 'state') avisos.push(m.type); });
+  let alPanel = '';
+  ws.on('message', raw => { alPanel += raw; const m = JSON.parse(raw); if (m.type !== 'state') avisos.push(m.type); });
   await new Promise(r => ws.on('open', r));
   ws.send(JSON.stringify({ type: 'identify', token: d.token }));
   await sleep(500);
@@ -86,12 +102,13 @@ let servidor = null;
   console.log('\nEL CORTE DE SEÑAL QUEDA CON DÓNDE Y CUÁNTO');
   {
     // M-01 reporta en el punto 0,10 y se calla
-    for (let i = 0; i < 3; i++) { await gps('M-01', 0.10); await sleep(300); }
+    for (let i = 0; i < 3; i++) { await gps('M-01', 0.10, {}, 0, { tipo: 'movil', operador: '71610' }); await sleep(300); }
     await sleep(11_000);   // un barrido con más de SIN_SENAL_MS (2 s)
     let h = await huecos();
     ok('al quedar sin señal se abre un hueco, con dónde se cortó',
        h.length === 1 && h[0].vehicleId === 'M-01' && h[0].endedAt === null && typeof h[0].latDesde === 'number', h[0]);
     ok('y con la presencia que tenía', h[0] && h[0].presencia === 'ruta', h[0] && h[0].presencia);
+    ok('y con qué operador se cortó', h[0] && h[0].red === 'movil' && h[0].operador === '71610' && h[0].operadorNombre === 'Claro', h[0] && [h[0].red, h[0].operador, h[0].operadorNombre]);
     // Reaparece 5 % del anillo más adelante (~280 m), fresca
     const t0 = Date.now();
     await gps('M-01', 0.15);
@@ -108,7 +125,7 @@ let servidor = null;
   {
     // M-02 reporta, se corta, y al volver manda la cola del corte (posiciones
     // con la hora real de cuando no había red) junto con la de ahora.
-    for (let i = 0; i < 3; i++) { await gps('M-02', 0.30); await sleep(300); }
+    for (let i = 0; i < 3; i++) { await gps('M-02', 0.30, {}, 0, { tipo: 'wifi', operador: '71606' }); await sleep(300); }
     await sleep(11_000);
     const ahora = Date.now();
     const cola = [9000, 7000, 5000, 3000].map(hace => { const q = anillo(0.30 + (9000 - hace) / 1_000_000);
@@ -121,6 +138,7 @@ let servidor = null;
     ok('el hueco se cierra igual', !!h && h.cierre === 'volvio', h && h.cierre);
     ok('pero cuenta las posiciones del corte que llegaron después: fue la red, no el teléfono apagado',
        !!h && h.recuperadas === 4, h && h.recuperadas);
+    ok('estaba en wifi: el corte no se le anota al operador del chip', !!h && h.red === 'wifi' && h.operador === null && h.operadorNombre === null, h && [h.red, h.operador]);
   }
 
   console.log('\nEL SALTO IMPOSIBLE');
@@ -191,6 +209,7 @@ let servidor = null;
     const csv = await fetch(`${API}/admin/informe/senal.csv?desde=${Date.now() - 3600e3}&hasta=${Date.now()}`, { headers: HD }).then(r => r.text());
     ok('senal.csv existe y trae los cortes', /Informe de senal/.test(csv) && /M-01;R-14;/.test(csv) && /Posiciones del corte que llegaron después/.test(csv), csv.split('\r\n')[6]);
     ok('con «volvió» y los metros', /volvió/.test(csv));
+    ok('y con la conexión y el operador al final', /Cómo terminó;Conexión;Operador/.test(csv) && /volvió;datos del chip;Claro/.test(csv) && /volvió;wifi;(\r|$)/m.test(csv), csv.split('\r\n').slice(5, 8));
     const csv2 = await fetch(`${API}/admin/informe/anomalias.csv?desde=${Date.now() - 3600e3}&hasta=${Date.now()}`, { headers: HD }).then(r => r.text());
     ok('anomalias.csv existe y dice qué es cada una', /salto imposible/.test(csv2) && /ausente y en marcha/.test(csv2), csv2.split('\r\n').slice(7, 9));
   }
@@ -203,6 +222,12 @@ let servidor = null;
     await sleep(500);
     const h2 = (await huecos()).filter(x => x.vehicleId === 'M-02').sort((a, b) => b.startedAt - a.startedAt)[0];
     ok('el hueco abierto se cierra como «fuera»', !!h2 && h2.cierre === 'fuera', h2 && h2.cierre);
+    // El corte de M-01 de después de volver: volvió con un envío que ya no
+    // trae la red (la web, o una app vieja), y lo de antes no se le pega
+    const h1 = (await huecos()).filter(x => x.vehicleId === 'M-01').sort((a, b) => b.startedAt - a.startedAt);
+    ok('si el que reporta ahora no dice su red, el corte queda en blanco y no con el operador de antes',
+       h1.length >= 2 && h1[0].red === null && h1[0].operador === null && h1[h1.length - 1].operador === '71610', h1.map(x => [x.red, x.operador]));
+    ok('el operador no viaja a ninguna pantalla en vivo', alPanel.includes('"telefonos"') && !alPanel.includes('71610'));
     // M-03 se calla y no vuelve: el olvido (15 s) y después REANUDA_MS (20 s)
     await sleep(25_000);
     const h3 = (await huecos()).filter(x => x.vehicleId === 'M-03').sort((a, b) => b.startedAt - a.startedAt)[0];
