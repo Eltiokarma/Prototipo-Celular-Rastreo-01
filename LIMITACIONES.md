@@ -99,6 +99,12 @@ limitación se resuelva o aparezca una nueva.
 - **Reconexión:** automática cada 3 s. Al volver, el cliente recibe el
   historial del servidor (se resincroniza), pero lo enviado en el
   medio no se recupera.
+- **Dónde se corta la señal** (*Señal*, en la central, 28/12): dice en qué tramo
+  se repite, no de quién es la culpa. Un ahorro de batería que demora el envío se
+  ve igual que la red; por eso se pide que se repita en tres combis. La web del
+  chofer no guarda cola: sus cortes salen siempre «sin confirmar», y también los
+  de una app que se cerró durante el corte. Un tramo por el que pasan pocas
+  combis puede no llegar al mínimo y no aparecer.
 - **Zonas sin cobertura de la ruta:** si un tramo no tiene datos
   móviles, la unidad aparecerá "saltando" en el mapa y sus vueltas
   pueden medirse mal.

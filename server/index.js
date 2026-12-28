@@ -106,6 +106,7 @@ app.use((req, res, next) => {
 const { crearIndiceUnidades } = require('./indice-unidades');
 const { crearDetectorDeParada } = require('./parada');
 const { crearRitmo, mediana, CELDA_M } = require('./ritmo');
+const { puntoEnMetros } = require('./senal');
 const velocidad = require('./velocidad');
 const { crearDetectorDeFarsa } = require('./farsa');
 const {
@@ -2218,7 +2219,7 @@ db.exec(`
   if (abiertos.changes) console.log(`${abiertos.changes} hueco(s) de señal quedaron abiertos del arranque anterior: cerrados como cortados`);
 }
 
-const huecosAbiertos = new Map();   // vehicleId → { id, startedAt, lat, lng }
+const huecosAbiertos = new Map();   // vehicleId → { id, startedAt, abiertoEn, lat, lng }
 
 // Con qué red estaba el teléfono al cortarse (28/12). NULL en las dos: no se
 // sabe —la web, una app anterior a la 0.3.9, o el corte es de antes—.
@@ -2298,7 +2299,7 @@ function abrirHueco(vehicleId, unit) {
     salud.anotarFallaDeBase(e);
     return;
   }
-  huecosAbiertos.set(vehicleId, { id, startedAt: unit.timestamp, lat: unit.lat, lng: unit.lng });
+  huecosAbiertos.set(vehicleId, { id, startedAt: unit.timestamp, abiertoEn: Date.now(), lat: unit.lat, lng: unit.lng });
 }
 
 // Se cierra con la primera posición FRESCA que vuelve ('volvio'), o por los
@@ -4589,15 +4590,6 @@ app.get('/admin/anomalias', requireDispatch, (req, res) => {
 const MIN_PASADAS = Number(process.env.RITMO_MIN_PASADAS || 5);
 const RITMO_DIAS = 28;
 const DOW_DE = { lab: '1,2,3,4,5', sab: '6', dom: '0' };
-function puntoEnMetros(geo, m) {
-  const tramo = m > geo.ida.largoM && geo.vuelta ? geo.vuelta : geo.ida;
-  const resto = tramo === geo.vuelta ? m - geo.ida.largoM : m;
-  let i = 1;
-  while (i < tramo.acumulado.length - 1 && tramo.acumulado[i] < resto) i++;
-  const a = tramo.puntos[i - 1], b = tramo.puntos[i], d = tramo.acumulado[i] - tramo.acumulado[i - 1];
-  const f = d > 0 ? Math.max(0, Math.min(1, (resto - tramo.acumulado[i - 1]) / d)) : 0;
-  return { lat: +(a.lat + (b.lat - a.lat) * f).toFixed(5), lng: +(a.lng + (b.lng - a.lng) * f).toFixed(5) };
-}
 app.get('/admin/ritmo', requireDispatch, (req, res) => {
   const routeId = String(req.query.ruta || req.scope || '');
   if (!rutaDeEmpresa(routeId, req.empresa) || (req.scope && req.scope !== routeId)) {
@@ -9300,7 +9292,7 @@ const rutaDelCreador = montarPanelDelCreador(app, {
 // no hay quién las cree, así que tampoco se monta y /central no existe.
 const central = rutaDelCreador ? montarCentral(app, {
   db, audit, origenDe, rutaDelCreador,
-  vivoDe: conteosDeRuta,
+  vivoDe: conteosDeRuta, geometriaDe,
   // Cuántos paneles de Despacho de esa cooperativa están conectados ahora
   panelesDe: (companyId) => {
     let n = 0;
@@ -11735,10 +11727,17 @@ function anotarPosicion(vehicleId, personId, prof, pos, cuando = Date.now()) {
   // El hueco de señal se cierra con la primera posición FRESCA; las
   // posiciones DEL corte que llegan después (la cola de la app) se cuentan:
   // dicen que fue la red y no el teléfono apagado.
+  //
+  // «Fresca» no alcanza para cerrarlo: una posición tomada ANTES de que el
+  // corte se declarara, y que recién llega, también es de la cola. Sin esto,
+  // un corte de 35 o 40 s se cerraba con ella, quedaba de diez segundos y sin
+  // datos recuperados: justo los de una calle sin cobertura se anotaban como
+  // teléfono apagado (28/12). Lo cierra la siguiente.
   {
     const h = huecosAbiertos.get(vehicleId);
     if (h) {
-      if (fresca) cerrarHueco(vehicleId, 'volvio', { cuando, lat: pos.lat, lng: pos.lng, progreso });
+      const delCorte = cuando > h.startedAt && cuando + sesgoReloj < (h.abiertoEn || 0);
+      if (fresca && !delCorte) cerrarHueco(vehicleId, 'volvio', { cuando, lat: pos.lat, lng: pos.lng, progreso });
       else if (cuando > h.startedAt) db.prepare('UPDATE huecos SET recuperadas = recuperadas + 1 WHERE id = ?').run(h.id);
     }
   }

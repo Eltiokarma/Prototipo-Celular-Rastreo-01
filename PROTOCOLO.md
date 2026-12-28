@@ -595,7 +595,8 @@ chofer, y nunca en vivo). `GET /admin/huecos?dias=N` lista los cortes de
 señal de la cooperativa (o de la ruta del despachador atado a una): dónde
 se cortó (`latDesde`, `lngDesde`, `progresoDesde`), dónde reapareció
 (`…Hasta`), `durationSec`, `metros` y `kmh` entre los dos puntos, la
-`presencia` que tenía, cuántas posiciones DEL corte llegaron después
+`presencia` que tenía, cuántas posiciones DEL corte llegaron después, también
+en uno de menos de un minuto (hasta el 28/12 ésos quedaban en cero)
 (`recuperadas`: si son más de cero fue la red, no el teléfono apagado) y
 cómo terminó (`cierre`: `volvio`, `no_volvio`, `fuera`, `trazado`, `corte`).
 Desde el 28/12, también `red` (`movil`, `wifi`, `otra`), `operador` (el código,

@@ -3148,6 +3148,41 @@ cooperativas son datos personales: entran en la política cuando se use.
 `sintaxis` miran también `central.html`. **Manual:** sí, falta compilar el PDF
 con las capturas nuevas.
 
+## 63. Dónde se queda sin señal cada ruta (28/12)
+
+**Qué.** Una sección nueva en la central, **Señal**. El servidor ya anotaba cada
+corte y solo se veía en Despacho, de a una cooperativa y en franjas de 5 %.
+- La lista de rutas: minutos sin señal por combi al día, cortes de red, tramos
+  que se repiten y cortes sin confirmar.
+- Cada ruta: el recorrido en el mapa con los tramos en ámbar, y la tabla con
+  cuántas veces, a cuántas combis, qué parte de las pasadas y cuánto dura.
+- Las reglas de qué cuenta están en `server/senal.js`, y en el README.
+
+**Un error que tapaba lo que se quería ver.** Un corte de 30 a 60 s se cerraba
+con una posición de la propia cola, que todavía contaba como «fresca»: quedaba
+de pocos segundos y con cero datos recuperados, o sea como teléfono apagado.
+Ahora esas se cuentan y lo cierra la siguiente (`server/index.js`, donde se
+cierra el hueco). Cambia también lo que ven Despacho y el gerente: menos
+«sin datos después». **Lo anotado antes de este cambio queda como estaba**: las
+primeras cuatro semanas van a mostrar cortes de red de menos.
+
+**La regla del portal se afinó.** Decía que nada trae un lugar. Ahora *Señal*
+trae coordenadas, y todas son del trazado: tramos de 200 m, de cuatro semanas
+juntas y de tres combis para arriba. La suite `central` comprueba que ningún
+punto sea de una combi y que no salga la hora de ningún corte.
+
+**Mirar.** Lo que no puede distinguir: el operador (el bloque 64 lo guarda, y
+mostrarlo es PENDIENTES 4.25), y un
+ahorro de batería que demora el envío, que se ve igual que la red. Por eso se
+pide que se repita en tres combis. La web del chofer no guarda cola: sus cortes
+van siempre a «sin confirmar». El porcentaje de pasadas sale del ritmo, que
+mide desde el 19/12: hasta juntar una semana entera dice «juntando datos».
+
+**La base.** Nada nuevo: lee `huecos` y `ritmo`.
+
+**Pruebas.** `senal-calle` (nueva); `huecos`, `central` y `central-ui` crecieron.
+**Manual:** `manual.tex` sí; falta compilar el PDF, junto con lo del bloque 62.
+
 ## 64. Con qué operador se corta la señal (28/12). App 0.3.9
 
 **Por qué.** Los choferes usan varios operadores: una calle puede fallar con
@@ -3162,7 +3197,8 @@ uno y andar con otro, y hasta ahora el corte no decía con cuál.
 - **El servidor** lo guarda con cada corte (`huecos.red`, `huecos.operador`).
   Se guarda el código, no el nombre, que cada operador escribe como quiere. Con
   wifi no se anota ninguno. Sale en `GET /admin/huecos`, en la planilla de
-  señal y en «Bajar todos sus datos». **La central todavía no lo muestra.**
+  señal y en «Bajar todos sus datos». **La central todavía no lo muestra**
+  (PENDIENTES 4.25).
 - **Los legales**, porque decían que nada de esto se guardaba: política y
   consentimiento **versión 2026-12-28**, contrato, expediente del abogado y
   `PLAYSTORE.md`. **Quien firmó una versión anterior vuelve a aparecer como

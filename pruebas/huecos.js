@@ -141,6 +141,24 @@ let servidor = null;
     ok('estaba en wifi: el corte no se le anota al operador del chip', !!h && h.red === 'wifi' && h.operador === null && h.operadorNombre === null, h && [h.red, h.operador]);
   }
 
+  console.log('\nEL CORTE CORTO TAMBIÉN SE SABE DE QUÉ FUE');
+  {
+    // Lo que la app juntó durante el corte llega cuando todavía cuenta como
+    // «fresco» (menos de SIN_SENAL_MS de viejo). Antes la primera de ésas
+    // cerraba el corte: quedaba más corto que el plazo para abrirlo, y sin datos.
+    for (let i = 0; i < 3; i++) { await gps('M-04', 0.60); await sleep(300); }
+    const callada = Date.now();
+    let h = null;
+    for (let i = 0; i < 160 && !h; i++) { await sleep(100); h = (await huecos()).find(x => x.vehicleId === 'M-04'); }
+    const q = anillo(0.605), ahora = Date.now();
+    await pedir('/gps', { method: 'POST', headers: { Authorization: 'Bearer ' + ses['M-04'].token },
+      body: JSON.stringify({ posiciones: [1500, 900, 0].map(hace => ({ lat: q.lat, lng: q.lng, speed: 15, timestamp: ahora - hace })) }) });
+    await sleep(400);
+    h = (await huecos()).find(x => x.vehicleId === 'M-04');
+    ok('lo tomado antes de declararse el corte cuenta como recuperado', !!h && h.recuperadas >= 1, h && h.recuperadas);
+    ok('y el corte dura lo que duró, no lo que dice la cola', !!h && h.cierre === 'volvio' && h.durationSec >= Math.floor((ahora - callada) / 1000), h && { dura: h.durationSec, real: Math.round((ahora - callada) / 1000) });
+  }
+
   console.log('\nEL SALTO IMPOSIBLE');
   {
     // M-03 en el 0,05 y diez segundos «después» en el 0,55: la otra punta

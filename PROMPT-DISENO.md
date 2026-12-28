@@ -177,10 +177,14 @@ Todo sale de `project/despacho.html`:
 - **La puerta** es la misma de Despacho, con otro nombre debajo.
 - En el celular, barra abajo y cada fila es un bloque.
 
+El mapa de *Señal* es el del trazador: la misma línea azul del recorrido, y los
+tramos en ámbar con el número de su fila en la tabla.
+
 Si hace falta una pieza que Despacho no tiene, primero se prueba con una de las
 que hay. `contraste` revisa que no aparezca un color que Despacho no use.
 
-Nada que identifique a un chofer o a una combi entra en esta pantalla.
+Nada que identifique a un chofer o a una combi entra en esta pantalla. Los
+únicos puntos que viajan son del trazado de la ruta.
 
 ---
 

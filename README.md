@@ -54,6 +54,8 @@ server/             Servidor de tiempo real (Node + Express + ws)
                       juntas y manda su parte del día. Quién entra y qué puede
   central-datos.js    Lo que la central mide y guarda: el tablero, la lista de
                       atención, partes, asuntos, seguimiento y mensajes
+  senal.js            Dónde se queda sin señal una ruta: qué cortes hablan de la
+                      calle y cuáles del teléfono, y en qué tramos se repite
   central.html        Su pantalla. Fuera de project/, como la del creador
   trazador.js         La lógica del trazador de la pestaña RUTAS (geometría,
                       insertar en el medio, selección, deshacer, GPX). Node
@@ -1050,6 +1052,7 @@ Despacho mira la suya; ninguno junta las rutas.
 | | Equipo | Dirección | Creador |
 | --- | :---: | :---: | :---: |
 | Ver todas las rutas, en vivo y su historia de 28 días | ✅ | ✅ | — |
+| Ver en qué tramos se queda sin señal cada ruta | ✅ | ✅ | — |
 | Mandar su parte del día | ✅ | — | — |
 | Leer los partes de todos, contestar y marcar leído | — | ✅ | — |
 | Abrir, comentar y cerrar asuntos | ✅ | ✅ | — |
@@ -1073,6 +1076,16 @@ pestaña **EQUIPO**. La primera tiene que ser la tuya, con el rol Dirección.
 objetivo. Ningún nombre de chofer, código de combi ni posición sale por
 `/central`: la suite `central` lo comprueba sobre las respuestas crudas. Quién
 maneja cada combi es de la cooperativa.
+
+**La señal dice la calle, no la combi.** *Señal* junta los cortes de las últimas
+cuatro semanas (`huecos`), por ruta y por tramo del recorrido. Cuenta como **corte
+de red** el que volvió con los datos que faltaban y duró hasta 15 minutos; el
+resto va aparte, **sin confirmar**, porque pudo ser el teléfono apagado, la app
+cerrada o el saldo. Un tramo (celdas de 200 m, las del ritmo) aparece si se cortó
+seis veces o más, a tres combis distintas por lo menos, en más de un día, y el
+doble que un lugar cualquiera de esa ruta. Es lo único del portal con
+coordenadas, y son del trazado. Todavía no dice de qué operador es la falla
+(PENDIENTES 4.25). Las reglas están en `server/senal.js`.
 
 **El parte lleva los números congelados.** Al enviarlo se guarda lo que el
 sistema veía en ese momento, junto a lo que la persona contó. Si dice «todo

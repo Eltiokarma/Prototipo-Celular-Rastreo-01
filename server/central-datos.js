@@ -16,6 +16,11 @@
 // cooperativa para dar el servicio y el soporte, no para mirar choferes. Acá
 // todo es por RUTA: cuántas combis, nunca cuáles ni de quién ni dónde. La
 // suite `central` lo comprueba buscando nombres y códigos en la respuesta.
+//
+// La señal (28/12) es lo único que trae coordenadas, y son del TRAZADO: qué
+// pedazos del recorrido se quedan sin señal, juntando cuatro semanas y solo si
+// les pasó a tres combis o más. Ni la hora ni el lugar de un corte suelto
+// salen de acá (server/senal.js).
 'use strict';
 
 const crypto = require('crypto');
@@ -23,6 +28,7 @@ const { hashPassword, idLimpio, idReservado } = require('./base');
 const coop = require('./cooperativas');
 const marca = require('./marca');
 const { motivoQuemada } = require('./claves');
+const senales = require('./senal');
 
 const CLAVE_MINIMA = 8;        // más que Despacho (6): acá se ven todas las cooperativas
 const ROLES = ['direccion', 'equipo'];
@@ -303,13 +309,43 @@ function horaDeSalida(dias) {
   return horas.length >= 6 ? horas[Math.floor(horas.length / 2)] : null;
 }
 
+// ─── LA SEÑAL DE UNA RUTA ────────────────────────────────────
+// Se cachea como la historia y por lo mismo. Las pasadas son la consulta larga
+// (20 ms por ruta con cuatro meses juntados): se leen solo al abrir una ruta.
+function crearSenal(db, geometriaDe) {
+  const guardada = new Map();   // routeId → { en, desde, geo, r, tramos }
+  const cortes = db.prepare(`
+    SELECT vehicleId, startedAt, endedAt, durationSec, latDesde, lngDesde, latHasta, lngHasta, progresoDesde, progresoHasta, presencia, recuperadas, cierre
+    FROM huecos WHERE routeId = ? AND startedAt >= ?`);
+  const pasadas = db.prepare(`
+    SELECT celda, semana, SUM(pasadas) AS pasadas FROM ritmo WHERE routeId = ? AND variantId = ? AND largoM = ? GROUP BY celda, semana`);
+  function de(routeId) {
+    const desde = senales.desdeCuando(), geo = geometriaDe(routeId);
+    let g = guardada.get(routeId);
+    if (!g || g.desde !== desde || g.geo !== geo || Date.now() - g.en >= CACHE_HISTORIA_MS) {
+      g = { en: Date.now(), desde, geo, r: senales.analizar(cortes.all(routeId, desde), geo), tramos: null };
+      guardada.set(routeId, g);
+    }
+    return g;
+  }
+  return {
+    numeros: (routeId) => de(routeId).r,
+    tramos(routeId) {
+      const g = de(routeId);
+      if (!g.tramos) g.tramos = senales.conPasadas(g.r.tramos, g.r.tramos.length ? pasadas.all(routeId, g.geo.variantId, Math.round(g.geo.largoTotalM)) : [], g.desde);
+      return g.tramos;
+    },
+  };
+}
+
 // ─── CREAR LA CENTRAL ────────────────────────────────────────
 // `vivoDe(routeId)` da los conteos en vivo y `panelesDe(companyId)` cuántos
 // paneles de Despacho están conectados: los dos salen de la memoria del
 // servidor y los pone `index.js`.
-function crearCentral(db, { vivoDe, panelesDe }) {
+function crearCentral(db, { vivoDe, panelesDe, geometriaDe = () => null }) {
   crearTablas(db);
   const historia = crearHistoria(db);
+  const lasSenales = crearSenal(db, geometriaDe);
 
   // Las cooperativas que ya estaban entran solas, en servicio. Que una esté
   // suspendida se mira aparte y al momento (`suspendida`): guardarlo como
@@ -461,6 +497,29 @@ function crearCentral(db, { vivoDe, panelesDe }) {
       asuntos: asuntos({ routeId }),
       clienteId: (db.prepare('SELECT id FROM central_clientes WHERE companyId = ?').get(r.companyId) || {}).id || null,
     };
+  }
+
+  // ─── LA SEÑAL ──────────────────────────────────────────────
+  // «Por combi al día» y no el total: una ruta de catorce combis suma más
+  // cortes que una de cuatro sin tener peor señal.
+  function numerosDeSenal(r) {
+    const s = lasSenales.numeros(r.routeId), desde = diaDe(senales.desdeCuando());
+    const combiDias = historia(r.routeId, vivoDe(r.routeId).objetivoMin).reduce((a, d) => a + (d.dia >= desde ? d.combis : 0), 0);
+    return { cortes: s.cortes, sinConfirmar: s.sinConfirmar, largos: s.largos, tramos: s.tramos.length,
+      porCombiDia: combiDias ? Math.round(s.segundos / combiDias) : null, segundos: s.segundos, combiDias };
+  }
+  function senal() {
+    return { desde: diaDe(senales.desdeCuando()), minCombis: senales.MIN_COMBIS, minCortes: senales.MIN_CORTES,
+      rutas: rutasStmt.all().map(r => ({ routeId: r.routeId, nombre: r.name, cooperativa: r.cooperativa, trazado: !!geometriaDe(r.routeId), ...numerosDeSenal(r) })) };
+  }
+  function senalDeRuta(routeId) {
+    const r = rutasStmt.all().find(x => x.routeId === routeId);
+    if (!r) return { error: 'Esa ruta no existe', status: 404 };
+    const s = lasSenales.numeros(routeId), geo = geometriaDe(routeId);
+    const linea = (t) => t ? t.puntos.map(p => [p.lat, p.lng]) : [];
+    return { ok: true, desde: diaDe(senales.desdeCuando()), minCombis: senales.MIN_COMBIS, minCortes: senales.MIN_CORTES, routeId, nombre: r.name, cooperativa: r.cooperativa,
+      ...numerosDeSenal(r), flota: vivoDe(routeId).flota, sinUbicar: s.sinUbicar, enTramos: s.enTramos, tramos: lasSenales.tramos(routeId),
+      recorrido: geo ? { ida: linea(geo.ida), vuelta: linea(geo.vuelta) } : null };
   }
 
   // ─── CLIENTES ──────────────────────────────────────────────
@@ -888,7 +947,7 @@ function crearCentral(db, { vivoDe, panelesDe }) {
   }
 
   return {
-    tablero, ruta, clientes, cliente, altaCliente, editarCliente, altaContacto, bajaContacto, altaNota,
+    tablero, ruta, senal, senalDeRuta, clientes, cliente, altaCliente, editarCliente, altaContacto, bajaContacto, altaNota,
     asuntos, asunto, altaAsunto, editarAsunto, moverAsunto,
     borrador, guardarParte, partes, parteVisto,
     mensajes, mandarAviso, responder, leerRespuestas, pendientes, envio, diaDe, diaValido,
