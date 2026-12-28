@@ -1530,6 +1530,10 @@ function useVentana() {
 }
 
 // ═══════════════════════════════════════════════════════════════
+// Google Play pide que la política se pueda abrir desde adentro de la app, no
+// solo desde la ficha de la tienda. Es la misma página pública de siempre.
+const verPrivacidad = () => Linking.openURL(SERVIDOR + '/privacidad').catch(() => {});
+
 function Entrar({ servidor, aviso, central, onEntrar, clienteRef }) {
   const { s, C } = usarTema();
   const [usuario, setUsuario] = React.useState('');
@@ -1599,6 +1603,9 @@ function Entrar({ servidor, aviso, central, onEntrar, clienteRef }) {
           <Text style={s.emergenciaSinSesionTexto}>¿EMERGENCIA? LLAMAR A LA CENTRAL · {central}</Text>
         </Pressable>
       )}
+      <Pressable onPress={verPrivacidad} accessibilityRole="link" hitSlop={8} style={s.privacidad}>
+        <Text style={s.privacidadTexto}>Política de privacidad</Text>
+      </Pressable>
       <Text style={s.pie}>{servidor}{APP.versionCode ? ` · app ${APP.version} (${APP.versionCode})` : ''}</Text>
     </View>
   );
@@ -2799,6 +2806,7 @@ function Perfil({ sesion, diag, telefono, falta, onArreglar, onVerUbicacion, enc
       <Fila C={C} icono="grabar" texto="Grabar un recorrido" detalle="Cuando Despacho te lo pida" onPress={() => abrir('grabar')}
         valor={grabacion ? (grabacion.parada ? 'Sin enviar' : 'Grabando') : ''} />
       <Fila C={C} icono="soporte" texto="Soporte técnico" detalle={`Versión ${versionDe}`} onPress={() => abrir('soporte')} />
+      <Fila C={C} icono="candado" texto="Política de privacidad" detalle="Se abre en el navegador" onPress={verPrivacidad} />
     </Lista>
     <Boton C={C} tono={confirmarSalir ? 'peligro' : undefined}
       texto={!confirmarSalir ? 'Cerrar sesión' : enRuta ? '¿Seguro? También sales de ruta. Toca de nuevo' : '¿Seguro? Toca de nuevo'}
@@ -3716,7 +3724,9 @@ function crearEstilos(C) { return StyleSheet.create({
   error: { color: C.rojoTexto, fontSize: 13, fontWeight: '700', marginTop: 14 },
   boton: { backgroundColor: C.brillante, borderRadius: 14, padding: 18, alignItems: 'center', marginTop: 26 },
   botonTexto: { color: C.sobreBrillante, fontSize: 20, fontWeight: '900', letterSpacing: 2 },
-  pie: { color: C.tenue, fontSize: 12, textAlign: 'center', marginTop: 20, fontFamily: 'monospace' },
+  privacidad: { minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 14 },
+  privacidadTexto: { color: C.blanco, fontSize: 15, textDecorationLine: 'underline' },
+  pie: { color: C.tenue, fontSize: 12, textAlign: 'center', marginTop: 8, fontFamily: 'monospace' },
   // Contorno, no relleno: es una llamada, no el SOS. El rojo lleno queda para
   // lo que dispara una alarma.
   emergenciaSinSesion: { borderWidth: 2, borderColor: C.rojo, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 10, alignItems: 'center', marginTop: 22 },
