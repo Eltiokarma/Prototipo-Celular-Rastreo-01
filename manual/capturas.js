@@ -304,10 +304,10 @@ const clic = (p, sel, ms = 1200) => p.click(sel, { timeout: 6000 }).then(() => p
     await foto(cr, 'k02-cooperativas');
   });
   await paso('creador: nueva cooperativa', async () => {
-    await clic(cr, 'button:has-text("+ Nueva cooperativa")');
+    await clic(cr, 'button:has-text("+ Nueva empresa")');
     const campo = (ph, v) => cr.fill(`input[placeholder="${ph}"]`, v);
-    await campo('COOP-15', D.EMPRESA);
-    await campo('Cooperativa Santa Rosa', D.NOMBRE_EMPRESA);
+    await campo('EMP-15', D.EMPRESA);
+    await campo('Transportes Santa Rosa', D.NOMBRE_EMPRESA);
     await cr.locator('label:has-text("RUC") + input').fill(D.RUC);
     await cr.locator('label:has-text("Contacto") + input').fill(D.CONTACTO);
     await campo('R-15', '18A');
@@ -559,8 +559,8 @@ const clic = (p, sel, ms = 1200) => p.click(sel, { timeout: 6000 }).then(() => p
     await de.reload({ waitUntil: 'domcontentloaded' }); await de.waitForTimeout(5000);
     if (await de.locator('button:has-text("INGRESAR")').count()) await entrarPanel(de, D.DESPACHO, D.CLAVE_DESPACHO);
     await foto(de, 'd18-aviso-central', { clip: { x: 0, y: 0, width: 1440, height: 260 } });
-    const visto = de.locator('button[title="Lo marca visto para toda la cooperativa; queda registrado quién lo vio"]');
-    if (await visto.count()) await clic(de, 'button[title="Lo marca visto para toda la cooperativa; queda registrado quién lo vio"]', 1200);
+    const visto = de.locator('button[title="Lo marca visto para toda la empresa; queda registrado quién lo vio"]');
+    if (await visto.count()) await clic(de, 'button[title="Lo marca visto para toda la empresa; queda registrado quién lo vio"]', 1200);
   });
   await paso('despacho: mensaje directo', async () => {
     // La tarjeta de M-01 (muestra el alias, «Rufo», y la placa)
@@ -790,7 +790,7 @@ const clic = (p, sel, ms = 1200) => p.click(sel, { timeout: 6000 }).then(() => p
     await foto(cr, 'k07-sistema');
     await clic(cr, 'button:has-text("ACTIVIDAD")', 2500);
     await foto(cr, 'k08-actividad');
-    await clic(cr, 'button:has-text("COOPERATIVAS")', 2000);
+    await clic(cr, 'button:has-text("EMPRESAS")', 2000);
     await foto(cr, 'k02b-cooperativas');
   });
 
