@@ -30,7 +30,7 @@ bien. **No cambies comportamiento, endpoints ni permisos: solo cómo se ve.**
 
 ### Qué es esto
 
-Un sistema de rastreo para cooperativas de transporte urbano en Juliaca,
+Un sistema de rastreo para empresas de transporte urbano en Juliaca,
 Perú (3800 m de altura). Las combis de una ruta tienen que mantener una
 **brecha** pareja entre sí —la separación en minutos con la unidad de
 adelante y la de atrás— para que no viajen en pelotón dejando huecos de 20
@@ -41,7 +41,7 @@ Hay **cuatro pantallas**, cada una para gente distinta:
 | Archivo | URL | Quién y en qué |
 | --- | --- | --- |
 | `project/Prototipo.html` | `/` | Chofer y cobrador · **celular** en soporte al parabrisas |
-| `project/despacho.html` | `/despacho.html` | Despacho de la cooperativa · **escritorio**, a veces tablet |
+| `project/despacho.html` | `/despacho.html` | Despacho de la empresa · **escritorio**, a veces tablet |
 | `server/creador.html` | ruta secreta | Nosotros, los que hacemos el sistema · escritorio |
 | `server/central.html` | `/central` | El equipo de la central: el estado de todas las rutas y el parte del día · escritorio **y celular** en el paradero |
 
@@ -112,7 +112,7 @@ que desaparece solo:**
   SISTEMA). Avisa que un despliegue va a borrar las cuentas de todos los
   choferes y el historial entero.
 - **«Este panel entra solo con clave»** (panel del creador, SISTEMA). Avisa
-  que falta el segundo factor en el nivel que puede crear cooperativas.
+  que falta el segundo factor en el nivel que puede crear empresas.
 - **Unidad fuera de ruta** (panel de Despacho, mapa).
 
 ### 3. Confirmar antes de romper
@@ -120,7 +120,7 @@ que desaparece solo:**
 Dos acciones piden confirmación y **tienen que seguir pidiéndola, diciendo
 sobre qué**:
 
-- **Suspender una cooperativa** (creador): corta el acceso de toda su gente
+- **Suspender una empresa** (creador): corta el acceso de toda su gente
   en el acto. El cartel dice el nombre de cuál.
 - **Cambiar el trazado con el que se mide una ruta** (Despacho): le cambia el
   mapa a las unidades que están manejando y descarta las vueltas en curso.
@@ -128,7 +128,7 @@ sobre qué**:
 ### 4. Cada panel tiene sus permisos, y no se mueven
 
 **La regla:** la estructura la define el nivel de arriba (nosotros), la
-operación del día es de la cooperativa.
+operación del día es de la empresa.
 
 | | Despacho | Creador |
 | --- | :---: | :---: |
@@ -139,19 +139,19 @@ operación del día es de la cooperativa.
 | Dibujar el recorrido (trazador) | ✅ | — |
 | **Elegir** con qué trazado se mide | ✅ | — |
 | Turnos, vueltas, informes | ✅ | — |
-| Datos de su cooperativa | ✅ | — |
-| Actividad **de su cooperativa** | ✅ | — |
-| **Crear** cooperativas, rutas y trazados | — | ✅ |
+| Datos de su empresa | ✅ | — |
+| Actividad **de su empresa** | ✅ | — |
+| **Crear** empresas, rutas y trazados | — | ✅ |
 | Borrar trazados | — | ✅ |
-| Suspender una cooperativa | — | ✅ |
+| Suspender una empresa | — | ✅ |
 | Crear o restablecer cuentas de Despacho | — | ✅ |
 | Salud del servidor y de la base | — | ✅ |
-| Actividad de **todas** las cooperativas | — | ✅ |
+| Actividad de **todas** las empresas | — | ✅ |
 
 La central (`/central`) no suma una columna porque no opera nada: mira todas
 las rutas en conteos y lleva lo interno (partes, asuntos, seguimiento). Su
 tabla de permisos está en el README, sección *La central*. Lo único que
-comparte con otro panel son los avisos a las cooperativas.
+comparte con otro panel son los avisos a las empresas.
 
 **No muevas una acción de un panel al otro** aunque quede más prolijo. Si te
 parece que algo está en el panel equivocado, dilo en tu propuesta y que lo

@@ -1,12 +1,16 @@
 # COOP-R14 — Rastreo de combis (Juliaca)
 
-App para el chofer de una cooperativa de transporte: muestra de un vistazo
+App para el chofer de una empresa de transporte: muestra de un vistazo
 la brecha de tiempo con la unidad de adelante y la de atrás, chat grupal de
 la ruta y mapa en vivo. Diseñada para leerse en menos de 1 segundo con el
 celular en soporte, sol lateral y el vehículo en movimiento.
 
+A los clientes les decimos **empresas de transporte**, ya no cooperativas
+(28/12). En el código quedan nombres internos con la palabra vieja
+(`cooperativas.js`, `d.cooperativas`): nadie los lee en pantalla y no se cambian.
+
 Nació para la Cooperativa R-14 de Juliaca —de ahí el nombre del repo— pero
-una misma instalación atiende a **varias cooperativas a la vez**, cada una
+una misma instalación atiende a **varias empresas de transporte a la vez**, cada una
 con sus rutas, su gente y sus informes, sin ver nada de las demás (ver
 *Empresas*).
 
@@ -35,17 +39,17 @@ server/             Servidor de tiempo real (Node + Express + ws)
                       historial de chat/voz/SOS en SQLite (better-sqlite3)
   base.js             Piezas compartidas con las herramientas de consola
                       (abrir la base, hashear claves, validar identificadores)
-  cooperativas.js     Alta, supervisor, rutas y suspensión de cooperativas.
+  cooperativas.js     Alta, supervisor, rutas y suspensión de empresas.
                       Escritas una sola vez: las usan la consola y el panel
-  empresa.js          Consola de cooperativas. El piso: funciona aunque el
+  empresa.js          Consola de empresas. El piso: funciona aunque el
                       panel del creador no se pueda abrir
-  marca.js            La identidad de cada cooperativa: qué logo se acepta,
+  marca.js            La identidad de cada empresa: qué logo se acepta,
                       y las iniciales y el color para cuando no hay ninguno
   respaldo.js         El respaldo de la base: en caliente (db.backup, nunca
                       cp), verificado, con rotación, y descargable desde el
                       panel del creador
   creador.js          Panel del creador: el nivel de arriba de todas las
-                      cooperativas. Apagado salvo que CREATOR_PASSWORD esté
+                      empresas. Apagado salvo que CREATOR_PASSWORD esté
                       en el entorno. En su propio archivo para que toda su
                       superficie se lea de una sentada
   creador.html        Su pantalla. NO vive en project/ a propósito: ahí se
@@ -220,7 +224,7 @@ forma era entrar al volumen, vaciar la carpeta `tiles/` y redesplegar —
 servidor por servidor, y sin que nada avisara si te lo olvidabas. La URL de
 tile sin versión sigue atendida: es la que piden los APK que ya están en la
 calle. Suite `renovacion`.
-| `DEFAULT_ROUTE` / `DEFAULT_COMPANY` / `DEFAULT_COMPANY_NAME` | Código de la ruta y de la cooperativa iniciales, y su nombre visible. Solo se usan la primera vez |
+| `DEFAULT_ROUTE` / `DEFAULT_COMPANY` / `DEFAULT_COMPANY_NAME` | Código de la ruta y de la empresa iniciales, y su nombre visible. Solo se usan la primera vez |
 | `CREATOR_PASSWORD` | **Enciende el panel del creador.** Sin esta variable, ese panel no existe. Mínimo 12 caracteres, y distinta de `DISPATCH_PASSWORD` |
 | `CREATOR_PATH` | Mueve el panel del creador a una ruta propia (por defecto `/creador`) |
 | `CREATOR_TOTP_SECRET` | Segundo factor del panel del creador (base32) |
@@ -251,13 +255,13 @@ calle. Suite `renovacion`.
 | `DISCO_CRITICO_MB` / `DISCO_AVISO_MB` | Con menos de esto libre en el disco de la base, `/salud` da problema (100) o aviso (500) |
 | `SALUD_CADA_MS` | Cada cuánto se mira la salud solo (60 000) |
 | `MEDIA_DIAS` | A los cuántos días una foto o nota de voz suelta su contenido (30, lo que dice /privacidad); la burbuja queda hasta que se borra el chat (`CHAT_DIAS`, 30) |
-| `PHOTO_KEEP` / `VOICE_KEEP` | Techo de fotos y de notas de voz con contenido **por cooperativa** (1500 de cada una). Es el cinturón para el disco; lo normal es que mande `MEDIA_DIAS` |
-| `EVIDENCIA_MAX` | Cuántos mensajes puede tener guardados como evidencia cada cooperativa (500). La evidencia se queda `SOS_DIAS` (365) |
+| `PHOTO_KEEP` / `VOICE_KEEP` | Techo de fotos y de notas de voz con contenido **por empresa** (1500 de cada una). Es el cinturón para el disco; lo normal es que mande `MEDIA_DIAS` |
+| `EVIDENCIA_MAX` | Cuántos mensajes puede tener guardados como evidencia cada empresa (500). La evidencia se queda `SOS_DIAS` (365) |
 | `RETOMAR_MS` | Hasta qué edad se retoma la memoria caliente al arrancar (600 000 = 10 min): las vueltas en curso, los desvíos abiertos, la presencia de cada combi. Más vieja, se arranca de cero |
 | `MEMORIA_CADA_MS` | Cada cuánto se saca la foto de la memoria caliente para el caso de un cuelgue sin aviso (15 000). Con fotos de más de 1 MB se espacia sola, hasta 2 minutos. `MEMORIA=0` apaga todo esto |
 | `CONTACTO_PRIVACIDAD` | El correo que figura en `/privacidad` y en `/consentimiento` para ejercer los derechos (por ejemplo `soporte@microstempo.com`) |
 | `AUDIT_ACCESO_DIAS` / `AUDIT_OPERACION_DIAS` / `AUDIT_GESTION_DIAS` | Cuántos días se guarda cada tipo de movimiento de la auditoría: inicios de sesión (90), lo de la calle —desvíos, SOS, relevos— (365) y lo de gestión —altas, bajas, claves, correcciones, configuración— (730) |
-| `AUDIT_ACCESO_MAX` / `AUDIT_OPERACION_MAX` / `AUDIT_GESTION_MAX` | Techo de cada tipo **por cooperativa** (20 000 / 50 000 / 20 000), como cinturón para el disco |
+| `AUDIT_ACCESO_MAX` / `AUDIT_OPERACION_MAX` / `AUDIT_GESTION_MAX` | Techo de cada tipo **por empresa** (20 000 / 50 000 / 20 000), como cinturón para el disco |
 | `HISTORIA_MEDIA_KB` | Cuánto de fotos y audios viaja adentro del historial que recibe cada pantalla al conectar (3000). Lo que no entra, Despacho lo carga al tocarlo |
 
 **Salud y alertas** (03/11). `GET /ping` dice que el proceso vive; `GET
@@ -325,7 +329,7 @@ bloquean la unidad 5 minutos. **El alta de choferes la hace Despacho**
 (panel → Unidades): el login rechaza unidades no registradas. Solo se
 auto-registran DESPACHO —y **sólo mientras el sistema no tenga ninguna cuenta
 de administración**: en cuanto existe un despacho o una gerencia en cualquier
-cooperativa, esa puerta se cierra, porque ya hay a quién pedirle el alta— y,
+empresa, esa puerta se cierra, porque ya hay a quién pedirle el alta— y,
 para demos sin administración, cualquier unidad si `OPEN_REGISTRATION=1`. La app guarda
 la sesión en el celular y la restaura al abrir; si el servidor no
 responde, ofrece un modo demo local.
@@ -385,7 +389,7 @@ de entorno `DISPATCH_PASSWORD` (crea/actualiza la cuenta al arrancar).
 **Administración (botón Gestión):** un espacio de trabajo aparte, con un
 riel a la izquierda que agrupa las nueve secciones por para qué sirven —
 *operación del día* (Personas, Vehículos, Turnos), *ruta y medición*
-(Rutas, Vueltas, Dónde se traba, Informes) y *la cooperativa* (Empresa,
+(Rutas, Vueltas, Dónde se traba, Informes) y *administración* (Empresa,
 Actividad). Cada
 sección abre diciendo qué se hace ahí. Bajo 900 px el riel se convierte en
 un desplegable. Todo contra los endpoints `/admin/*` del servidor
@@ -511,7 +515,7 @@ guarda en **dos tramos, IDA y VUELTA**, cada uno con su polilínea
   `cadena`). El paradero inicial de cada tramo es su primer punto (**A**) en
   el creador de recorridos, y con eso el tramo se detecta solo.
 - **Una vuelta es el circuito entero** — salir y volver, que es lo que la
-  cooperativa llama una vuelta — y sigue existiendo **como métrica**: se
+  empresa llama una vuelta — y sigue existiendo **como métrica**: se
   cuenta, se guarda en `laps` y alimenta el objetivo automático. Lo que no
   existe es la brecha a través del terminal.
 - Una ruta puede tener **solo ida**: ahí el circuito es ese tramo y funciona
@@ -707,7 +711,7 @@ haga falta.
 
 | | |
 | --- | --- |
-| **Nosotros** (panel del creador) | Creamos y borramos variantes, y las **dibujamos** en la pestaña RUTAS: las rutas se entregan ya trazadas al dar de alta la cooperativa, igual que el logo. Decidir que una ruta puede manejarse de dos maneras es cartografía, no operación del día |
+| **Nosotros** (panel del creador) | Creamos y borramos variantes, y las **dibujamos** en la pestaña RUTAS: las rutas se entregan ya trazadas al dar de alta la empresa, igual que el logo. Decidir que una ruta puede manejarse de dos maneras es cartografía, no operación del día |
 | **Despacho** | **Elige** con cuál se mide, y puede corregir el dibujo con su propio trazador. No puede inventar una variante: solo llenar y elegir entre las que existen |
 
 Cuatro cosas que hubo que resolver, y cómo:
@@ -765,15 +769,15 @@ unidades en ruta: si tres combis salen de servicio al mediodía, el objetivo
 sube solo. Despacho puede volver a manual en cualquier momento, y cada cambio
 queda en la auditoría.
 
-## Empresas (varias cooperativas)
+## Empresas de transporte (varias en una misma instalación)
 
 Arriba de las rutas hay un nivel más: la **empresa**. El modelo completo es
 `empresa → rutas → vehículos y personas`, y la empresa es el borde de todo
 lo que se consulta: rutas, gente, flota, turnos, vueltas, auditoría,
-informes, chat, mapa y SOS. Ninguna cooperativa ve nada de otra.
+informes, chat, mapa y SOS. Ninguna empresa ve nada de otra.
 
 Es lo que convierte esto de "el sistema de la R-14" en un producto que se
-le puede vender a cualquier cooperativa sin levantar un servidor por cada
+le puede vender a cualquier empresa sin levantar un servidor por cada
 una.
 
 - Tabla `companies` (`companyId`, `name`, `ruc`, `contacto`, `activa`) y
@@ -785,7 +789,7 @@ una.
   sale de `DEFAULT_COMPANY_NAME`). Lo que cuelga de una ruta hereda la
   empresa de esa ruta, no la inicial.
 - Los códigos de **ruta**, **vehículo** y **usuario** son únicos en todo el
-  servidor, no por empresa: si dos cooperativas tuvieran una "R-14",
+  servidor, no por empresa: si dos empresas tuvieran una "R-14",
   cualquier consulta por `routeId` sería ambigua. Cuando un código está
   tomado, el error no dice de quién es.
   **Y por eso mismo, todo endpoint que reciba uno de esos códigos tiene que
@@ -796,36 +800,36 @@ una.
   suite `empresas` cruza un mensaje a propósito para que no vuelva.
 - Pedir algo de otra empresa responde **404, no 403**: distinguirlos
   convertiría los endpoints en un buscador de rutas y usuarios ajenos.
-- `activa = 0` suspende la cooperativa entera: nadie de esa empresa entra,
+- `activa = 0` suspende la empresa entera: nadie de esa empresa entra,
   y las sesiones abiertas se cierran en el momento. Es la palanca para
   cuando exista un plan o una licencia.
-- El panel muestra **el nombre de su cooperativa**, no una marca fija, y
+- El panel muestra **el nombre de su empresa**, no una marca fija, y
   los informes salen encabezados con ese nombre. La app del chofer lo
   recuerda en el celular: después del primer ingreso, la pantalla de login
-  ya dice de qué cooperativa es. Un equipo recién instalado no muestra
+  ya dice de qué empresa es. Un equipo recién instalado no muestra
   ninguna.
 
-**Dar de alta una cooperativa no se hace desde el panel de Despacho.** Se
+**Dar de alta una empresa no se hace desde el panel de Despacho.** Se
 hace desde el nivel de arriba: el *panel del creador* (ver más abajo) o, si
 ese no se puede abrir, la consola del servidor con `server/empresa.js`:
 
 ```bash
 node server/empresa.js listar
-node server/empresa.js alta COOP-15 "Cooperativa Santa Rosa" \
+node server/empresa.js alta EMP-15 "Transportes Santa Rosa" \
      --ruc 20123456789 --contacto "Juan Pérez 951..." \
      --ruta R-15 --nombre-ruta "Plaza ↔ Salida Cusco" \
      --despacho DESPACHO-15 --clave unaclavelarga
-node server/empresa.js despacho COOP-15 DESPACHO-15 otraclave   # crea o resetea
-node server/empresa.js ruta COOP-15 R-16 "Circunvalación"
-node server/empresa.js desactivar COOP-15                       # suspender
-node server/empresa.js activar COOP-15
+node server/empresa.js despacho EMP-15 DESPACHO-15 otraclave   # crea o resetea
+node server/empresa.js ruta EMP-15 R-16 "Circunvalación"
+node server/empresa.js desactivar EMP-15                       # suspender
+node server/empresa.js activar EMP-15
 ```
 
 El porqué está en *Niveles de seguridad*: quien puede crear una empresa
 puede crearse un supervisor y mirar lo que quiera. Esa barrera no puede ser
 una contraseña más.
 
-Desde el panel, la pestaña **EMPRESA** muestra la ficha de la cooperativa y
+Desde el panel, la pestaña **EMPRESA** muestra la ficha de la empresa y
 su tamaño (rutas, flota, personas, cuentas de despacho, unidades en línea),
 y la gerencia puede corregir nombre, RUC y contacto. El código no se
 toca: de él cuelga todo lo demás.
@@ -833,9 +837,9 @@ toca: de él cuelga todo lo demás.
 ## Quién puede qué (la línea entre los dos paneles)
 
 Hay dos paneles y **no se pisan**. La regla que ordena todo: **la estructura
-la define el nivel de arriba, la operación del día es de la cooperativa.**
+la define el nivel de arriba, la operación del día es de la empresa.**
 
-Adentro de la cooperativa hay a su vez dos niveles en el MISMO panel: el
+Adentro de la empresa hay a su vez dos niveles en el MISMO panel: el
 administrador del día (`dispatch`) y el gerente (`manager`) — ver *El
 gerente*, más abajo.
 
@@ -859,31 +863,31 @@ de arriba, la operación del día es de abajo.
 | Dibujar el recorrido (trazador) | — | ✅ | ✅ | ✅ |
 | **Elegir** con qué trazado se mide | — | ✅ | ✅ | — |
 | Turnos, vueltas, dónde se traba, informes | — | ✅ | ✅ | — |
-| Datos de su cooperativa (nombre, RUC, contacto) y logo | — | — | ✅ | — |
+| Datos de su empresa (nombre, RUC, contacto) y logo | — | — | ✅ | — |
 | Números del período (cumplimiento) | — | — | ✅ | — |
-| Actividad **de su cooperativa** | — | ✅ | ✅ | — |
+| Actividad **de su empresa** | — | ✅ | ✅ | — |
 | | | | | |
-| **Crear** una cooperativa | — | — | — | ✅ |
+| **Crear** una empresa | — | — | — | ✅ |
 | **Crear** una ruta | — | — | — | ✅ |
 | **Crear y borrar** trazados de una ruta | — | — | — | ✅ |
-| Suspender una cooperativa | — | — | — | ✅ |
+| Suspender una empresa | — | — | — | ✅ |
 | Crear o restablecer cuentas de Despacho y de gerencia | — | — | — | ✅ |
 | Salud del servidor y de la base | — | — | — | ✅ |
-| Actividad de **todas** las cooperativas | — | — | — | ✅ |
+| Actividad de **todas** las empresas | — | — | — | ✅ |
 
 Tres detalles que explican los casos raros:
 
 - **Crear rutas era de Despacho y se movió arriba.** Quedaba incoherente que
   no pudiera crear una *variante* de un recorrido —eso es cartografía— pero
   sí una ruta entera, que es un acto más grande. Además la ruta es la unidad
-  por la que se cuenta y se factura una cooperativa.
+  por la que se cuenta y se factura una empresa.
 - **Dibujar sí es de Despacho**, aunque los trazados los creemos nosotros. El
   mapa vive en su panel y el trabajo de marcar calles se puede delegar; lo
   que no pueden es decidir qué trazados existen.
 - **Restablecer claves está en los dos, y está bien.** Despacho resetea a su
   gente; el creador puede resetear la cuenta de Despacho, que es la salida
-  cuando una cooperativa se queda afuera de su propio panel. Queda registrado
-  en la actividad de esa cooperativa.
+  cuando una empresa se queda afuera de su propio panel. Queda registrado
+  en la actividad de esa empresa.
 
 ## La presencia: salir a ruta, ausente, fuera
 
@@ -914,7 +918,7 @@ entra por `despacho.html` con su cuenta de rol `manager` y ve todo lo que ve
 Despacho —el mapa en vivo, el chat, la gestión— más lo que es solo suyo. La
 diferencia no es la pantalla: son los PERMISOS. El administrador del día
 opera lo que existe; el gerente decide **qué existe** — los activos de la
-cooperativa:
+empresa:
 
 | | Despacho (admin) | Gerente |
 | --- | :---: | :---: |
@@ -938,7 +942,7 @@ respondiendo 403 a un token de Despacho.
 
 **Las cuentas de gerencia las crea el nivel de arriba**, no Despacho — desde
 el panel del creador o con `empresa.js gerencia`, con alcance a una ruta o a
-toda la cooperativa. Despacho **ve** al gerente en su lista de personas —que
+toda la empresa. Despacho **ve** al gerente en su lista de personas —que
 esté a la vista es parte de que se sepa quién mira— pero no le puede tocar
 la clave, el nombre ni darlo de baja. Un gerente acotado a UNA ruta tampoco
 toca lo que es de toda la empresa (datos, logo).
@@ -948,14 +952,14 @@ viejos.
 
 ## Panel del creador
 
-El nivel que está por encima de todas las cooperativas, hecho pantalla. Es
+El nivel que está por encima de todas las empresas, hecho pantalla. Es
 donde se dan de alta las empresas, se les crea o restablece la cuenta de
 Despacho, se les agregan rutas y se las suspende; además muestra la salud
 del servidor y la actividad de todas juntas — el único lugar del sistema
 donde se ven así. Lo que se cargó también se **corrige** sin dar nada de
-baja: nombre, RUC y contacto de la cooperativa, y el nombre de cada ruta —
+baja: nombre, RUC y contacto de la empresa, y el nombre de cada ruta —
 los códigos no, porque de ellos cuelga todo lo demás. La tarjeta muestra lo
-que se necesita al hablar con la cooperativa: RUC, contacto, fecha de alta,
+que se necesita al hablar con la empresa: RUC, contacto, fecha de alta,
 rutas con su nombre y el último ingreso de las cuentas de Despacho y
 gerencia.
 
@@ -965,7 +969,7 @@ ni gradientes, ni "recordarme", y que la cabecera dice en la cara que la
 sesión muere al cerrar la pestaña. En *Sistema*, los avisos —dónde vive la
 base, si falta el segundo factor— van **arriba** de las tarjetas de salud:
 son lo único de esa pantalla que pide hacer algo hoy, y un número más entre
-doce no lo es. Suspender una cooperativa abre una confirmación que nombra
+doce no lo es. Suspender una empresa abre una confirmación que nombra
 cuál y cuenta la consecuencia en gente concreta: cuántas cuentas de Despacho
 y cuántos choferes y cobradores pierden el acceso en el acto.
 
@@ -978,7 +982,7 @@ dos cuadras distintas), programarle vigencia y borrarla. Ver *Rutas
 alternas*.
 
 Y se **dibujan**, en la pestaña RUTAS: las rutas se entregan ya trazadas al
-dar de alta la cooperativa, igual que el logo. El mapa (Leaflet) lo sirve el
+dar de alta la empresa, igual que el logo. El mapa (Leaflet) lo sirve el
 **propio panel** desde `server/vendor/` — no un CDN: pasó que unpkg no
 entregó `leaflet.js` y elegir una ruta dejaba la página en blanco. Y si aun
 así algo no llega o se rompe, el panel lo **dice** en un cartel con el error
@@ -993,7 +997,7 @@ apretada) e importar GPX o GeoJSON. La geometría y la edición viven en
 tal cual; el guardado pasa por la **misma función** que usa el trazador de
 Despacho — validación, transacción, recarga de geometría y aviso a los mapas,
 escritos una sola vez. Lo guardado sobre el trazado que está midiendo sale
-en el mapa de esa cooperativa al instante.
+en el mapa de esa empresa al instante.
 
 | Variable | Qué hace |
 | --- | --- |
@@ -1031,8 +1035,8 @@ no cuenta cosas. Cuando hay segundo factor, el error no dice si falló la
 clave o el código: decirlo confirmaría media credencial.
 
 **Lo que hace el creador queda registrado, y no a escondidas.** Restablecer
-la clave de un Despacho o crearle una ruta a una cooperativa aparece en la
-pestaña ACTIVIDAD **de esa cooperativa**, firmado `CREADOR`. Lo único que no
+la clave de un Despacho o crearle una ruta a una empresa aparece en la
+pestaña ACTIVIDAD **de esa empresa**, firmado `CREADOR`. Lo único que no
 ven es el login del creador, que no es de nadie. El nivel de arriba puede
 todo, pero deja rastro para abajo.
 
@@ -1046,7 +1050,7 @@ son justamente las que no pueden.
 
 `/central` es el portal del equipo. Contesta lo que ningún otro panel
 contestaba con veinte rutas: cómo está todo, qué necesita atención y qué dice
-la gente que lo lleva. El panel del creador es una lista de cooperativas y
+la gente que lo lleva. El panel del creador es una lista de empresas y
 Despacho mira la suya; ninguno junta las rutas.
 
 | | Equipo | Dirección | Creador |
@@ -1057,14 +1061,14 @@ Despacho mira la suya; ninguno junta las rutas.
 | Leer los partes de todos, contestar y marcar leído | — | ✅ | — |
 | Abrir, comentar y cerrar asuntos | ✅ | ✅ | — |
 | Dar la **decisión** de un asunto | — | ✅ | — |
-| Seguimiento de una cooperativa: etapa, contactos, bitácora | ✅ | ✅ | — |
-| Repartir quién lleva qué cooperativa | — | ✅ | — |
-| Mandar avisos a las cooperativas | con permiso | ✅ | ✅ |
+| Seguimiento de una empresa: etapa, contactos, bitácora | ✅ | ✅ | — |
+| Repartir quién lleva qué empresa | — | ✅ | — |
+| Mandar avisos a las empresas | con permiso | ✅ | ✅ |
 | Crear y apagar las cuentas de la central | — | — | ✅ |
 | Suspender, crear rutas, trazar, respaldar | — | — | ✅ |
 
 **Por qué no es una pestaña del creador.** La clave del creador es una sola y
-abre todo: suspender una cooperativa, bajarse la base. Dársela a cada
+abre todo: suspender una empresa, bajarse la base. Dársela a cada
 trabajador para que mande un parte sería darle eso, y sin saber quién hizo
 qué. Acá cada persona tiene su cuenta, que se crea en el panel del creador,
 pestaña **EQUIPO**. La primera tiene que ser la tuya, con el rol Dirección.
@@ -1075,7 +1079,7 @@ pestaña **EQUIPO**. La primera tiene que ser la tuya, con el rol Dirección.
 **Muestra conteos, no personas.** Cuántas combis, cuántas sin señal, cuántas en
 objetivo. Ningún nombre de chofer, código de combi ni posición sale por
 `/central`: la suite `central` lo comprueba sobre las respuestas crudas. Quién
-maneja cada combi es de la cooperativa.
+maneja cada combi es de la empresa.
 
 **La señal dice la calle, no la combi.** *Señal* junta los cortes de las últimas
 cuatro semanas (`huecos`), por ruta y por tramo del recorrido. Cuenta como **corte
@@ -1098,12 +1102,12 @@ si llegó y repite el envío con la misma clave (`central_envios`).
 
 **Lo interno queda adentro.** Partes, asuntos y seguimiento se auditan en el
 casillero de la plataforma, en su propia bolsa (`AUDIT_CENTRAL_DIAS`, 730;
-`AUDIT_CENTRAL_MAX`, 20 000): no le quita lugar a lo del creador. La cooperativa ve en su Actividad solo los avisos
+`AUDIT_CENTRAL_MAX`, 20 000): no le quita lugar a lo del creador. La empresa ve en su Actividad solo los avisos
 que se le mandaron. Despacho puede **responder** un aviso desde el mismo
 cartel, y la respuesta llega a Mensajes.
 
 **Lo que NO tiene, a propósito:** cobranzas ni tarifas. Es dinero y todavía no
-hay una regla escrita de cuánto paga cada cooperativa.
+hay una regla escrita de cuánto paga cada empresa.
 
 Para verla con veinte rutas simuladas, sin tocar nada real:
 `node herramientas/central-demo.js`.
@@ -1122,7 +1126,7 @@ eso dos rutas con la misma separación física dan brechas distintas.
 - El estado, el chat y las brechas se calculan y emiten **por ruta**: un
   chofer nunca ve unidades ni mensajes de otro recorrido.
 - **Un SOS escala**: llega a su ruta y además a todos los supervisores de
-  **esa cooperativa**, aunque estén mirando otra ruta (el banner marca de
+  **esa empresa**, aunque estén mirando otra ruta (el banner marca de
   cuál viene). No cruza de empresa: el supervisor de al lado no tiene nada
   que hacer con esa emergencia y vería la ubicación exacta de una unidad
   ajena.
@@ -1317,12 +1321,12 @@ Repasado antes de salir a la calle con cuentas reales:
 | Inundar el chat o mandar notas de voz sin parar con una sesión válida | Cupo por conexión: 30 chats, 10 notas y 40 posiciones por minuto |
 | Mandar un mensaje enorme para tumbar el servidor | Se descarta por encima de 2,1 MB, antes de intentar leerlo |
 | Un chofer entrando a la administración | `/admin/*` exige rol de Despacho (403) y un despachador de ruta solo toca lo suyo |
-| Un despachador pidiendo datos de otra cooperativa (por URL, por parámetro o cambiando de ruta en el panel) | Todo `/admin` y todo el tiempo real filtran por empresa. Lo ajeno responde **404**, igual que lo inexistente: no sirve para averiguar qué rutas o usuarios hay del otro lado |
+| Un despachador pidiendo datos de otra empresa (por URL, por parámetro o cambiando de ruta en el panel) | Todo `/admin` y todo el tiempo real filtran por empresa. Lo ajeno responde **404**, igual que lo inexistente: no sirve para averiguar qué rutas o usuarios hay del otro lado |
 | Una cuenta creada a mano en la base, sin empresa | No pasa de `/admin` (403). No hay "sin empresa = ve todo" |
 | Buscar el panel del creador | Si `CREATOR_PASSWORD` no está, no existe (404). Si está, `CREATOR_PATH` lo saca de las URLs conocidas |
 | Adivinar la clave del creador | 5 fallos desde un origen → 15 minutos bloqueado, y cada intento tarda 500 ms fijos aunque acierte |
 | Llegar al creador desde una cuenta de Despacho robada | No hay camino: la credencial del creador no está en la tabla `users`, y su token vive en otro lado. Un token de Despacho da 401 en el panel del creador, y al revés |
-| Entrar a la central con otra credencial | La sesión de la central, la del creador y la de una cooperativa viven en tablas distintas: ninguna sirve en la puerta de otra. Seis claves malas desde un origen, o sesenta sumando todos → 15 minutos. No se aceptan claves conocidas (`server/claves.js`). La cookie es `HttpOnly` y `SameSite=Strict`, y en la base queda la huella, no el token |
+| Entrar a la central con otra credencial | La sesión de la central, la del creador y la de una empresa viven en tablas distintas: ninguna sirve en la puerta de otra. Seis claves malas desde un origen, o sesenta sumando todos → 15 minutos. No se aceptan claves conocidas (`server/claves.js`). La cookie es `HttpOnly` y `SameSite=Strict`, y en la base queda la huella, no el token |
 | Un token inventado o vencido | 401, y el cliente vuelve al login |
 
 El detalle de lo que **no** cubre está en `LIMITACIONES.md`, sección E.
@@ -1333,10 +1337,10 @@ El detalle de lo que **no** cubre está en `LIMITACIONES.md`, sección E.
    `/admin`. Dar de baja a un cobrador no toca al chofer ni al vehículo,
    y un cobrador no hereda permisos del chofer.
 2. **Despacho** — administra las claves de los choferes **de su
-   cooperativa**; cada uso de ese poder queda en la tabla `audit`. No puede
+   empresa**; cada uso de ese poder queda en la tabla `audit`. No puede
    eliminar su propia cuenta. Un supervisor manda sobre todas las rutas de
    su empresa y sobre ninguna de otra.
-3. **Creador (nosotros)** — puede crear cooperativas, y quien puede crear
+3. **Creador (nosotros)** — puede crear empresas, y quien puede crear
    una puede crearse un supervisor adentro y mirar lo que quiera. Es el
    poder más grande del sistema, y por eso **no se llega desde el login de
    siempre**: hace falta una clave que no está en la base, un panel que solo
@@ -1370,7 +1374,7 @@ Una revisión de seguridad del sistema entero —no de un cambio— encontró oc
 cosas. Ninguna se veía usando la app, y ésa es la parte que conviene recordar:
 
 - **El bootstrap de `DESPACHO` era una puerta abierta con nombre conocido.**
-  Si esa fila no existía —y `DISPATCH_PASSWORD` es opcional, y una cooperativa
+  Si esa fila no existía —y `DISPATCH_PASSWORD` es opcional, y una empresa
   provisionada desde el panel del creador recibe su supervisor con otro
   nombre— el primer `POST /auth/login` anónimo del mundo se creaba la cuenta
   que administra a todos, con la clave que el atacante mandara. Ahora el
@@ -1391,8 +1395,8 @@ cosas. Ninguna se veía usando la app, y ésa es la parte que conviene recordar:
   desbloqueado—. Ahora las cierra, menos la del que la está cambiando.
 - **Las grabaciones y el logo se saltaban el alcance por ruta**: una gerencia
   atada a una ruta bajaba los trazados de las otras y podía cambiarle la marca
-  a toda la cooperativa.
-- **El WebSocket se autenticaba una sola vez.** Suspender una cooperativa por
+  a toda la empresa.
+- **El WebSocket se autenticaba una sola vez.** Suspender una empresa por
   falta de pago borraba las filas de sesión y no cortaba a nadie que dejara la
   conexión abierta: seguía recibiendo el mapa y el chat. Ahora se revalida cada
   minuto y se cierra.
@@ -1410,17 +1414,17 @@ cosas. Ninguna se veía usando la app, y ésa es la parte que conviene recordar:
 
 Todo con prueba puesta: suite `puertas`. Lo que la revisión verificó como sano
 está en su informe — vale la pena saber que la parte más grande salió limpia:
-el aislamiento entre cooperativas, el hash de contraseñas, los tokens, los
+el aislamiento entre empresas, el hash de contraseñas, los tokens, los
 bordes de rol, el panel del creador y las rutas de archivos.
 
 ### El registro abierto ya no depende de que alguien se acuerde
 
-Quedaba una puerta cruzada entre cooperativas, y la única que quedaba:
+Quedaba una puerta cruzada entre empresas, y la única que quedaba:
 `OPEN_REGISTRATION=1`. Quien se auto-registra **elige su código de usuario** y
 queda **sin vehículo**, y "mi combi" se resolvía como `vehicleId || unitId`
 buscando después por un `unitId` que es único en todo el servidor. Registrarse
 con el código de una combi ajena —son cortos y predecibles— alcanzaba para
-cambiarle la clave y dar de baja a los cobradores de **otra cooperativa**.
+cambiarle la clave y dar de baja a los cobradores de **otra empresa**.
 Medido: sin el arreglo, el ataque devuelve 200 y el cobrador desaparece.
 
 Se cerró por los dos lados:
@@ -1438,7 +1442,7 @@ Se cerró por los dos lados:
 como demo. El repo no tenía ningún criterio —no usa `NODE_ENV` ni mira las
 variables de Railway— así que se eligió el conservador. Al revés (suponer
 desarrollo salvo que digan producción) el olvido sale barato en la máquina del
-que programa y caro en el servidor de la cooperativa, que es donde el olvido
+que programa y caro en el servidor de la empresa, que es donde el olvido
 de verdad ocurre.
 
 ### Las llaves de arranque no pueden estar quemadas
@@ -1451,7 +1455,7 @@ variable de entorno. En producción el servidor **no arranca** si:
 | `DISPATCH_PASSWORD` no está | sin ella la fila `DESPACHO` no se crea, y mientras no exista ninguna cuenta de administración el primer login que use ese nombre se la queda, con la clave que mande y viendo todas las rutas |
 | `DISPATCH_PASSWORD` tiene menos de 6 caracteres | antes era un aviso en el log, y no sirvió nunca |
 | cualquiera de las dos es una clave **quemada** | ya no es secreta: alguien que no somos nosotros la puede escribir |
-| `CREATOR_PASSWORD` es igual a `DISPATCH_PASSWORD` | son dos niveles distintos y tienen que ser dos secretos distintos: así, quien consigue la clave de una cooperativa consigue la de todas |
+| `CREATOR_PASSWORD` es igual a `DISPATCH_PASSWORD` | son dos niveles distintos y tienen que ser dos secretos distintos: así, quien consigue la clave de una empresa consigue la de todas |
 
 **Qué cuenta como quemada.** Tres familias: las que están en este repositorio
 —`despacho99` aparece en más de treinta archivos de pruebas, y el repositorio
@@ -1509,7 +1513,7 @@ cualquier mapa web y no expone datos de nadie, pero es una clave que se
 factura: conviene restringirla por dominio en el panel de Geoapify. Eso se
 hace allá, no acá.
 
-   **Rutas de recuperación**: si la clave de Despacho de la cooperativa
+   **Rutas de recuperación**: si la clave de Despacho de la empresa
    inicial se pierde o filtra, setear/cambiar `DISPATCH_PASSWORD` y
    reiniciar — la cuenta se resetea al arrancar, y si la clave **cambió**
    se revocan además las sesiones que había abierto la anterior (si no, un

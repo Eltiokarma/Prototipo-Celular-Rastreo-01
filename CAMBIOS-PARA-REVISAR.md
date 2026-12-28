@@ -3251,7 +3251,41 @@ flyer, y Karma la rechazó: pidió otro ángulo, con ilustraciones propias.
 
 **Pruebas.** `landing-ui` (nueva), `paneles`. **Manual:** no.
 
+## 66. Empresas de transporte, ya no cooperativas (28/12)
+
+**Por qué.** Pedido de Karma: a los clientes se les dice «empresas de
+transporte».
+
+**Qué.**
+- **Todo lo que lee una persona:** la landing (con el correo y el mensaje de
+  WhatsApp), la app, Despacho, el creador, la central, los avisos y errores del
+  servidor, la política, el consentimiento, el contrato, el manual y la ficha de
+  Play. «Empresa de transporte» la primera vez y «empresa» después.
+- **En Despacho,** el grupo del menú «La cooperativa» pasa a «Administración»:
+  adentro ya hay una pestaña «Empresa».
+- **En el contrato,** la parte es LA EMPRESA (la empresa de transporte).
+- **Sin tocar:** rutas de la API, claves JSON, tablas, archivos y códigos. Una
+  APK vieja sigue funcionando igual.
+- **El consentimiento no sube de versión:** cambia cómo se nombra al
+  responsable, no qué datos se tratan. Nadie tiene que firmar de nuevo por esto.
+- **El nombre inicial** de una instalación nueva es «Empresa de Transportes
+  Juliaca». Las que ya existen conservan el suyo.
+
+**Mirar.** El nombre guardado de un cliente no cambia solo: se corrige en el
+creador, Administrar. Los comentarios del código y los informes con fecha
+conservan la palabra vieja.
+
+**Archivos.** Las pantallas, `server/`, `app/App.js`, `app/hojas.js`, `legal/`,
+`manual/`, `PLAYSTORE.md`, `README.md` y los demás documentos vivos.
+
+**Pruebas.** `paneles` (X2, nueva: falla si la palabra vuelve a una pantalla),
+`creador-ui`, `central-ui`, `puertas`, `nativas`. **Manual:** sí, el texto y el
+PDF. Faltan las capturas.
+
 ## Para el manual
+
+**Del bloque 66 (28/12), pendiente:** volver a sacar las capturas de Gestión y
+del panel del creador: ahí todavía se lee «cooperativa».
 
 **Al día el 23/12:** `manual.tex` y `manual.pdf` cubren los bloques 56 a 61: el
 reloj marcador, la ayuda, Perfil por filas, los teléfonos de emergencia, «Tu

@@ -72,7 +72,7 @@ cambiarlo**: la decisión es del dueño del producto.
    - «Este panel entra solo con clave» (creador, SISTEMA).
    - «FUERA DE RUTA» (despacho, mapa, ~línea 3165).
 6. **Dos confirmaciones nombran sobre qué**, y lo siguen haciendo: suspender
-   una cooperativa (dice cuál) y cambiar el trazado con el que se mide una
+   una empresa (dice cuál) y cambiar el trazado con el que se mide una
    ruta (dice que descarta las vueltas en curso).
 7. **Las acciones no cruzan de panel.** La estructura la define el creador;
    la operación del día es de Despacho. La tabla completa de permisos está en
@@ -84,6 +84,10 @@ cambiarlo**: la decisión es del dueño del producto.
 9. **La central no tiene piezas propias**: usa las de Despacho (marco, fichas,
    tablas, barras, chat), `PROMPT-DISENO.md` §6. Su paleta es la misma copia de
    `day`, y `contraste` falla si usa un color que Despacho no tenga.
+
+10. **Los clientes son «empresas de transporte»**, nunca «cooperativas»
+   (28/12). La primera vez entero; después, «empresa». Los nombres internos con
+   la palabra vieja (rutas, claves, archivos) no se tocan. Lo vigila `paneles`.
 
 ## Al terminar
 

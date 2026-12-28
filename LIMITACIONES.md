@@ -16,7 +16,7 @@ limitación se resuelva o aparezca una nueva.
 | 5 | Una sola cuenta DESPACHO compartida | La auditoría no distingue *cuál* encargado hizo cada cosa | Cuentas de despacho por persona |
 | 6 | Consumo de datos móviles | **Mitigado**: de 839 MB a 40 MB por turno con 20 unidades (98 MB con 50), y los tiles del mapa ya no se rebajan en cada visita. Queda el payload personalizado para rutas de 30+ unidades | Ver `ESCALABILIDAD.md` |
 | 7 | Multi-ruta | **Resuelto**: `routeId` de primera clase, brechas y chat por ruta, supervisor con selector y despachadores por ruta | Ver README, sección Multi-ruta |
-| 9 | Un servidor por cooperativa | **Resuelto**: la empresa es un nivel arriba de las rutas y el borde de todo lo que se consulta. Una instalación atiende a varias sin que ninguna vea nada de otra. El aislamiento es lógico, no físico: comparten proceso, base y backup | Ver README, sección Empresas, y C acá abajo |
+| 9 | Un servidor por empresa | **Resuelto**: la empresa es un nivel arriba de las rutas y el borde de todo lo que se consulta. Una instalación atiende a varias sin que ninguna vea nada de otra. El aislamiento es lógico, no físico: comparten proceso, base y backup | Ver README, sección Empresas, y C acá abajo |
 
 ## A. App web en el celular del chofer (límites de PWA)
 
@@ -120,12 +120,12 @@ limitación se resuelva o aparezca una nueva.
   autodiagnostica (queda en modo degradado explicando el problema en vez
   de reiniciarse en bucle), pero si se cambia la versión del runtime hay
   que verificar que siga siendo 22.
-- **SQLite:** perfecto para una cooperativa (una ruta, decenas de
-  unidades). Para muchas rutas/cooperativas simultáneas habría que
+- **SQLite:** perfecto para una empresa (una ruta, decenas de
+  unidades). Para muchas rutas/empresas simultáneas habría que
   migrar a Postgres — el código lo permite, pero es trabajo.
-- **Todas las cooperativas comparten proceso y archivo de base.** El
+- **Todas las empresas comparten proceso y archivo de base.** El
   aislamiento es lógico, no físico: los datos no se cruzan, pero la CPU, la
-  memoria y el disco sí. Una cooperativa muy movida hace más lento a todo
+  memoria y el disco sí. Una empresa muy movida hace más lento a todo
   el mundo, y no hay cupos por empresa. La auditoría sí está acotada por
   empresa, que era el caso donde la más movida le borraba el registro a las
   demás; y desde el 04/11 también por tipo (accesos 90 días, operación 365,
@@ -134,7 +134,7 @@ limitación se resuelva o aparezca una nueva.
 - **Los respaldos automáticos quedan en el mismo volumen** (cada 6 h,
   verificados y con rotación) **y, si está configurada, una copia cifrada
   sale a un bucket aparte** (PENDIENTES 0.3). Sin configurarla, perder el
-  volumen se lleva todo, y `/salud` lo avisa. Y con varias cooperativas adentro
+  volumen se lleva todo, y `/salud` lo avisa. Y con varias empresas adentro
   **no se puede restaurar una sola** — el respaldo es del archivo entero,
   así que volver atrás por un problema de una empresa arrastra a las otras.
 - **Un reinicio ya no pierde lo que estaba a medias** (PENDIENTES 0.12,
@@ -146,7 +146,7 @@ limitación se resuelva o aparezca una nueva.
   de combis); un servidor caído más de 10 minutos arranca de cero, como
   antes; y la ventana del detector de GPS simulado y la estimación del reloj
   de cada teléfono se vuelven a medir.
-- **Dar de alta una cooperativa lo hacemos nosotros**, desde el panel del
+- **Dar de alta una empresa lo hacemos nosotros**, desde el panel del
   creador o la consola. Es a propósito (ver README, Niveles de seguridad),
   pero significa que ninguna se da de alta sola ni la puede dar de alta un
   vendedor: escala hasta donde escale nuestro tiempo.
@@ -240,7 +240,7 @@ limitación se resuelva o aparezca una nueva.
 - **Mide un teléfono, no la combi.** Sin señal GPS, sin batería o con el
   permiso quitado no hay dato, y el hueco queda como hueco.
 - **La hora es la del teléfono.** Si su reloj está corrido, la caja también.
-- **Un solo límite por cooperativa.** El sistema no sabe si la combi va por una
+- **Un solo límite por empresa.** El sistema no sabe si la combi va por una
   avenida (50) o por una calle (30): un exceso es contra el límite que puso la
   gerencia, no contra la norma de esa cuadra.
 - **«Nadie puede cambiarlo» es verdad en el sistema, no para quien administra
@@ -345,7 +345,7 @@ limitación se resuelva o aparezca una nueva.
   pero es una vía para consumir memoria del servidor.
 - **El panel del creador es una clave sola**, salvo que se configure
   `CREATOR_TOTP_SECRET`. Sin el segundo factor, quien consiga esa clave y la
-  ruta del panel entra a todas las cooperativas. Está apagado por defecto,
+  ruta del panel entra a todas las empresas. Está apagado por defecto,
   la ruta se puede mover y la fuerza bruta está frenada, pero eso no
   reemplaza al segundo factor: conviene ponerlo. El panel lo avisa en su
   pestaña SISTEMA mientras falte.
@@ -354,12 +354,12 @@ limitación se resuelva o aparezca una nueva.
   servidor detrás de un balanceador no funcionaría: cada una tendría las
   suyas. Hoy hay una sola instancia; si algún día hay más, esto hay que
   moverlo a la base o a un almacén compartido.
-- **Los códigos son únicos en todo el servidor**, no por cooperativa: dos
+- **Los códigos son únicos en todo el servidor**, no por empresa: dos
   empresas no pueden tener las dos una ruta "R-14", ni un vehículo "M-05".
   Es necesario —si no, una consulta por `routeId` no sabría de quién habla—
   pero deja un rastro: al intentar crear un código ya tomado, el error dice
   que está tomado. No dice por quién, así que revela la existencia de un
-  código, no a qué cooperativa pertenece ni ningún dato de ella.
+  código, no a qué empresa pertenece ni ningún dato de ella.
 - **CORS abierto** (`Access-Control-Allow-Origin: *`): cualquier página
   puede llamar a la API. No expone nada por sí solo —todo lo sensible exige
   el token, que no viaja en cookies— pero conviene cerrarlo al dominio
@@ -405,7 +405,7 @@ limitación se resuelva o aparezca una nueva.
   iba arriba, en qué combi, cuántas horas— y nada más. **No hay** DNI,
   teléfono, brevete ni su vencimiento, ni contacto de emergencia; **ni** placa
   como campo propio, SOAT, revisión técnica, permiso de ruta o propietario.
-  La cooperativa sigue llevando sus legajos donde los lleva hoy: esto no es un
+  La empresa sigue llevando sus legajos donde los lleva hoy: esto no es un
   registro de personal y no va a decir quién tiene el brevete vencido. **No se
   promete en una venta.** El alcance de hacerlo, si algún día se decide que sí,
   está medido en `PENDIENTES.md`.

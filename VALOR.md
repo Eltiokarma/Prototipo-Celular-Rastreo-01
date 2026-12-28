@@ -1,7 +1,7 @@
 # Valor — el encaje con el chofer y el cobrador
 
 Por qué esto le sirve a la persona que va arriba de la combi, no a la
-cooperativa que lo compra. Es la investigación detrás del flyer, la evidencia
+empresa que lo compra. Es la investigación detrás del flyer, la evidencia
 con su fuente, el texto listo para maquetar y —lo más importante— **lo que no
 se puede prometer**, que es la parte que hace que el flyer sobreviva al primer
 chofer que lo lea con desconfianza.
@@ -192,7 +192,7 @@ Traducido al flyer: **el rastreo mide la vuelta, no a la persona.**
 | Número | Cómo escribirlo | Lo que **no** se puede escribir |
 | --- | --- | --- |
 | 67 % más accidentes por km | «Correr por el pasajero se asoció a un 67 % más de accidentes por kilómetro (Santiago de Chile, estudio de 3 años)» | ❌ «Esta app reduce los accidentes un 67 %». El estudio compara **formas de pago**, no apps. Nadie midió esta app contra nada |
-| Juliaca 2ª del país, 96 muertos / 74 accidentes | «Juliaca: 2ª ciudad del Perú en muertos por accidente de tránsito. 96 muertos entre enero y mayo de 2026 (PNP)» | ❌ Insinuar que fueron combis de la cooperativa, o que la app los hubiera evitado |
+| Juliaca 2ª del país, 96 muertos / 74 accidentes | «Juliaca: 2ª ciudad del Perú en muertos por accidente de tránsito. 96 muertos entre enero y mayo de 2026 (PNP)» | ❌ Insinuar que fueron combis de la empresa, o que la app los hubiera evitado |
 | 80–85 % factor humano | «8 de cada 10 accidentes son por factor humano, sobre todo velocidad» | ❌ «8 de cada 10 accidentes son por no saber la brecha» |
 | S/ 0,10–0,50 por dato al datero | «Lo que le pagás al datero, gratis y todo el turno» | ❌ Un ahorro mensual exacto: depende de cuántos datos compra cada uno |
 | Menos de 1 segundo de lectura | «Pensada para leerse de un vistazo, con el celular en soporte y el sol de frente» | ❌ «No distrae»: cualquier pantalla en un vehículo distrae algo |
@@ -272,7 +272,7 @@ papel o descubriéndolo solo— la primera es la única que conserva el flyer.
 
 ### 5.5 Pie
 
-> Preguntá en la oficina de la cooperativa cómo entrar.
+> Preguntá en la oficina de la empresa cómo entrar.
 > Tu usuario y tu clave te los da Despacho.
 > **Funciona en Android.**
 
@@ -290,7 +290,7 @@ lindo — el flyer solo abre la conversación.
 | «Esto es para que la empresa apure más» | Es al revés: la brecha te dice **cuándo NO hace falta correr**, que es la mayoría de las veces. Hoy acelerás sin saber si estás atrasado |
 | «Me va a gastar los datos» | Un turno con 20 unidades son unos 40 MB. El mapa se guarda en el teléfono y no se vuelve a bajar. Si sos cobrador, tu celular ni siquiera manda posición |
 | «Y si no tengo señal» | La app abre igual con lo último que guardó y el mapa está adentro del teléfono. Lo que se congela es la brecha, hasta que vuelva la señal |
-| «Otro sistema más que me van a descontar» | Preguntale a la cooperativa. Del lado tuyo lo que se agrega es tu registro de horas y vueltas — que hoy no tenés en ninguna parte |
+| «Otro sistema más que me van a descontar» | Preguntale a la empresa. Del lado tuyo lo que se agrega es tu registro de horas y vueltas — que hoy no tenés en ninguna parte |
 
 ---
 

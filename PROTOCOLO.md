@@ -63,7 +63,7 @@ Devuelve, tal cual:
   con el token, o la revisión periódica del socket abierto), vuelve a valer
   30. Antes, el chofer que trabajaba todos los días quedaba afuera el día 31
   en medio del turno. El que no la usa en 30 días, vence igual.
-- **`central`** (desde el 03/11): el teléfono de la central de la cooperativa,
+- **`central`** (desde el 03/11): el teléfono de la central de la empresa,
   o null. Se guarda con la sesión: es a dónde llamar o mandar un SMS cuando el
   SOS no puede salir por internet. También viaja en `GET /marca`
   (`marca.central`), para tomar un cambio sin volver a entrar. Lo carga la
@@ -73,7 +73,7 @@ Devuelve, tal cual:
   confundirlos rompe el chat privado y las brechas. Todo lo del mapa y las
   brechas va por `vehicleId`; el chat y la auditoría, por `unitId`.
 - Errores: `401` contraseña mal (con número de intento; a los 5 bloquea 5
-  minutos), `403` cooperativa suspendida.
+  minutos), `403` empresa suspendida.
 
 ## 2. WebSocket: `identify` antes que nada
 
@@ -428,7 +428,7 @@ agresivo tras una reconexión lo puede quemar.
   no existe a propósito. Con `"personal": true` (en vez de `privado`) va a su
   privado PERSONAL —siempre el suyo, pida lo que pida—. Despacho escribe a
   una combi con `to` o a una persona con `toPerson` (chofer o cobrador de su
-  cooperativa; el Despacho de ruta, sólo a la gente de su ruta). Lo mismo vale
+  empresa; el Despacho de ruta, sólo a la gente de su ruta). Lo mismo vale
   para `voice` y `photo`. Despacho sí elige destinatario, y el mensaje se
   guarda y se reparte con **la ruta de la combi de destino**, no con la que
   Despacho está mirando: el historial del chofer se filtra por SU ruta, así
@@ -592,7 +592,7 @@ la persona.
 
 Lo de `TRUCOS-2026-09-10.md`, para Despacho y el gerente (nunca para el
 chofer, y nunca en vivo). `GET /admin/huecos?dias=N` lista los cortes de
-señal de la cooperativa (o de la ruta del despachador atado a una): dónde
+señal de la empresa (o de la ruta del despachador atado a una): dónde
 se cortó (`latDesde`, `lngDesde`, `progresoDesde`), dónde reapareció
 (`…Hasta`), `durationSec`, `metros` y `kmh` entre los dos puntos, la
 `presencia` que tenía, cuántas posiciones DEL corte llegaron después, también
@@ -741,7 +741,7 @@ cada persona `consentimientoFecha` y `consentimientoVersion`, y
 `POST /admin/users/:unitId/consentimiento` anota la firma
 `{ firmado: true, fecha: 'AAAA-MM-DD' }` o el retiro
 `{ firmado: false, motivo }`; sólo choferes y cobradores de la propia
-cooperativa, y queda en la Actividad (`consentimiento_firmado` /
+empresa, y queda en la Actividad (`consentimiento_firmado` /
 `consentimiento_retirado`, clase gestión).
 
 Y el reinicio del servidor (PENDIENTES 0.12, 04/11): las vueltas y tramos
@@ -788,7 +788,7 @@ dice igual.
 Cada episodio queda en la tabla `paradas` (unidad, ruta, dónde, en qué punto
 del circuito, cuánto duró, si el chofer lo confirmó, y cómo terminó:
 `movio` | `chofer` | `ausente` | `corte` | `trazado`). `GET /admin/paradas?dias=N`
-los lista para la cooperativa (o la ruta del despachador atado a una), y desde
+los lista para la empresa (o la ruta del despachador atado a una), y desde
 el 11/9 Despacho los lee en **Gestión ▸ Dónde se traba**, agrupados por franja
 del circuito y por hora del día.
 
@@ -824,7 +824,7 @@ Devuelve `persona`, `vehiculo`, `ruta`, `periodo { desde, hasta, dias }` y:
   100): `{ id, vehicleId, role, startedAt, endedAt, abierto, duracionSec,
   vueltas }`. `duracionSec` va recortado a la ventana: la suma es
   `horasSec`, el mismo número de Turnos y del CSV.
-- `velocidad`: `null` si la cooperativa no prendió la caja negra o la persona
+- `velocidad`: `null` si la empresa no prendió la caja negra o la persona
   no la aceptó; si no, `{ limiteKmh, horas, maxima, tramos[], excesos[],
   congeladas[] }`. `tramos` es por kilómetro y de las últimas 72 horas
   (`{ leg, km, promedio, maxima }`); `excesos`, los sostenidos de la ventana
@@ -838,7 +838,7 @@ Devuelve `persona`, `vehiculo`, `ruta`, `periodo { desde, hasta, dias }` y:
 
 `ruta` puede venir **vacía** (`{ routeId: null, name: null }`): un usuario sin
 `routeId` no tiene ruta, y antes se le mostraba el nombre de la ruta por
-defecto —que en un servidor con varias cooperativas puede ser de otra
+defecto —que en un servidor con varias empresas puede ser de otra
 empresa— como si fuera la suya (revisión del 10/9, P8).
 
 Dos cosas más del perfil, por HTTP y con la misma regla de «lo suyo y nada
@@ -879,7 +879,7 @@ hoy va primero.
 `200 { ok, vehicleId, routeId, routeName, label }`. La ruta va con la combi.
 **Elegir no toma nada**: la combi se toma al declarar `ruta` (§3.1), y si
 otro la maneja eso es un relevo —la app pide confirmarlo antes, nombrando a
-quién la tiene—. Una combi que no tiene habilitada (o de otra cooperativa)
+quién la tiene—. Una combi que no tiene habilitada (o de otra empresa)
 contesta `404`; estando en ruta en la de hoy, `409` («toca SALIR DE RUTA
 antes de cambiar de combi»). Por el socket, a todas las conexiones de la
 persona les llega:
@@ -969,7 +969,7 @@ falla peligrosa y muda en una visible y honesta.
   `POST /gps`.
 
 - **La combi puede cambiar de ruta con la sesión abierta** (desde el 29/9).
-  El supervisor la pasa de una ruta a otra de la misma cooperativa —la 18A
+  El supervisor la pasa de una ruta a otra de la misma empresa —la 18A
   y la 18B rotan combis— con `POST /admin/vehicles/:vehicleId/ruta`
   `{ routeId }`. A cada socket abierto de la gente asignada le llegan, sin
   volver a entrar, el `route_geometry` y el `chat_history` de la ruta

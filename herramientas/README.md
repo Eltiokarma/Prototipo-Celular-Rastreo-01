@@ -61,7 +61,7 @@ círculo inventado. Si no hay trazado, la herramienta lo dice y no arranca.
 | `--unidades` | `20` | Cuántas combis (tope 60) |
 | `--ruta` | `R-14` | Qué ruta recorren |
 | `--despacho` | `despacho99` | La clave de la cuenta DESPACHO |
-| `--gerencia` | — | `USUARIO:CLAVE` de una cuenta de gerencia de la misma cooperativa. Hace falta la primera vez: las combis las da de alta la gerencia, y sin combi el alta del chofer se rechaza. Se crea con `node server/empresa.js gerencia R14 GERENTE unaclavelarga` o desde el panel del creador |
+| `--gerencia` | — | `USUARIO:CLAVE` de una cuenta de gerencia de la misma empresa. Hace falta la primera vez: las combis las da de alta la gerencia, y sin combi el alta del chofer se rechaza. Se crea con `node server/empresa.js gerencia R14 GERENTE unaclavelarga` o desde el panel del creador |
 | `--cadencia` | `3000` | Cada cuántos ms reportan, como el teléfono |
 | `--prefijo` | `F` | Con qué letra se llaman (`F-01`, `F-02`…) |
 | `--acelerar` | `1` | Reloj simulado ×N. Las posiciones salen igual cada 3 s, pero las combis avanzan N veces más rápido: con `--acelerar 10`, el almuerzo de 30 min dura 3 |
@@ -92,7 +92,7 @@ La línea de estado lo va contando: `14 ok · 4 en terminal · 1 almorzando ·
 ### Cuidado
 
 **Crea usuarios y ensucia la base** del servidor al que le pegues: contra el de
-producción te deja veinte choferes inventados en la cooperativa y vueltas
+producción te deja veinte choferes inventados en la empresa y vueltas
 falsas en los informes. Por eso apunta a `localhost` por defecto y contra
 cualquier otra cosa exige `--si-en-serio`.
 

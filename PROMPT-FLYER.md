@@ -239,14 +239,14 @@ nombre — no a nombre del chofer.
 Sobre azul de marca `#2580CF` o con él de acento:
 
 ```
-Preguntá en la oficina de tu cooperativa cómo entrar.
+Preguntá en la oficina de tu empresa cómo entrar.
 Tu usuario y tu clave te los da Despacho.
 
 Funciona en Android.
 ```
 
 Espacio reservado, arriba a la izquierda del dorso, para el **logo de la
-cooperativa** (alto ≈ 14 mm). Cada cooperativa recibe el flyer con el suyo,
+empresa** (alto ≈ 14 mm). Cada empresa recibe el flyer con el suyo,
 igual que recibe la app con su marca: dejarlo como hueco definido, no como algo
 que se resuelve después.
 
@@ -264,7 +264,7 @@ que se resuelve después.
   esta app contra nada. El número describe el problema; la app se describe por
   lo que hace. Está explicado en `VALOR.md` §4.
 - **Nada sobre control, cumplimiento, productividad ni supervisión.** Este
-  papel es para el que maneja. Los argumentos para la cooperativa son otro
+  papel es para el que maneja. Los argumentos para la empresa son otro
   material.
 - **Ninguna promesa de que el GPS aguanta el turno entero con la pantalla
   apagada.** Está comprobado por minutos, no por ocho horas, y depende de la
@@ -407,11 +407,11 @@ Autocontenido: no supone acceso a este repositorio.
 > ```
 >
 > **Pie**, con el azul de marca `#2580CF` de acento:
-> «Preguntá en la oficina de tu cooperativa cómo entrar. Tu usuario y tu clave
+> «Preguntá en la oficina de tu empresa cómo entrar. Tu usuario y tu clave
 > te los da Despacho.» / «Funciona en Android.»
 >
 > Reservá arriba a la izquierda del dorso un **hueco definido para el logo de
-> la cooperativa**, de unos 14 mm de alto: cada cooperativa recibe el flyer con
+> la empresa**, de unos 14 mm de alto: cada empresa recibe el flyer con
 > el suyo.
 >
 > ---
