@@ -2216,7 +2216,7 @@ db.exec(`
   if (abiertos.changes) console.log(`${abiertos.changes} hueco(s) de señal quedaron abiertos del arranque anterior: cerrados como cortados`);
 }
 
-const huecosAbiertos = new Map();   // vehicleId → { id, startedAt, lat, lng }
+const huecosAbiertos = new Map();   // vehicleId → { id, startedAt, abiertoEn, lat, lng }
 // Un salto se anota como mucho una vez por minuto por unidad: un GPS malo
 // puede saltar en cada posición y eso es UNA anomalía, no doscientas.
 const ultimoSaltoAnotado = new Map();
@@ -2280,7 +2280,7 @@ function abrirHueco(vehicleId, unit) {
     salud.anotarFallaDeBase(e);
     return;
   }
-  huecosAbiertos.set(vehicleId, { id, startedAt: unit.timestamp, lat: unit.lat, lng: unit.lng });
+  huecosAbiertos.set(vehicleId, { id, startedAt: unit.timestamp, abiertoEn: Date.now(), lat: unit.lat, lng: unit.lng });
 }
 
 // Se cierra con la primera posición FRESCA que vuelve ('volvio'), o por los
@@ -11708,10 +11708,17 @@ function anotarPosicion(vehicleId, personId, prof, pos, cuando = Date.now()) {
   // El hueco de señal se cierra con la primera posición FRESCA; las
   // posiciones DEL corte que llegan después (la cola de la app) se cuentan:
   // dicen que fue la red y no el teléfono apagado.
+  //
+  // «Fresca» no alcanza para cerrarlo: una posición tomada ANTES de que el
+  // corte se declarara, y que recién llega, también es de la cola. Sin esto,
+  // un corte de 35 o 40 s se cerraba con ella, quedaba de diez segundos y sin
+  // datos recuperados: justo los de una calle sin cobertura se anotaban como
+  // teléfono apagado (28/12). Lo cierra la siguiente.
   {
     const h = huecosAbiertos.get(vehicleId);
     if (h) {
-      if (fresca) cerrarHueco(vehicleId, 'volvio', { cuando, lat: pos.lat, lng: pos.lng, progreso });
+      const delCorte = cuando > h.startedAt && cuando + sesgoReloj < (h.abiertoEn || 0);
+      if (fresca && !delCorte) cerrarHueco(vehicleId, 'volvio', { cuando, lat: pos.lat, lng: pos.lng, progreso });
       else if (cuando > h.startedAt) db.prepare('UPDATE huecos SET recuperadas = recuperadas + 1 WHERE id = ?').run(h.id);
     }
   }
