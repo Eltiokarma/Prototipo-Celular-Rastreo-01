@@ -244,10 +244,10 @@ console.log('\nAUDITORÍA DE UI DEL 16/11, FASE 5');
 {
   const landing = leer('server/landing.html');
   // E1: la página prometía «la brecha en grande» y no la mostraba. Desde el
-  // 28/12 muestra capturas de verdad (cooperativa inventada), y sigue sin JavaScript.
-  ok('E1 · la landing muestra la pantalla del chofer y la de Despacho, sin JavaScript', /src="\/landing\/chofer\.webp"[^>]*alt="Pantalla del chofer/.test(landing) && /src="\/landing\/despacho\.webp"[^>]*alt="Panel de Despacho/.test(landing) && !/<script\b/i.test(landing));
+  // 28/12 muestra las dos con la cooperativa inventada del manual, y sigue sin JavaScript.
+  ok('E1 · la landing muestra la pantalla del chofer y la de Despacho, sin JavaScript', /src="\/landing\/chofer\.webp"[^>]*alt="Pantalla del chofer/.test(landing) && /class="desp" role="img" aria-label="Panel de Despacho/.test(landing) && !/<script\b/i.test(landing));
   { const pedidas = [...landing.matchAll(/\/landing\/([\w-]+\.(?:webp|jpg))/g)].map(m => m[1]);
-    ok('L1 · cada imagen que pide la landing está en server/landing', pedidas.length >= 6 && pedidas.every(f => fs.existsSync(RAIZ + '/server/landing/' + f)), pedidas.filter(f => !fs.existsSync(RAIZ + '/server/landing/' + f))); }
+    ok('L1 · cada imagen que pide la landing está en server/landing', pedidas.length >= 5 && pedidas.every(f => fs.existsSync(RAIZ + '/server/landing/' + f)), pedidas.filter(f => !fs.existsSync(RAIZ + '/server/landing/' + f))); }
   // VALOR.md §4: nadie midió esto, y no se escribe
   ok('L2 · la landing no promete lo que no está medido', !/menos accidentes|más pasajeros|funciona sin señal|fracción de los datos/i.test(landing));
   // Desde www el panel abriría sin mapa: Geoapify autoriza sólo a app.

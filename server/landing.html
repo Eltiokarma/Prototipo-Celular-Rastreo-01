@@ -6,10 +6,11 @@
 
      Es hermana del flyer y de la tarjeta (flyer/, tarjeta/): la misma letra
      (Poppins), el mismo papel celeste, las franjas del pintado de la combi y
-     la misma ilustración. Las pantallas son capturas del sistema con la
-     cooperativa inventada del manual (manual/demo.js), nunca datos reales.
+     la misma ilustración. La pantalla del chofer es una captura y Despacho
+     está dibujado con sus piezas; las dos con la cooperativa inventada del
+     manual (manual/demo.js), nunca con datos reales.
 
-     Sin JavaScript, y pesa poco a propósito: el celular baja unos 130 kB en
+     Sin JavaScript, y pesa poco a propósito: el celular baja unos 150 kB en
      total, porque nuestro mercado vive en 3G. De dónde sale cada imagen:
      server/landing/LEEME.md.
 
@@ -124,7 +125,40 @@
   .noche a:focus-visible { outline-color: var(--cielo); }
   .noche .puntos { border: 0; padding: 0; margin-top: 40px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .panel { margin-top: 44px; }
-  .panel img { width: 100%; border-radius: 12px; }
+  /* Despacho en un día normal, dibujado con las piezas y los colores del
+     panel de verdad: en HTML se lee también en el celular, donde una captura
+     de escritorio queda en letra de 5 px */
+  .desp { background: #F7FAFD; color: var(--tinta); border-radius: 14px; overflow: hidden; font-size: 14px; line-height: 1.4; }
+  .tablero { display: grid; grid-template-columns: 264px minmax(0, 1fr) 264px; }
+  .barra { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: #fff; border-bottom: 1px solid #E1E9F2; }
+  .barra > b { font-size: 17px; font-weight: 800; letter-spacing: -.01em; margin-left: -6px; white-space: nowrap; }
+  .sello { width: 32px; height: 32px; line-height: 32px; border-radius: 8px; background: #0F4F9E; color: #fff; font-style: normal; font-weight: 600; text-align: center; }
+  .ruta, .vivo { padding: 6px 12px; border-radius: 9px; background: #E9F0F8; white-space: nowrap; }
+  .vivo { background: #E9F7EF; color: #0B6B33; font-weight: 600; border-radius: 99px; }
+  .meta { margin-left: auto; color: var(--tenue); white-space: nowrap; }
+  .meta b { font-size: 17px; font-weight: 800; color: var(--tinta); margin-left: 4px; }
+  .lista { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 12px; padding: 16px 12px 12px; }
+  .lista > b { font-weight: 800; font-size: 16px; padding-left: 2px; }
+  .lista > div { flex: 1; display: grid; gap: 10px; align-content: space-between; }
+  .uni { background: #fff; border: 1px solid #E1E9F2; border-radius: 14px; padding: 12px 14px 14px; color: var(--tinta2); }
+  .uni > b { font-weight: 800; color: var(--tinta); font-size: 16px; margin-right: 4px; }
+  .uni div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .uni span { background: #F1F6FB; border-radius: 9px; padding: 8px 10px; color: var(--tinta2); }
+  .uni span b { display: block; font-size: 23px; font-weight: 800; line-height: 1.15; color: var(--verde); }
+  .uni .lim b { color: var(--ambar); }
+  .mapa { grid-column: 2; grid-row: 1; align-self: start; overflow: hidden; border: solid #E1E9F2; border-width: 0 1px; }
+  .plano { position: relative; }
+  .mapa img, .mapa svg { width: 100%; height: auto; }
+  .mapa svg { position: absolute; left: 0; top: 0; }
+  .pin { position: absolute; transform: translate(-50%, -100%) translateY(7px); padding: 1px 8px; border-radius: 7px; border: 1.5px solid #fff; background: #0B6B33; color: #fff; font-weight: 800; font-size: 14px; white-space: nowrap; box-shadow: 0 2px 6px rgba(11, 34, 57, .25); margin-top: -10px; }
+  .pin::after { content: ""; position: absolute; left: 50%; bottom: -17px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; border: 3px solid #1F8A4F; background: #fff; }
+  .pin.lim { background: #6B4A00; }
+  .pin.lim::after { border-color: #A67300; }
+  .canal { grid-column: 3; grid-row: 1; display: flex; flex-direction: column; gap: 12px; padding: 16px 14px; }
+  .canal > b { font-weight: 800; font-size: 16px; }
+  .canal p { background: #fff; border: 1px solid #E1E9F2; border-radius: 12px; padding: 10px 12px; margin-right: 20px; color: var(--tinta); }
+  .canal p b { display: block; font-weight: 600; color: var(--tenue); }
+  .canal .mio { margin: 0 0 0 20px; background: #DCEBFA; border-color: #C3D9EF; }
   figcaption { font-size: 14px; margin-top: 12px; color: var(--tenue); }
   .noche figcaption { color: #A9C2D9; }
   .central { padding-bottom: 64px; }
@@ -169,6 +203,10 @@
   footer .logotipo { color: #fff; font-size: 22px; }
   footer a { color: #D8EBFF; display: inline-flex; align-items: center; min-height: 44px; }
 
+  @media (max-width: 1020px) {
+    .tablero { grid-template-columns: 264px minmax(0, 1fr); }
+    .canal { display: none; }
+  }
   @media (max-width: 860px) {
     section { padding: 64px 0; }
     .portada { padding: 20px 0 36px; }
@@ -181,6 +219,13 @@
     .noche .puntos, .pasos ol { grid-template-columns: minmax(0, 1fr); gap: 24px; }
     .dudas .caja > div { grid-template-columns: minmax(0, 1fr); padding-top: 56px; }
     .pasos li { padding: 0 0 0 60px; }
+    .tablero { grid-template-columns: minmax(0, 1fr); }
+    .barra { flex-wrap: wrap; gap: 8px 12px; }
+    .barra > b { margin-left: 0; }
+    .meta { margin-left: 0; }
+    .mapa { grid-column: 1; border-width: 0 0 1px; }
+    .lista { grid-row: 2; }
+    .lista > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cierre .boton { width: 100%; }
   }
   @media (max-width: 520px) {
@@ -193,7 +238,10 @@
     .stickers svg { width: 68px; height: 68px; }
     .cifras div { padding: 14px 10px 14px 14px; }
     .cifras b { font-size: 23px; }
-    .opc { display: none; }
+    /* El mapa más grande que su marco: los letreros no se pisan */
+    .plano { width: 136%; margin: -14% 0 -10% -18%; }
+    .opc, .ruta, .uni:nth-child(n+3) { display: none; }
+    .uni { padding: 10px; } .uni div { grid-template-columns: minmax(0, 1fr); }
     .sep b, .sep small { white-space: nowrap; } .sep { width: auto; }
     tr > :first-child { padding-left: 14px; } tr > :last-child { padding-right: 14px; }
   }
@@ -273,11 +321,38 @@
     <h2>La central ve la ruta entera</h2>
     <p class="entrada">Despacho se abre en el navegador de una computadora, sin instalar nada. Muestra dónde está cada combi, a cuántos minutos va de las demás y quién todavía no salió.</p>
     <figure class="panel">
-      <picture>
-        <source media="(max-width: 700px)" srcset="/landing/despacho-mapa.webp" width="709" height="680">
-        <img src="/landing/despacho.webp" width="1440" height="900" loading="lazy" alt="Panel de Despacho: a la izquierda la lista de combis en ruta, al centro el mapa con el recorrido y cada combi, y a la derecha el chat de la ruta.">
-      </picture>
-      <figcaption>El sistema funcionando con una cooperativa de ejemplo.</figcaption>
+      <div class="desp" role="img" aria-label="Panel de Despacho con ocho combis en ruta: la lista con los minutos de cada una hacia adelante y hacia atrás, el mapa con el recorrido y cada combi, y el chat de la ruta. Seis van en objetivo y dos al límite.">
+        <div class="barra"><i class="sello">TA</i><b>Transportes Altiplano</b><span class="ruta">18A Norte ⇄ Taparachi</span><span class="vivo">En vivo: 8 en ruta</span><span class="meta">Objetivo <b>6:00</b></span></div>
+        <div class="tablero">
+        <div class="mapa"><div class="plano">
+          <img src="/landing/mapa-juliaca.webp" width="640" height="690" loading="lazy" alt="">
+          <svg viewBox="0 0 640 690" aria-hidden="true"><g fill="none" stroke="#1668C4" stroke-width="5" stroke-opacity=".55" stroke-linejoin="round"><path d="M118.0 130.3L162.4 148.5L164.1 147.8L166.8 150.2L202.2 164.9L243.8 180.8L253.6 243.5L257.0 287.8L256.2 290.1L216.6 292.7L214.3 316.7L258.4 319.0L260.0 342.6L265.1 345.5L266.9 352.8L271.4 360.6L280.2 383.5L291.6 379.1L295.7 390.4L284.0 394.8L300.5 437.4L328.6 489.3L333.3 500.8L396.1 476.8L408.1 509.7L457.6 491.1L494.0 587.7L502.0 584.3"/><path d="M502.0 584.3L494.0 587.7L457.6 491.1L460.0 490.2L459.4 488.6L368.1 524.2L356.1 492.1L378.3 483.4L346.4 398.0L309.3 410.7L303.8 412.3L299.9 412.1L277.7 352.8L271.8 347.8L261.4 342.1L253.5 339.8L195.0 332.0L197.1 313.6L182.4 312.8L187.2 297.1L194.7 287.0L201.6 281.9L211.2 278.3L259.8 270.4L245.0 179.3L240.7 179.0L176.6 152.6L164.1 147.8L162.4 148.5L118.0 130.3" stroke-dasharray="8 8"/></g></svg>
+          <span class="pin" style="left:22.7%;top:20.5%">M-02</span>
+          <span class="pin" style="left:34.8%;top:42.4%">M-01</span>
+          <span class="pin lim" style="left:47.7%;top:64.9%">M-03</span>
+          <span class="pin lim" style="left:70.8%;top:71.4%">M-05</span>
+          <span class="pin" style="left:77.6%;top:85.0%">M-04</span>
+          <span class="pin" style="left:56.4%;top:73.3%">M-06</span>
+          <span class="pin" style="left:42.5%;top:50.5%">M-08</span>
+          <span class="pin" style="left:39.7%;top:34.2%">M-07</span>
+        </div></div>
+        <div class="lista"><b>Unidades en ruta</b><div>
+          <div class="uni"><b>M-01</b> Rufino Quispe<div><span class="">Adelante<b>5:30</b></span><span class="">Atrás<b>5:46</b></span></div></div>
+          <div class="uni"><b>M-03</b> Julia Mamani<div><span class="lim">Adelante<b>4:50</b></span><span class="">Atrás<b>5:30</b></span></div></div>
+          <div class="uni"><b>M-06</b> Fredy Choquehuanca<div><span class="">Adelante<b>5:43</b></span><span class="">Atrás<b>5:15</b></span></div></div>
+          <div class="uni"><b>M-08</b> Edwin Larico<div><span class="">Adelante<b>5:39</b></span><span class="">Atrás<b>5:43</b></span></div></div>
+        </div></div>
+        <div class="canal">
+          <b>Canal de la ruta</b>
+          <p><b>Rufino, M-01</b>Buenos días, salgo del paradero Norte.</p>
+          <p class="mio"><b>Despacho</b>Buenos días a todos. Hoy el objetivo es de 6 minutos.</p>
+          <p><b>Julia, M-03</b>Hay feria en la plaza, vamos un poco más lento.</p>
+          <p class="mio"><b>Despacho</b>Gracias, Julia. Ya se lo aviso a los demás.</p>
+          <p><b>Fredy, M-06</b>▶ Nota de voz, 0:08</p>
+        </div>
+        </div>
+      </div>
+      <figcaption>Así se ve Despacho, con una cooperativa de ejemplo. Mapa: Geoapify, © OpenMapTiles, © OpenStreetMap contributors.</figcaption>
     </figure>
     <ul class="puntos">
       <li><h3>El SOS no pasa desapercibido</h3><p>Suena en la central hasta que alguien lo marca como atendido.</p></li>

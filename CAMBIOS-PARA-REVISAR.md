@@ -3224,8 +3224,9 @@ tarjeta que la cooperativa ya tiene en la mano.
 - **El diseño** sale del flyer v17 y de la tarjeta: Poppins, el papel celeste,
   la ilustración de las combis, los stickers y las franjas del pintado.
 - **El sistema a la vista:** la pantalla del chofer, Despacho y las vueltas,
-  con la cooperativa inventada del manual. En el celular va el mapa solo, que
-  el panel entero no se lee.
+  con la cooperativa inventada del manual. Despacho está dibujado en HTML con
+  sus piezas, en un día normal: la captura del manual junta un SOS, un desvío
+  y un corte de señal para explicarlos, y ahí tapaban los minutos.
 - **El texto** dice lo que está construido. Salieron «Más pasajeros», «Menos
   accidentes», el mapa sin señal, la fracción de los datos y «probado con
   combis de verdad» (`VALOR.md` §4, `PILOTO.md`). Entraron los tres pasos del

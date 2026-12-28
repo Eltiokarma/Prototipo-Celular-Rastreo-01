@@ -1,7 +1,7 @@
 // La landing en un navegador (28/12): lo que ve una cooperativa antes de ser
 // cliente, casi siempre desde un celular y con poca señal.
 //
-// En cinco anchos: nada se sale de la pantalla, las imágenes cargan, los
+// En seis anchos: nada se sale de la pantalla, las imágenes cargan, los
 // botones se pueden tocar y todo el texto se lee (tamaño y contraste). Y el
 // peso: el celular baja las imágenes chicas, no las de escritorio.
 const RAIZ = require('path').join(__dirname, '..');
@@ -51,9 +51,14 @@ function medir() {
     const c = r.getBoundingClientRect();
     if (c.right > innerWidth + 1 || c.left < -1) afuera.push([texto.slice(0, 30), Math.round(c.left), Math.round(c.right)]);
   }
+  // Los letreros del mapa: ninguno tapa a otro ni se sale del marco
+  const cajas = [...document.querySelectorAll('.pin')].map(p => p.getBoundingClientRect());
+  const marco = document.querySelector('.mapa').getBoundingClientRect();
+  const pisados = cajas.filter((a, i) => cajas.some((b, j) => j > i && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2)
+    || a.left < marco.left || a.right > marco.right || a.top < marco.top || a.bottom > marco.bottom).length;
   const fono = document.querySelector('.fono').getBoundingClientRect();
   return {
-    chicos, tenues, afuera,
+    chicos, tenues, afuera, pisados,
     ancho: document.documentElement.scrollWidth - innerWidth,
     rotas: [...document.images].filter(i => !i.complete || !i.naturalWidth).map(i => i.getAttribute('src')),
     deformes: [...document.images].filter(i => i.naturalWidth && Math.abs(i.clientWidth / i.clientHeight / (i.naturalWidth / i.naturalHeight) - 1) > 0.02).map(i => i.currentSrc),
@@ -92,7 +97,7 @@ function medir() {
 
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   fs.mkdirSync(S + '/shots', { recursive: true });
-  for (const [ancho, alto] of [[320, 640], [360, 760], [768, 1024], [1280, 800], [1920, 1080]]) {
+  for (const [ancho, alto] of [[320, 640], [360, 760], [768, 1024], [900, 800], [1280, 800], [1920, 1080]]) {
     console.log(`\nA ${ancho} PX`);
     const ctx = await browser.newContext({ viewport: { width: ancho, height: alto } });
     await interceptarHttps(ctx);
@@ -118,9 +123,10 @@ function medir() {
     ok('la letra de la marca cargó', m.letra);
     ok('ningún texto baja de 14 px ni de 4,5:1 de contraste', m.chicos.length === 0 && m.tenues.length === 0, [m.chicos, m.tenues]);
     ok('lo que se toca mide 44 px o más', m.toques.every(h => h >= 44), m.toques);
+    ok('en el mapa se leen las ocho combis', m.pisados === 0, m.pisados);
     ok('el teléfono se ve entero', Math.abs(m.fono[1] / m.fono[0] - 2.13) < 0.06, m.fono);
     ok('«Pida una demostración» se ve sin desplazarse', m.boton <= alto, [m.boton, alto]);
-    if (ancho <= 700) ok('el celular baja menos de 160 kB en imágenes', total > 0 && total < 160_000 && !pesos['despacho.webp'], pesos);
+    if (ancho <= 700) ok('el celular baja menos de 160 kB en imágenes', total > 0 && total < 160_000 && !pesos['combis.webp'], pesos);
     await pagina.screenshot({ path: `${S}/shots/landing-${ancho}.png`, fullPage: true });
     await ctx.close();
   }
