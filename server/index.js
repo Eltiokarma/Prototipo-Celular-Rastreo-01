@@ -9722,6 +9722,19 @@ const DOMINIOS_LANDING = String(process.env.DOMINIO_LANDING || '')
 app.get('/landing', (req, res) => {
   res.type('text/html; charset=utf-8').send(LANDING_HTML);
 });
+// Sus imágenes (server/landing/, ver su LEEME.md). Se leen al arrancar y se
+// sirve SÓLO lo que está en esa lista: el nombre del pedido no toca el disco.
+// Un día de caché, como Leaflet: si cambia una imagen, mejor nombre nuevo.
+const LANDING_TIPOS = { '.webp': 'image/webp', '.jpg': 'image/jpeg' };
+const LANDING_IMAGENES = new Map(fs.readdirSync(path.join(__dirname, 'landing'))
+  .filter(f => LANDING_TIPOS[path.extname(f)])
+  .map(f => [f, fs.readFileSync(path.join(__dirname, 'landing', f))]));
+app.get('/landing/:archivo', (req, res) => {
+  const imagen = LANDING_IMAGENES.get(req.params.archivo);
+  if (!imagen) return res.sendStatus(404);
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.type(LANDING_TIPOS[path.extname(req.params.archivo)]).send(imagen);
+});
 if (DOMINIOS_LANDING.length) {
   app.get('/', (req, res, next) => {
     if (DOMINIOS_LANDING.includes(String(req.hostname || '').toLowerCase())) {

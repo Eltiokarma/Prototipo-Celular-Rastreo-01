@@ -4,205 +4,372 @@
      la raíz cuando el pedido llega por el dominio de la landing —
      variable DOMINIO_LANDING, ver server/index.js).
 
-     Deliberadamente: sin JavaScript, sin imágenes (el logotipo es texto
-     más dos SVG inline), una sola fuente externa (Poppins 600, solo para
-     el logotipo — con fallback al sistema), y la paleta DÍA del sistema,
-     la misma que ven los clientes adentro. Tiene que cargar entera en el
-     peor celular con el peor 3G, porque ahí vive nuestro mercado. -->
+     Es hermana del flyer y de la tarjeta (flyer/, tarjeta/): la misma letra
+     (Poppins), el mismo papel celeste, las franjas del pintado de la combi y
+     la misma ilustración. Las pantallas son capturas del sistema con la
+     cooperativa inventada del manual (manual/demo.js), nunca datos reales.
+
+     Sin JavaScript, y pesa poco a propósito: el celular baja unos 130 kB en
+     total, porque nuestro mercado vive en 3G. De dónde sale cada imagen:
+     server/landing/LEEME.md.
+
+     Lo que se afirma acá tiene que estar construido y, si es un número,
+     medido: VALOR.md §4 y LIMITACIONES.md mandan sobre este texto. -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Micros Tempo — Control de flota para cooperativas de transporte</title>
-<meta name="description" content="El mapa vivo de su flota, la separación entre combis, las vueltas y las horas de cada conductor. Hecho para cooperativas de transporte urbano del Perú.">
+<title>Micros Tempo: los minutos entre sus combis, en vivo</title>
+<meta name="description" content="Cada chofer ve a cuántos minutos va de la combi de adelante y de la de atrás, y la central ve toda la ruta en el mapa. Para cooperativas de transporte urbano del Perú.">
+<link rel="canonical" href="https://www.microstempo.com/">
+<!-- Lo que se ve al pegar el enlace en WhatsApp -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta property="og:site_name" content="Micros Tempo">
+<meta property="og:title" content="Sepa a cuántos minutos va cada combi">
+<meta property="og:description" content="Control de flota para cooperativas de transporte urbano. Pida una demostración con su propia ruta.">
+<meta property="og:url" content="https://www.microstempo.com/">
+<meta property="og:image" content="https://www.microstempo.com/landing/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="theme-color" content="#E9F0F6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232580CF'/%3E%3Ccircle cx='50' cy='50' r='24' fill='none' stroke='%23fff' stroke-width='6'/%3E%3Cpath d='M50 20v9M50 71v9M20 50h9M71 50h9M50 50l-9-12M50 50l11-13' stroke='%23fff' stroke-width='6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
-<!-- Poppins, SOLO para el logotipo: es la letra del wordmark de la marca.
-     El resto de la página sigue en la fuente del sistema — la landing
-     tiene que cargar entera en el peor 3G, y una familia en un peso es el
-     costo justo de que el logo sea texto escalable y no una imagen. -->
+<!-- Poppins, la letra del flyer, la tarjeta y el logotipo -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Y Archivo Black para los títulos: la misma letra de títulos que el login
-     de Despacho, la app del chofer y la página de gerencia. -->
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Poppins:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #F7FAFD; --surface: #FFFFFF; --line: #C3D4E4; --divider: #E1E9F2;
-    --fg: #0B2239; --fg2: #2A4864; --dim: #41627F; --dim3: #5A7591;
-    --azul: #2580CF; --azulOscuro: #1668C4; --azulHondo: #0F4F9E;
-    --verdeFondo: #E9F7EF; --verdeTinta: #0B6B33;
+    --papel: #E9F0F6; --blanco: #FFFFFF; --linea: #C9DCEB;
+    --tinta: #0B2239; --tinta2: #2A4864; --tenue: #41627F;
+    --azul: #1668C4; --azulHondo: #0F4F9E; --marca: #2580CF;
+    --cielo: #71BCFF; --amarillo: #F5C542;
+    --verde: #17703E; --ambar: #855C00; --rojo: #C2001D;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; min-width: 0; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
-    margin: 0; background: var(--bg); color: var(--fg);
-    font-family: system-ui, -apple-system, "Helvetica Neue", sans-serif;
-    line-height: 1.65; font-size: 17px;
+    margin: 0; background: var(--papel); color: var(--tinta);
+    font: 400 17px/1.6 Poppins, system-ui, -apple-system, "Helvetica Neue", sans-serif;
+    font-synthesis: none;
   }
-  .caja { max-width: 880px; margin: 0 auto; padding: 0 22px; }
-  header { padding: 26px 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  /* La puerta para el que ya es cliente: la landing también es la entrada */
-  .entrar {
-    display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px;
-    border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
-    color: var(--fg2); font-weight: 700; font-size: 15px; text-decoration: none;
-  }
-  .entrar:hover { border-color: var(--azulOscuro); color: var(--azulOscuro); }
-  a { transition: background-color .16s ease, border-color .16s ease, color .16s ease; }
-  a:focus-visible { outline: 2px solid var(--azulOscuro); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { a { transition: none; } }
-  /* El logotipo: "micros tempo" con las "o" hechas reloj, como en la
-     marca. Es TEXTO más dos SVG, no una imagen: escala nítido en
-     cualquier pantalla y hereda el color de la tinta (currentColor). */
-  .logotipo {
-    font-family: Poppins, system-ui, -apple-system, sans-serif;
-    font-weight: 600; font-size: 26px; letter-spacing: .01em;
-    color: var(--fg); display: inline-flex; align-items: baseline;
-    white-space: nowrap;
-  }
-  .oreloj { width: .68em; height: .68em; margin: 0 .02em; align-self: center; transform: translateY(.09em); }
-  .hero { padding: 44px 0 30px; }
-  h1 { font-family: "Archivo Black", system-ui, sans-serif; font-size: clamp(30px, 5.5vw, 46px); line-height: 1.12; letter-spacing: -.01em; margin: 0 0 18px; font-weight: 400; }
-  h1 em { font-style: normal; color: var(--azul); }
-  .bajada { font-size: 19px; color: var(--fg2); max-width: 640px; margin: 0 0 26px; }
-  /* Blanco sobre --azul daba 4,14:1; sobre --azulOscuro, 5,51 (auditoría de UI, E3) */
-  .cta {
-    display: inline-block; background: var(--azulOscuro); color: #fff;
-    padding: 14px 26px; border-radius: 12px; font-weight: 800;
-    text-decoration: none; font-size: 17px;
-  }
-  .cta:hover { background: var(--azulHondo); }
-  .nota-cta { font-size: 14px; color: var(--dim3); margin-top: 10px; }
-  h2 { font-family: "Archivo Black", system-ui, sans-serif; font-size: 22px; letter-spacing: -.01em; color: var(--fg); font-weight: 400; margin: 56px 0 6px; }
-  .roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 14px; }
-  .rol { background: var(--surface); border: 1px solid var(--divider); border-radius: 16px; padding: 20px; }
-  .rol h3 { margin: 0 0 8px; font-size: 18px; }
-  .rol svg { display: block; color: var(--azulOscuro); margin-bottom: 12px; }
-  .rol p { margin: 0; color: var(--fg2); font-size: 15px; }
-  ul.lista { columns: 2; column-gap: 40px; padding-left: 20px; margin: 14px 0 0; }
-  ul.lista li { margin-bottom: 9px; color: var(--fg2); break-inside: avoid; }
-  ul.lista b { color: var(--fg); }
-  .franja {
-    background: var(--verdeFondo); border-radius: 16px; padding: 18px 22px;
-    margin-top: 52px; color: var(--verdeTinta); font-size: 15px; line-height: 1.6;
-  }
-  footer { border-top: 1px solid var(--divider); margin-top: 56px; padding: 26px 0 40px; font-size: 14px; color: var(--dim3); }
-  footer a { color: var(--dim); }
-  @media (max-width: 640px) { ul.lista { columns: 1; } }
+  img, svg { display: block; }
+  img { max-width: 100%; height: auto; }
+  p, h1, h2, h3, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  .caja { max-width: 1144px; margin: 0 auto; padding: 0 20px; }
+  section { padding: 88px 0; }
+  h1, h2 { font-weight: 800; letter-spacing: -.022em; text-wrap: balance; }
+  h1 { font-size: clamp(36px, 5.6vw, 64px); line-height: 1.06; }
+  h2 { font-size: clamp(27px, 3.6vw, 42px); line-height: 1.12; }
+  h3 { font-size: 18px; font-weight: 600; line-height: 1.35; }
+  .entrada { font-size: 18px; color: var(--tinta2); max-width: 36em; margin-top: 18px; }
+  a { color: var(--azul); }
+  a, .boton { transition: background-color .16s ease, border-color .16s ease, color .16s ease; }
+  a:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; border-radius: 6px; }
 
-  /* El producto a la vista (auditoría de UI, E1): la página prometía «la
-     brecha en grande» y no la mostraba. El teléfono es HTML y CSS, con los
-     colores y los textos de la pantalla del chofer de verdad: sin imagen,
-     sin JavaScript, ~1 KB. Es decorado para el lector de pantalla
-     (role=img con su descripción). */
-  .hero { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 44px; align-items: center; }
-  .fono {
-    width: 230px; border-radius: 34px; border: 9px solid #0B2239; background: var(--bg);
-    padding: 28px 16px 20px; box-shadow: 0 2px 6px rgba(11,34,57,.08), 0 30px 60px -28px rgba(11,34,57,.45);
-    position: relative; line-height: 1.2;
+  /* El logotipo es TEXTO más dos SVG: escala nítido y hereda la tinta */
+  .logotipo { font-weight: 600; font-size: 27px; letter-spacing: .01em; display: inline-flex; align-items: baseline; white-space: nowrap; line-height: 1.3; }
+  .oreloj { width: .68em; height: .68em; margin: 0 .02em; align-self: center; transform: translateY(.09em); }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; padding-bottom: 18px; }
+  .entrar { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--tinta2); text-underline-offset: 4px; }
+  .entrar:hover { color: var(--azul); }
+
+  .boton {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 12px 28px;
+    border-radius: 14px; background: var(--azul); color: #fff; font-weight: 600; font-size: 18px; text-decoration: none;
   }
-  .fono::before { content: ""; position: absolute; top: 9px; left: 50%; width: 54px; height: 6px; margin-left: -27px; border-radius: 3px; background: #C3D4E4; }
-  .fono .r { font-size: 12px; font-weight: 800; letter-spacing: .04em; color: #3D5C7A; }
-  .fono .r small { font-size: 12px; font-weight: 600; letter-spacing: 0; margin-left: 4px; }
-  .fono .d { font-family: "Archivo Black", system-ui, sans-serif; color: #1F8A4F; font-size: 66px; line-height: 1; margin: 4px 0 6px; letter-spacing: -.02em; }
-  .fono .d2 { font-size: 38px; }
-  .fono .i { font-size: 13px; color: #3D5C7A; }
-  .fono .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
-  .fono .top i { width: 22px; height: 22px; border-radius: 6px; background: #1668C4; }
-  .fono .top span { font-size: 12px; font-weight: 800; color: #0B6B33; letter-spacing: .04em; }
-  .fono hr { border: 0; border-top: 1px solid #E1E9F2; margin: 16px 0 12px; }
-  .fono .sos { margin-top: 26px; height: 40px; border-radius: 20px; border: 1px solid #C3D4E4; background: #FFFFFF;
-    display: flex; align-items: center; gap: 10px; padding: 3px; font-size: 12px; font-weight: 800; color: #3D5C7A; white-space: nowrap; }
-  .fono .sos b { width: 46px; height: 32px; border-radius: 16px; background: #C2001D; color: #fff; display: grid; place-items: center; font-size: 12px; }
-  @media (max-width: 720px) {
-    .hero { grid-template-columns: 1fr; gap: 30px; }
-    .fono { margin: 0 auto; }
+  .boton:hover { background: var(--azulHondo); }
+  /* Un toque selecciona el correo entero: hay celulares sin app de correo,
+     y en esos el botón no abre nada */
+  .correo { user-select: all; -webkit-user-select: all; font-weight: 600; white-space: nowrap; }
+  .junto { font-size: 15px; color: var(--tinta2); margin-top: 14px; }
+
+  /* Portada: la frase a un lado, qué es y qué hacer al otro; abajo, la calle */
+  .portada { padding: 36px 0 44px; }
+  .portada .caja { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 32px 64px; align-items: end; }
+  .portada .entrada { margin: 0 0 24px; }
+  .calle img { width: 100%; }
+  .calle { background: var(--tinta); }
+
+  /* Las formas de saber el tiempo: los stickers del flyer */
+  .formas { background: var(--blanco); }
+  .formas h2 { max-width: 18em; }
+  .stickers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin: 44px 0 40px; }
+  .stickers li {
+    border: 3px solid var(--tinta); border-radius: 20px; box-shadow: 6px 6px 0 var(--tinta); background: var(--blanco);
+    padding: 24px 16px 20px; text-align: center; font-weight: 600; line-height: 1.35; transform: rotate(var(--g));
   }
+  .stickers svg { width: 84px; height: 84px; margin: 0 auto 12px; }
+  .stickers .nuestro { background: var(--azul); color: #fff; }
+  .stickers small { display: block; font-size: 14px; font-weight: 400; margin-top: 6px; color: var(--tenue); }
+  .stickers .nuestro small { color: #fff; }
+
+  /* Cada quien con su pantalla */
+  .chofer .caja { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto auto; gap: 32px 88px; align-content: center; }
+  .chofer .puntos { grid-column: 1; grid-row: 2; align-content: start; }
+  .fono { grid-column: 2; grid-row: 1 / 3; width: 300px; border: 9px solid var(--tinta); border-radius: 42px; align-self: start; background: var(--tinta); box-shadow: 0 30px 60px -30px rgba(11, 34, 57, .55); }
+  .fono img { width: 100%; border-radius: 32px; }
+  .estados { display: grid; gap: 10px; margin-top: 28px; }
+  .estados li { display: flex; align-items: center; gap: 12px; color: var(--tinta2); }
+  .estados li::before { content: ""; flex: none; width: 8px; height: 24px; border-radius: 4px; background: var(--c); }
+  .estados b { font-weight: 600; color: var(--c); }
+  .puntos { display: grid; gap: 20px 40px; border-top: 1px solid var(--linea); padding-top: 28px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .puntos p { font-size: 16px; color: var(--tinta2); margin-top: 4px; }
+
+  .noche { background: var(--tinta); color: #fff; }
+  .noche .entrada, .noche .puntos p { color: #C6D9EB; }
+  .noche a:not(.boton) { color: #fff; }
+  .noche a:focus-visible { outline-color: var(--cielo); }
+  .noche .puntos { border: 0; padding: 0; margin-top: 40px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .panel { margin-top: 44px; }
+  .panel img { width: 100%; border-radius: 12px; }
+  figcaption { font-size: 14px; margin-top: 12px; color: var(--tenue); }
+  .noche figcaption { color: #A9C2D9; }
+  .central { padding-bottom: 64px; }
+  .franjas { width: 100%; height: clamp(36px, 6vw, 84px); background: var(--tinta); }
+
+  .vueltas { background: var(--blanco); }
+  .vueltas .caja { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 48px 72px; align-items: center; }
+  .vueltas ul { display: grid; gap: 16px; margin-top: 28px; }
+  .vueltas li { color: var(--tinta2); padding-left: 32px; position: relative; }
+  .vueltas li svg { position: absolute; left: 0; top: 4px; width: 20px; height: 20px; color: var(--azul); }
+  .hoja { border: 1px solid var(--linea); border-radius: 18px; overflow: hidden; background: var(--blanco); }
+  .cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #F4F8FB; border-bottom: 1px solid var(--linea); }
+  .cifras div { padding: 18px 20px; font-size: 14px; line-height: 1.35; color: var(--tinta2); }
+  .cifras b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; color: var(--tinta); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 12px 10px; border-top: 1px solid #E3ECF4; font-weight: 400; vertical-align: top; }
+  tr > :first-child { padding-left: 20px; font-weight: 600; white-space: nowrap; }
+  tr > :last-child { padding-right: 20px; text-align: right; }
+  thead th { font-size: 14px; color: var(--tenue); border: 0; font-weight: 400; }
+  .sep { width: 40%; color: var(--verde); }
+  .sep.lim { color: var(--ambar); }
+  .sep b { font-weight: 600; }
+  .sep small { font-size: 14px; white-space: nowrap; }
+  .sep i { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: linear-gradient(currentColor, currentColor) 0 0 / var(--w) 100% no-repeat #E3ECF4; }
+
+  .pasos ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 48px; margin-top: 40px; counter-reset: p; }
+  .pasos li { counter-increment: p; position: relative; padding-top: 60px; }
+  .pasos li::before { content: counter(p); position: absolute; left: 0; top: 0; width: 44px; height: 44px; line-height: 45px; text-align: center; border-radius: 50%; background: var(--azul); color: #fff; font-weight: 800; font-size: 20px; }
+  .pasos li p, dd { color: var(--tinta2); margin-top: 6px; }
+  .dudas { padding-top: 0; }
+  .dudas .caja > div { border-top: 1px solid var(--linea); padding-top: 72px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 32px 72px; }
+  dl { display: grid; gap: 28px; }
+  dt { font-weight: 600; font-size: 18px; line-height: 1.35; }
+
+  .cierre { padding: 80px 0 72px; }
+  .cierre .caja { display: grid; grid-template-columns: minmax(0, 1.4fr) auto; gap: 32px 64px; align-items: center; }
+  .cierre .boton { background: #fff; color: var(--tinta); }
+  .cierre .boton:hover { background: #D8EBFF; }
+  .cierre .junto { color: #C6D9EB; }
+  footer { background: var(--tinta); color: #A9C2D9; font-size: 15px; }
+  footer .caja { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; padding-top: 28px; padding-bottom: 36px; }
+  footer .logotipo { color: #fff; font-size: 22px; }
+  footer a { color: #D8EBFF; display: inline-flex; align-items: center; min-height: 44px; }
+
+  @media (max-width: 860px) {
+    section { padding: 64px 0; }
+    .portada { padding: 20px 0 36px; }
+    .portada .caja, .vueltas .caja, .cierre .caja { grid-template-columns: minmax(0, 1fr); }
+    .portada .caja { gap: 20px; }
+    .chofer .caja { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: 40px; }
+    .chofer .puntos { grid-row: 3; }
+    .fono { grid-column: 1; grid-row: 2; justify-self: center; width: 280px; }
+    .stickers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 20px; }
+    .noche .puntos, .pasos ol { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .dudas .caja > div { grid-template-columns: minmax(0, 1fr); padding-top: 56px; }
+    .pasos li { padding: 0 0 0 60px; }
+    .cierre .boton { width: 100%; }
+  }
+  @media (max-width: 520px) {
+    body { font-size: 16px; }
+    .entrada { font-size: 17px; }
+    .logotipo { font-size: 23px; }
+    .boton { width: 100%; }
+    .puntos { grid-template-columns: minmax(0, 1fr); }
+    .stickers li { padding: 18px 10px 16px; font-size: 15px; box-shadow: 4px 4px 0 var(--tinta); }
+    .stickers svg { width: 68px; height: 68px; }
+    .cifras div { padding: 14px 10px 14px 14px; }
+    .cifras b { font-size: 23px; }
+    .opc { display: none; }
+    .sep b, .sep small { white-space: nowrap; } .sep { width: auto; }
+    tr > :first-child { padding-left: 14px; } tr > :last-child { padding-right: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { a, .boton { transition: none; } }
 </style>
 </head>
 <body>
-<div class="caja">
-  <header>
-    <div class="logotipo" role="img" aria-label="micros tempo">micr<svg class="oreloj" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="8"/><path d="M50 4v12M50 84v12M4 50h12M84 50h12M50 50L38 34M50 50l15-17" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/></svg>s&nbsp;temp<svg class="oreloj" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="8"/><path d="M50 4v12M50 84v12M4 50h12M84 50h12M50 50L38 34M50 50l15-17" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/></svg></div>
-    <a class="entrar" href="https://app.microstempo.com/despacho.html">Ya soy cliente: entrar
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-  </header>
+<header class="caja">
+  <div class="logotipo" role="img" aria-label="micros tempo">micr<svg class="oreloj" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="8"/><path d="M50 4v12M50 84v12M4 50h12M84 50h12M50 50L38 34M50 50l15-17" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/></svg>s&nbsp;temp<svg class="oreloj" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="8"/><path d="M50 4v12M50 84v12M4 50h12M84 50h12M50 50L38 34M50 50l15-17" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/></svg></div>
+  <!-- Con el dominio entero: desde www el panel abriría sin mapa, porque el
+       proveedor del mapa solo autoriza a app.microstempo.com -->
+  <a class="entrar" href="https://app.microstempo.com/despacho.html">Ya soy cliente</a>
+</header>
 
-  <section class="hero">
-   <div>
-    <h1>Más pasajeros. Más control. <em>Menos accidentes.</em></h1>
-    <p class="bajada">
-      Micros Tempo es el control de flota hecho para cooperativas de
-      transporte urbano: toda su flota en un mapa vivo y la separación
-      entre combis medida en serio — el conductor ve su brecha en grande
-      mientras maneja, su central ve la ruta entera, y la gerencia ve los
-      números con los que se administra.
-    </p>
-    <a class="cta" href="mailto:soporte@microstempo.com?subject=Quiero%20conocer%20Micros%20Tempo">Escríbanos: soporte@microstempo.com</a>
-    <div class="nota-cta">Le mostramos el sistema andando con su propia ruta, sin compromiso.</div>
-   </div>
-    <div class="fono" role="img" aria-label="La pantalla del conductor: 6 minutos 15 segundos con la combi de atrás, en verde, y 6 minutos con la de adelante.">
-      <div class="top" aria-hidden="true"><i></i><span>● EN VIVO</span></div>
-      <div class="r">ATRÁS <small>−1 · M-02</small></div>
-      <div class="d">6:15</div>
-      <div class="i">Mantén el ritmo. Objetivo 6:00.</div>
-      <hr>
-      <div class="r">ADELANTE <small>+1 · M-03</small></div>
-      <div class="d d2">6:01</div>
-      <div class="sos"><b>SOS</b>DESLIZA PARA SOS →</div>
-    </div>
-  </section>
-
-  <h2>Una pantalla para cada uno</h2>
-  <div class="roles">
-    <div class="rol">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z"/><path d="M12 7.5V12l3 2"/></svg>
-      <h3>El conductor</h3>
-      <p>Su app Android muestra en grande lo único que importa manejando:
-      la separación con la combi de adelante, medida sobre el recorrido
-      real. Sigue funcionando con la pantalla bloqueada, avisa por
-      notificación, y trae chat con la central, botón de emergencia
-      deslizable y sus propias horas y vueltas.</p>
-    </div>
-    <div class="rol">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg>
-      <h3>La central (Despacho)</h3>
-      <p>El mapa en vivo de la ruta, la cadena de combis con cada brecha,
-      quién salió y quién falta, las emergencias sonando al instante, el
-      chat con toda la ruta o con una unidad, y la gestión del día:
-      conductores, cobradores, recorridos y desvíos.</p>
-    </div>
-    <div class="rol">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-8M11 20V5M17 20v-5M2.5 20.5h19"/></svg>
-      <h3>La gerencia</h3>
-      <p>Los números para administrar: cumplimiento del objetivo, vueltas
-      y horas por unidad y por persona, tendencia por día e informes
-      descargables para liquidar y para reclamar con datos.</p>
+<main>
+<section class="portada">
+  <div class="caja">
+    <h1>Sepa a cuántos minutos va cada combi</h1>
+    <div>
+      <p class="entrada">Cada chofer ve en su celular los minutos que lo separan de la combi de adelante y de la de atrás. La central ve la ruta entera en el mapa, y la cooperativa guarda las vueltas y las horas de cada día.</p>
+      <a class="boton" href="mailto:soporte@microstempo.com?subject=Quiero%20una%20demostraci%C3%B3n%20de%20Micros%20Tempo&amp;body=Cooperativa%3A%20%0ACiudad%3A%20%0ACantidad%20de%20combis%3A%20%0AMi%20nombre%20y%20celular%3A%20">Pida una demostración</a>
+      <p class="junto">O escríbanos a <span class="correo">soporte@microstempo.com</span></p>
     </div>
   </div>
-
-  <h2>Lo que trae</h2>
-  <ul class="lista">
-    <li><b>Brecha en tiempo real</b> medida sobre el trazado real de su ruta, no en línea recta.</li>
-    <li><b>Botón de emergencia</b> que la central ve y oye al instante, con ubicación.</li>
-    <li><b>Vueltas, medias vueltas y horas</b> por unidad y por persona, con informes CSV.</li>
-    <li><b>Chat de ruta</b> con texto, notas de voz y fotos, y mensajes privados por unidad.</li>
-    <li><b>Recorridos por variante</b>: el trazado de los domingos cambia y vuelve solo.</li>
-    <li><b>Detección de desvíos</b> con umbral por ruta, tratada como gestión y no como alarma.</li>
-    <li><b>Turnos automáticos</b>: se abren al subir a la combi y aguantan cortes de señal.</li>
-    <li><b>Cada cooperativa con su marca</b>: su logo y su nombre en todas sus pantallas.</li>
-  </ul>
-
-  <div class="franja">
-    <b>Pensado para la sierra y para el bolsillo del conductor:</b> la app
-    consume una fracción de los datos móviles de un rastreador común, el
-    mapa funciona sin señal en la zona de operación, y todo está probado a
-    3800 metros, en la calle, con combis de verdad.
-  </div>
-
-  <footer>
-    Micros Tempo · Perú · <a href="mailto:soporte@microstempo.com">soporte@microstempo.com</a>
-    · <a href="/privacidad">Política de privacidad</a>
-  </footer>
+</section>
+<div class="calle">
+  <picture>
+    <source media="(max-width: 700px)" srcset="/landing/combis-celular.webp" width="840" height="518">
+    <img src="/landing/combis.webp" width="1600" height="625" alt="Tres combis de la misma ruta en una calle de Juliaca. Entre la primera y la segunda hay 6 minutos con 15 segundos; entre la segunda y la tercera, 6 minutos con 1 segundo.">
+  </picture>
 </div>
+
+<section class="formas">
+  <div class="caja">
+    <h2>Para saber los tiempos entre combis hay varias formas</h2>
+    <ul class="stickers">
+      <li style="--g:-2.5deg">
+        <svg viewBox="-42 -38 84 76" aria-hidden="true"><path d="M-24-26H16Q24-26 24-18V6Q24 14 16 14H-6L-16 24V14H-24Q-32 14-32 6V-18Q-32-26-24-26Z" fill="#3CCB7F" stroke="#0B2239" stroke-width="3" stroke-linejoin="round"/><rect x="-25" y="-19" width="22" height="18" rx="3" fill="#fff" stroke="#0B2239" stroke-width="2"/><path d="M-23-3L-17-11L-12-6L-9-9L-5-3Z" fill="#2580CF"/><circle cx="-9" cy="-14" r="2.4" fill="#F5C542"/><path d="M2-16H17M2-9H17M2-2H12" stroke="#0B2239" stroke-width="2.4" stroke-linecap="round"/><path d="M14 18H30Q36 18 36 24V30L40 34H30Q14 34 14 28Z" fill="#fff" stroke="#0B2239" stroke-width="2.4" stroke-linejoin="round"/><path d="M19 26h12" stroke="#0B2239" stroke-width="2" stroke-linecap="round"/></svg>
+        Fotos y audios por WhatsApp</li>
+      <li style="--g:1.5deg">
+        <svg viewBox="-42 -38 84 76" aria-hidden="true"><rect x="-5" y="-34" width="10" height="70" fill="#8E969E" stroke="#0B2239" stroke-width="2.4"/><rect x="-22" y="-26" width="38" height="44" rx="5" fill="#2A4864" stroke="#0B2239" stroke-width="3"/><circle cx="-3" cy="-12" r="10" fill="#fff" stroke="#0B2239" stroke-width="2.4"/><path d="M-3-12V-18M-3-12L1-9" stroke="#0B2239" stroke-width="2" stroke-linecap="round"/><rect x="-14" y="5" width="22" height="5" rx="1.5" fill="#0B2239"/><path d="M16-6H24V10" stroke="#0B2239" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="24" cy="12" r="4" fill="#F5C542" stroke="#0B2239" stroke-width="2"/></svg>
+        Marcar el reloj del poste</li>
+      <li style="--g:-1.5deg">
+        <svg viewBox="-42 -38 84 76" aria-hidden="true"><g transform="rotate(-12)" fill="#0B2239"><rect x="-24" y="-24" width="48" height="48" rx="11" fill="#fff" stroke="#0B2239" stroke-width="3"/><circle cx="-11" cy="-11" r="4.4"/><circle cx="11" cy="-11" r="4.4"/><circle r="4.4"/><circle cx="-11" cy="11" r="4.4"/><circle cx="11" cy="11" r="4.4"/></g></svg>
+        Confiar en la suerte</li>
+      <li class="nuestro" style="--g:2deg">
+        <svg viewBox="-8 -8 116 116" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="8"/><path d="M50 4v12M50 84v12M4 50h12M84 50h12M50 50L38 34M50 50l15-17" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/></svg>
+        Micros Tempo</li>
+    </ul>
+    <p class="entrada">Las fotos y el poste dan el dato de a ratos y en un solo punto de la ruta. Micros Tempo mide todo el recorrido durante todo el turno, sin que nadie tenga que pararse a anotar.</p>
+  </div>
+</section>
+
+<section class="chofer">
+  <div class="caja">
+    <div>
+      <h2>El chofer lo lee de una mirada</h2>
+      <p class="entrada">La app muestra en grande los minutos con la combi de adelante y con la de atrás, medidos sobre el recorrido de la ruta y no en línea recta. El color y una palabra le dicen cómo va.</p>
+      <ul class="estados">
+        <li style="--c:var(--verde)"><span><b>En objetivo:</b> buena distancia</span></li>
+        <li style="--c:var(--ambar)"><span><b>Al límite:</b> se está acercando o alejando</span></li>
+        <li style="--c:var(--rojo)"><span><b>Crítica:</b> hay que corregir</span></li>
+      </ul>
+    </div>
+    <ul class="puntos">
+      <li><h3>Con la pantalla apagada</h3><p>La app sigue midiendo cuando el celular se bloquea.</p></li>
+      <li><h3>SOS al deslizar el dedo</h3><p>Le avisa a la central, con la ubicación, y a toda la ruta.</p></li>
+      <li><h3>Chat y notas de voz</h3><p>Con los compañeros de la ruta o en privado con la central.</p></li>
+      <li><h3>«Estoy en tráfico»</h3><p>Con un toque, los demás saben por qué se detuvo.</p></li>
+    </ul>
+    <div class="fono"><img src="/landing/chofer.webp" width="560" height="1212" loading="lazy" alt="Pantalla del chofer en ruta: 5 minutos con 49 segundos con la combi de adelante y 5 con 57 con la de atrás, las dos en verde. Abajo, los botones Estoy en tráfico, Ausente, Salir de ruta y el SOS que se desliza."></div>
+  </div>
+</section>
+
+<section class="noche central">
+  <div class="caja">
+    <h2>La central ve la ruta entera</h2>
+    <p class="entrada">Despacho se abre en el navegador de una computadora, sin instalar nada. Muestra dónde está cada combi, a cuántos minutos va de las demás y quién todavía no salió.</p>
+    <figure class="panel">
+      <picture>
+        <source media="(max-width: 700px)" srcset="/landing/despacho-mapa.webp" width="709" height="680">
+        <img src="/landing/despacho.webp" width="1440" height="900" loading="lazy" alt="Panel de Despacho: a la izquierda la lista de combis en ruta, al centro el mapa con el recorrido y cada combi, y a la derecha el chat de la ruta.">
+      </picture>
+      <figcaption>El sistema funcionando con una cooperativa de ejemplo.</figcaption>
+    </figure>
+    <ul class="puntos">
+      <li><h3>El SOS no pasa desapercibido</h3><p>Suena en la central hasta que alguien lo marca como atendido.</p></li>
+      <li><h3>Avisa si una combi se sale</h3><p>Dice cuál es y a cuántos metros está del recorrido.</p></li>
+      <li><h3>Un canal por ruta</h3><p>La central le escribe a todos los de la ruta o solo a una persona.</p></li>
+    </ul>
+  </div>
+</section>
+<!-- Las franjas del pintado de la combi, como en la tarjeta -->
+<svg class="franjas" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46L1000 4V60H0Z" fill="#2580CF"/><path d="M0 60L1000 28V60Z" fill="#71BCFF"/><path d="M330 60L1000 42V60Z" fill="#F5C542"/><path d="M560 60L1000 49V60Z" fill="#fff"/></svg>
+
+<section class="vueltas">
+  <div class="caja">
+    <div>
+      <h2>Cada vuelta queda registrada</h2>
+      <p class="entrada">El sistema anota a qué hora salió cada combi, a qué hora volvió y qué distancia mantuvo en el camino. Así la cooperativa conversa con el registro delante y no de memoria.</p>
+      <ul>
+        <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Vueltas, idas y retornos de cada combi</li>
+        <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Horas de cada chofer y de cada cobrador, por separado</li>
+        <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>En qué tramo y a qué hora se traba la ruta</li>
+        <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Informes que se descargan y se abren en Excel</li>
+      </ul>
+    </div>
+    <figure>
+      <div class="hoja">
+        <div class="cifras"><div><b>13</b>vueltas cerradas</div><div><b>48:22</b>vuelta promedio</div><div><b>6:19</b>entre combis</div></div>
+        <table>
+        <thead><tr><th scope="col">Combi</th><th scope="col" class="opc">Salió</th><th scope="col" class="opc">Volvió</th><th scope="col">Distancia promedio (objetivo 6:00)</th><th scope="col">Vuelta</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">M-05</th><td class="opc">07:24</td><td class="opc">08:20</td>
+          <td class="sep"><b>6:18</b> <small>en objetivo</small><i style="--w:79%"></i></td><td>55:54</td></tr>
+        <tr><th scope="row">M-07</th><td class="opc">07:22</td><td class="opc">08:07</td>
+          <td class="sep lim"><b>7:24</b> <small>al límite</small><i style="--w:92%"></i></td><td>44:46</td></tr>
+        <tr><th scope="row">M-03</th><td class="opc">07:23</td><td class="opc">08:06</td>
+          <td class="sep"><b>5:35</b> <small>en objetivo</small><i style="--w:70%"></i></td><td>42:43</td></tr>
+        <tr><th scope="row">M-06</th><td class="opc">07:02</td><td class="opc">07:59</td>
+          <td class="sep"><b>5:23</b> <small>en objetivo</small><i style="--w:67%"></i></td><td>56:51</td></tr>
+        <tr><th scope="row">M-02</th><td class="opc">06:58</td><td class="opc">07:53</td>
+          <td class="sep"><b>5:12</b> <small>en objetivo</small><i style="--w:65%"></i></td><td>55:28</td></tr>
+        </tbody>
+        </table>
+      </div>
+      <figcaption>Datos de una cooperativa de ejemplo.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="pasos">
+  <div class="caja">
+    <h2>Empezar toma tres pasos</h2>
+    <ol>
+      <li><h3>Registramos su flota</h3><p>Cargamos sus combis y marcamos sus rutas en el mapa.</p></li>
+      <li><h3>Repartimos los accesos</h3><p>Cada chofer y cada cobrador recibe su usuario y su clave.</p></li>
+      <li><h3>Salen a ruta</h3><p>El chofer instala la app, marca su salida y ya está midiendo.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="dudas">
+  <div class="caja"><div>
+    <h2>Lo que suelen preguntar</h2>
+    <dl>
+      <div><dt>¿Hay que comprar equipos?</dt><dd>No. El chofer usa un celular Android con GPS y datos móviles, y la central trabaja desde una computadora con internet.</dd></div>
+      <div><dt>¿Qué pasa donde no hay señal?</dt><dd>Los minutos dejan de actualizarse y la pantalla lo avisa. Cuando vuelve la señal, la app envía las posiciones que guardó y sigue midiendo.</dd></div>
+      <div><dt>¿Se sigue al chofer fuera del trabajo?</dt><dd>No. La app envía la ubicación desde que el chofer marca su salida a ruta hasta que toca Salir de ruta. En su perfil, él también ve sus vueltas y sus horas.</dd></div>
+      <div><dt>¿Otra cooperativa puede ver nuestros datos?</dt><dd>No. Cada cooperativa entra con sus propias cuentas, ve solo lo suyo y tiene su nombre y su logo en las pantallas.</dd></div>
+      <div><dt>¿Y si el recorrido cambia los domingos?</dt><dd>Se guardan varios trazados para la misma ruta y se programa cuándo vale cada uno, también para una obra o una feria.</dd></div>
+    </dl>
+  </div></div>
+</section>
+
+<section class="noche cierre">
+  <div class="caja">
+    <div>
+      <h2>Véalo con su propia ruta</h2>
+      <p class="entrada">Cuéntenos de qué ciudad es su cooperativa y cuántas combis tiene. Le mostramos el sistema andando, sin compromiso.</p>
+    </div>
+    <div>
+      <a class="boton" href="mailto:soporte@microstempo.com?subject=Quiero%20una%20demostraci%C3%B3n%20de%20Micros%20Tempo&amp;body=Cooperativa%3A%20%0ACiudad%3A%20%0ACantidad%20de%20combis%3A%20%0AMi%20nombre%20y%20celular%3A%20">Pida una demostración</a>
+      <p class="junto"><span class="correo">soporte@microstempo.com</span></p>
+    </div>
+  </div>
+</section>
+</main>
+<svg class="franjas" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40L1000 0V22L0 60Z" fill="#2580CF"/><path d="M0 60L1000 22V36L360 60Z" fill="#71BCFF"/><path d="M360 60L1000 36V42L520 60Z" fill="#F5C542"/></svg>
+
+<footer>
+  <div class="caja">
+    <div class="logotipo" role="img" aria-label="micros tempo">micr<svg class="oreloj" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="8"/><path d="M50 4v12M50 84v12M4 50h12M84 50h12M50 50L38 34M50 50l15-17" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/></svg>s&nbsp;temp<svg class="oreloj" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="8"/><path d="M50 4v12M50 84v12M4 50h12M84 50h12M50 50L38 34M50 50l15-17" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/></svg></div>
+    <span>Control de flota para combis y micros · Perú</span>
+    <a href="/privacidad">Política de privacidad</a>
+  </div>
+</footer>
 </body>
 </html>

@@ -1,0 +1,132 @@
+// La landing en un navegador (28/12): lo que ve una cooperativa antes de ser
+// cliente, casi siempre desde un celular y con poca señal.
+//
+// En cinco anchos: nada se sale de la pantalla, las imágenes cargan, los
+// botones se pueden tocar y todo el texto se lee (tamaño y contraste). Y el
+// peso: el celular baja las imágenes chicas, no las de escritorio.
+const RAIZ = require('path').join(__dirname, '..');
+const S = __dirname;
+const http = require('http');
+const { spawn } = require('child_process');
+const { chromium } = require('playwright-core');
+const interceptarHttps = require(S + '/cdn.js');
+const fs = require('fs');
+
+const DB = S + '/landing-ui.db';
+const P = 3187;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let fallas = 0;
+const ok = (n, c, e) => {
+  if (c !== true) fallas++;
+  console.log((c === true ? '  ok   ' : '  FALLA') + '  ' + n + (e !== undefined ? '  → ' + JSON.stringify(e) : ''));
+};
+
+// `fetch` no deja poner el Host, y acá es justo lo que se prueba
+const pedir = (ruta, host = 'localhost') => new Promise((si, no) => {
+  http.get({ port: P, path: ruta, headers: { Host: host } }, r => {
+    const partes = [];
+    r.on('data', d => partes.push(d));
+    r.on('end', () => si({ status: r.statusCode, tipo: r.headers['content-type'] || '', cuerpo: Buffer.concat(partes) }));
+  }).on('error', no);
+});
+
+// Corre adentro de la página: mide lo que se dibujó, no lo que dice el CSS
+function medir() {
+  const lin = c => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const rgba = t => { const n = t.match(/[\d.]+/g).map(Number); return n.length < 4 ? [...n, 1] : n; };
+  const lum = c => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const fondoDe = el => { for (; el; el = el.parentElement) { const c = rgba(getComputedStyle(el).backgroundColor); if (c[3] === 1) return c; } return [255, 255, 255, 1]; };
+  const chicos = [], tenues = [], afuera = [];
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const texto = w.currentNode.textContent.trim(), el = w.currentNode.parentElement;
+    if (!texto || !el.getClientRects().length) continue;
+    const e = getComputedStyle(el), px = parseFloat(e.fontSize);
+    if (px < 14) chicos.push([texto.slice(0, 30), px]);
+    const [a, b] = [lum(rgba(e.color)), lum(fondoDe(el))].sort((x, y) => y - x);
+    const razon = (a + 0.05) / (b + 0.05);
+    if (razon < 4.5) tenues.push([texto.slice(0, 30), +razon.toFixed(2)]);
+    const r = document.createRange(); r.selectNodeContents(w.currentNode);
+    const c = r.getBoundingClientRect();
+    if (c.right > innerWidth + 1 || c.left < -1) afuera.push([texto.slice(0, 30), Math.round(c.left), Math.round(c.right)]);
+  }
+  const fono = document.querySelector('.fono').getBoundingClientRect();
+  return {
+    chicos, tenues, afuera,
+    ancho: document.documentElement.scrollWidth - innerWidth,
+    rotas: [...document.images].filter(i => !i.complete || !i.naturalWidth).map(i => i.getAttribute('src')),
+    deformes: [...document.images].filter(i => i.naturalWidth && Math.abs(i.clientWidth / i.clientHeight / (i.naturalWidth / i.naturalHeight) - 1) > 0.02).map(i => i.currentSrc),
+    toques: [...document.querySelectorAll('.boton, .entrar, footer a')].map(a => Math.round(a.getBoundingClientRect().height)),
+    fono: [Math.round(fono.width), Math.round(fono.height)],
+    // El botón de pedir la demostración, sin desplazarse
+    boton: Math.round(document.querySelector('.boton').getBoundingClientRect().bottom + scrollY),
+    letra: document.fonts.check('800 40px Poppins'),
+  };
+}
+
+(async () => {
+  for (const f of [DB, DB + '-wal', DB + '-shm']) { try { fs.unlinkSync(f); } catch {} }
+  const servidor = spawn('node', [RAIZ + '/server/index.js'], {
+    env: { ...process.env, PORT: String(P), DB_FILE: DB, DISPATCH_PASSWORD: 'despacho99', MODO: 'demo', DOMINIO_LANDING: 'microstempo.com,www.microstempo.com' },
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  servidor.stderr.on('data', d => process.stderr.write('[srv] ' + d));
+  for (let i = 0; ; i++) {
+    await sleep(250);
+    try { await pedir('/ping'); break; } catch { if (i > 80) throw new Error('el servidor no arrancó'); }
+  }
+
+  console.log('\nLO QUE SIRVE EL SERVIDOR');
+  const enRuta = await pedir('/landing');
+  const enWww = await pedir('/', 'www.microstempo.com');
+  const enApp = await pedir('/', 'app.microstempo.com');
+  ok('/landing y la raíz de www dan la misma página', enRuta.status === 200 && enWww.cuerpo.equals(enRuta.cuerpo));
+  ok('la raíz de app sigue siendo la app', !enApp.cuerpo.equals(enRuta.cuerpo));
+  const webp = await pedir('/landing/chofer.webp', 'www.microstempo.com');
+  ok('las imágenes salen con su tipo, también por www', webp.status === 200 && webp.tipo === 'image/webp' && webp.cuerpo.length > 1000);
+  const compartir = await pedir('/landing/compartir.jpg');
+  ok('la imagen de WhatsApp pesa menos de 300 kB', compartir.status === 200 && compartir.tipo === 'image/jpeg' && compartir.cuerpo.length < 300_000, compartir.cuerpo.length);
+  const ajenos = await Promise.all(['/landing/LEEME.md', '/landing/..%2Findex.js', '/landing/%2e%2e%2fbase.js', '/landing/no-existe.webp'].map(r => pedir(r)));
+  ok('nada más sale de esa carpeta', ajenos.every(r => r.status === 404), ajenos.map(r => r.status));
+
+  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+  fs.mkdirSync(S + '/shots', { recursive: true });
+  for (const [ancho, alto] of [[320, 640], [360, 760], [768, 1024], [1280, 800], [1920, 1080]]) {
+    console.log(`\nA ${ancho} PX`);
+    const ctx = await browser.newContext({ viewport: { width: ancho, height: alto } });
+    await interceptarHttps(ctx);
+    const pagina = await ctx.newPage();
+    const errores = [], pesos = {};
+    pagina.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
+    pagina.on('pageerror', e => errores.push(String(e)));
+    pagina.on('response', async r => { if (/\/landing\//.test(r.url())) pesos[r.url().split('/').pop()] = (await r.body()).length; });
+    await pagina.goto(`http://localhost:${P}/landing`, { waitUntil: 'networkidle' });
+    // Las imágenes de abajo se piden al acercarse
+    for (let y = 0, fin = await pagina.evaluate(() => document.body.scrollHeight); y < fin; y += 500) {
+      await pagina.evaluate(v => scrollTo(0, v), y);
+      await sleep(60);
+    }
+    await pagina.waitForLoadState('networkidle');
+    await pagina.evaluate(() => scrollTo(0, 0));
+    await sleep(200);
+    const m = await pagina.evaluate(medir);
+    const total = Object.values(pesos).reduce((a, b) => a + b, 0);
+    ok('sin errores en la consola', errores.length === 0, errores.length ? errores : undefined);
+    ok('nada se sale de la pantalla', m.ancho <= 0 && m.afuera.length === 0, [m.ancho, m.afuera]);
+    ok('cargan todas las imágenes, sin deformarse', m.rotas.length === 0 && m.deformes.length === 0, [m.rotas, m.deformes]);
+    ok('la letra de la marca cargó', m.letra);
+    ok('ningún texto baja de 14 px ni de 4,5:1 de contraste', m.chicos.length === 0 && m.tenues.length === 0, [m.chicos, m.tenues]);
+    ok('lo que se toca mide 44 px o más', m.toques.every(h => h >= 44), m.toques);
+    ok('el teléfono se ve entero', Math.abs(m.fono[1] / m.fono[0] - 2.13) < 0.06, m.fono);
+    ok('«Pida una demostración» se ve sin desplazarse', m.boton <= alto, [m.boton, alto]);
+    if (ancho <= 700) ok('el celular baja menos de 160 kB en imágenes', total > 0 && total < 160_000 && !pesos['despacho.webp'], pesos);
+    await pagina.screenshot({ path: `${S}/shots/landing-${ancho}.png`, fullPage: true });
+    await ctx.close();
+  }
+
+  await browser.close();
+  servidor.kill();
+  console.log(fallas === 0 ? '\nTODO EN ORDEN' : `\n${fallas} FALLAS`);
+  process.exit(fallas ? 1 : 0);
+})().catch(e => { console.error('FALLA', e); process.exit(1); });

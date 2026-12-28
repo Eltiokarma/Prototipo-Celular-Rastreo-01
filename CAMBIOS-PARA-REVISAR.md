@@ -3214,6 +3214,38 @@ Volver a la versión anterior no necesita nada.
 **Pruebas.** `red` (nueva); `huecos`, `nativas`. **Manual:** sí, la versión
 del consentimiento en `manual.tex`; falta compilar el PDF.
 
+## 65. La página comercial, hermana del flyer (28/12)
+
+**Por qué.** Karma pidió mejorarla. Prometía cosas que nadie midió, mostraba
+el sistema con un dibujo y una lista, y no se parecía ni al flyer ni a la
+tarjeta que la cooperativa ya tiene en la mano.
+
+**Qué.**
+- **El diseño** sale del flyer v17 y de la tarjeta: Poppins, el papel celeste,
+  la ilustración de las combis, los stickers y las franjas del pintado.
+- **El sistema a la vista:** la pantalla del chofer, Despacho y las vueltas,
+  con la cooperativa inventada del manual. En el celular va el mapa solo, que
+  el panel entero no se lee.
+- **El texto** dice lo que está construido. Salieron «Más pasajeros», «Menos
+  accidentes», el mapa sin señal, la fracción de los datos y «probado con
+  combis de verdad» (`VALOR.md` §4, `PILOTO.md`). Entraron los tres pasos del
+  flyer y cinco preguntas, incluida qué pasa sin señal.
+- **El contacto** sigue siendo el correo: el botón lo abre con lo que hace
+  falta para responder, y la dirección se ve y se selecciona de un toque, para
+  el celular que no tiene app de correo. WhatsApp espera el número (E2).
+- **«Ya soy cliente» va a `app.microstempo.com`.** Desde `www` abría Despacho
+  en ese mismo dominio, y ahí el mapa sale vacío: Geoapify autoriza solo a
+  `app` y a Railway.
+- **El enlace pegado en WhatsApp** muestra título e imagen.
+- **El servidor** sirve las imágenes en `/landing/<archivo>`, de una lista que
+  lee al arrancar (`server/landing/`, ver su LEEME).
+
+**Mirar.** El eslogan del flyer impreso todavía promete pasajeros y accidentes.
+
+**Archivos.** `server/landing.html`, `server/landing/`, `server/index.js`.
+
+**Pruebas.** `landing-ui` (nueva), `paneles`. **Manual:** no.
+
 ## Para el manual
 
 **Al día el 23/12:** `manual.tex` y `manual.pdf` cubren los bloques 56 a 61: el
