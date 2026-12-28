@@ -2,7 +2,7 @@
 
 > **BORRADOR para revisión de un abogado** (ver `LEEME.md`). Los corchetes
 > son lo que hay que completar o decidir. Las cláusulas técnicas describen
-> lo que el sistema hace de verdad al 22/12/2026: si el sistema cambia,
+> lo que el sistema hace de verdad al 28/12/2026: si el sistema cambia,
 > cambian ellas. La versión para imprimir y firmar es `contrato-encargo.pdf`
 > (fuente: `contrato-encargo.tex`): si una cambia, cambia la otra.
 
@@ -37,10 +37,11 @@ COOPERATIVA.
 | Ubicación leída sin enviarse en la pantalla de inicio de turno | Detectar que se está manejando sin haber iniciado el turno |
 | Mensajes del chat: texto, notas de voz, fotos, emergencias (SOS) | Coordinación de la operación y atención de emergencias |
 | Lugares puntuales del turno, con su hora: dónde se declaró en ruta, ausente o fuera (incluido dónde terminó el turno), cortes de señal, paradas, salidas del trazado | Horas en ruta, señal y presencia, «dónde se traba» la ruta |
+| De cada corte de señal: si usaba datos o wifi, y el operador del chip (no su número) | Saber en qué calles falla cada operador |
 | Velocidad y recorrido detallados durante el turno («caja negra»), sólo si LA COOPERATIVA la prende y sólo de quien la aceptó en su consentimiento | Que el conductor conozca su propia velocidad; reconstruir los hechos después de un SOS o un accidente (cláusula decimocuarta) |
 | Tiempo de recorrido por tramo y hora, sumado de todas las unidades, sin unidad ni persona | Saber en qué lugares y a qué horas se demora la ruta |
 | Marcas automáticas («GPS sospechoso», «entrada tardía», «salió solo», «fuera de ruta», «reloj adelantado») | Avisos para que una persona de LA COOPERATIVA los revise. **No producen ninguna decisión por sí solas**: LA COOPERATIVA se compromete a no sancionar a nadie sólo por una marca automática y a explicarla si el titular lo pide |
-| Estado del teléfono durante el turno (batería, ahorro de energía, versión de la app), sin almacenarse | Explicar por qué una unidad dejó de verse |
+| Estado del teléfono durante el turno (batería, ahorro de energía, versión de la app): sólo el último valor, sin historia | Explicar por qué una unidad dejó de verse |
 | Registro de actividad: accesos, altas, bajas, cambios de clave, correcciones | Seguridad y trazabilidad de las acciones administrativas |
 
 EL ENCARGADO **no** usará los datos para fines propios ni de terceros: ni
@@ -126,7 +127,7 @@ solo:
 | Chat (texto, fotos, notas de voz) | 30 días |
 | Mensajes marcados como evidencia por LA COOPERATIVA | 365 días |
 | Vueltas, tramos y desvíos | 120 días |
-| Lugares puntuales del turno y marcas automáticas | 120 días |
+| Lugares puntuales del turno, cortes de señal y marcas automáticas | 120 días |
 | Turnos y emergencias (SOS) | 365 días |
 | Registro de actividad | accesos 90 días; operación 365 días; gestión 730 días |
 | Velocidad y recorrido detallados (caja negra) | 72 horas; no entran en las copias de respaldo |

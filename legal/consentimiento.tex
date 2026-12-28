@@ -1,14 +1,15 @@
 % Formulario de consentimiento del conductor y del cobrador, para imprimir
 % y firmar. Dice LO MISMO que /consentimiento (server/consentimiento.html) en
-% su versión 2026-12-22: si una cambia, cambia la otra, y se sube
+% su versión 2026-12-28: si una cambia, cambia la otra, y se sube
 % CONSENTIMIENTO_VERSION en server/index.js.
 \documentclass[10.5pt,a4paper]{article}
 \input{preambulo}
+\geometry{top=1.7cm,bottom=1.9cm}   % para que entre en las mismas carillas
 \begin{document}
-\documento{Consentimiento para el tratamiento de datos personales}{versión 2026-12-22}
+\documento{Consentimiento para el tratamiento de datos personales}{versión 2026-12-28}
 
 {\LARGE\bfseries Consentimiento para el tratamiento de datos personales}\par
-{\small\color{tenue}Aplicación «Control de ruta» · versión 2026-12-22 · Ley N.º 29733 y su Reglamento}
+{\small\color{tenue}Aplicación «Control de ruta» · versión 2026-12-28 · Ley N.º 29733 y su Reglamento}
 
 \begin{borrador}
 \textbf{Borrador.} Lo tiene que revisar el abogado antes de usarlo
@@ -42,7 +43,9 @@ y según sus instrucciones. Contacto: \llenar[8cm].
   \item \textbf{Lugares puntuales del turno}, con su hora: dónde se declaró
     en ruta, ausente o fuera ---incluido \textbf{dónde terminó el turno}---,
     dónde se cortó la señal, dónde estuvo parado y dónde salió del trazado.
-    No es el recorrido completo: son esos puntos.
+    No es el recorrido completo: son esos puntos. De cada corte queda
+    si usaba datos o wifi y \textbf{el operador del chip} (Claro, Movistar…),
+    no su número, para saber en qué calles falla cada uno.
   \item \textbf{Marcas automáticas:} el sistema anota por su cuenta señales
     como «GPS sospechoso», «entrada tardía», «salió solo» o «fuera de ruta».
     Son avisos para que una persona de la cooperativa los mire:

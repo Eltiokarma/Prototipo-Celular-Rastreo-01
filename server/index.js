@@ -9702,7 +9702,10 @@ app.get('/privacidad', (req, res) => {
 // 2026-12-22: declara la velocidad y la caja negra (72 horas; excesos 120
 // días; lo congelado, uno o cinco años). A quien no firmó ésta no se le mide,
 // aunque la cooperativa la tenga prendida (CAJA_DESDE_VERSION).
-const CONSENTIMIENTO_VERSION = '2026-12-22';
+// 2026-12-28: declara que cada corte de señal guarda la conexión y el
+// operador del chip. La aceptación de la caja negra de quien firmó la del
+// 22/12 sigue valiendo.
+const CONSENTIMIENTO_VERSION = '2026-12-28';
 const CONSENTIMIENTO_HTML = fs.readFileSync(path.join(__dirname, 'consentimiento.html'), 'utf8')
   .replaceAll('__CONTACTO__', String(process.env.CONTACTO_PRIVACIDAD || '').trim()
     || 'la administración del sistema (su cooperativa tiene el contacto)')
