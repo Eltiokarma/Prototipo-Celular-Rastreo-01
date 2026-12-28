@@ -1,5 +1,5 @@
 % Contrato de encargo de tratamiento de datos personales, para firmar con
-% cada cooperativa. Es la versión para imprimir de legal/contrato-encargo.md:
+% cada empresa. Es la versión para imprimir de legal/contrato-encargo.md:
 % si una cambia, cambia la otra. Lo ámbar entre corchetes lo completan o
 % deciden las partes con su abogado.
 \documentclass[10.5pt,a4paper]{article}
@@ -21,7 +21,7 @@ Conste por el presente documento el contrato de encargo de tratamiento de
 datos personales que celebran:
 
 \begin{itemize}[leftmargin=14pt]\raggedright
-\item \textbf{LA COOPERATIVA}: \llenar[6cm], RUC \llenar[3cm], con domicilio en
+\item \textbf{LA EMPRESA} (la empresa de transporte): \llenar[6cm], RUC \llenar[3cm], con domicilio en
   \llenar[7cm], representada por \llenar[5cm], identificado con DNI \llenar[2.6cm],
   según poder inscrito en \llenar[4cm]; en calidad de \textbf{titular del banco
   de datos y responsable del tratamiento}.
@@ -32,11 +32,11 @@ datos personales que celebran:
 En los términos siguientes:
 
 \section{Primera — Objeto}
-LA COOPERATIVA encarga a EL ENCARGADO el tratamiento de los datos personales
+LA EMPRESA encarga a EL ENCARGADO el tratamiento de los datos personales
 de sus conductores, cobradores y personal de despacho y gerencia, con la única
 finalidad de prestarle el servicio de control de flota contratado
 \completar{referencia al contrato de servicio}, conforme a la Ley N.º 29733,
-su Reglamento (D.S. N.º 016-2024-JUS) y las instrucciones de LA COOPERATIVA.
+su Reglamento (D.S. N.º 016-2024-JUS) y las instrucciones de LA EMPRESA.
 
 \section{Segunda — Datos y finalidades}
 \begin{longtable}{>{\raggedright}p{0.44\linewidth}>{\raggedright\arraybackslash}p{0.5\linewidth}}
@@ -48,9 +48,9 @@ Ubicación leída sin enviarse en la pantalla de inicio de turno & Detectar que 
 Mensajes del chat: texto, notas de voz, fotos, emergencias (SOS) & Coordinación de la operación y atención de emergencias\\
 Lugares puntuales del turno, con su hora: dónde se declaró en ruta, ausente o fuera (incluido dónde terminó el turno), cortes de señal, paradas, salidas del trazado & Horas en ruta, señal y presencia, «dónde se traba» la ruta\\
 De cada corte de señal: si usaba datos o wifi, y el operador del chip (no su número) & Saber en qué calles falla cada operador\\
-Velocidad y recorrido detallados durante el turno («caja negra»), sólo si LA COOPERATIVA la prende y sólo de quien la aceptó en su consentimiento & Que el conductor conozca su propia velocidad; reconstruir los hechos después de un SOS o un accidente (cláusula decimocuarta)\\
+Velocidad y recorrido detallados durante el turno («caja negra»), sólo si LA EMPRESA la prende y sólo de quien la aceptó en su consentimiento & Que el conductor conozca su propia velocidad; reconstruir los hechos después de un SOS o un accidente (cláusula decimocuarta)\\
 Tiempo de recorrido por tramo y hora, sumado de todas las unidades, sin unidad ni persona & Saber en qué lugares y a qué horas se demora la ruta\\
-Marcas automáticas («GPS sospechoso», «entrada tardía», «salió solo», «fuera de ruta», «reloj adelantado») & Avisos para que una persona de LA COOPERATIVA los revise. \textbf{No producen ninguna decisión por sí solas}: LA COOPERATIVA se compromete a no sancionar a nadie sólo por una marca automática y a explicarla si el titular lo pide\\
+Marcas automáticas («GPS sospechoso», «entrada tardía», «salió solo», «fuera de ruta», «reloj adelantado») & Avisos para que una persona de LA EMPRESA los revise. \textbf{No producen ninguna decisión por sí solas}: LA EMPRESA se compromete a no sancionar a nadie sólo por una marca automática y a explicarla si el titular lo pide\\
 Estado del teléfono durante el turno (batería, ahorro de energía, versión de la app): sólo el último valor, sin historia & Explicar por qué una unidad dejó de verse\\
 Registro de actividad: accesos, altas, bajas, cambios de clave, correcciones & Seguridad y trazabilidad de las acciones administrativas\\
 \bottomrule
@@ -61,7 +61,7 @@ entrenamiento de sistemas. \completar{Si en el futuro se quisieran estadísticas
 agregadas y anónimas del servicio, se acordará por escrito aparte.}
 
 \section{Tercera — Instrucciones}
-EL ENCARGADO tratará los datos sólo según las instrucciones de LA COOPERATIVA,
+EL ENCARGADO tratará los datos sólo según las instrucciones de LA EMPRESA,
 que se expresan en este contrato y en la configuración que ella misma hace del
 sistema (sus rutas, sus usuarios, sus permisos). Si alguna instrucción le
 parece contraria a la ley, lo dirá por escrito antes de cumplirla.
@@ -78,10 +78,10 @@ EL ENCARGADO mantiene, como mínimo:
 \item Contraseñas almacenadas con función de hash irreversible; nadie puede
   verlas, tampoco EL ENCARGADO. Las sesiones se guardan como huella: una copia
   de la base no permite entrar al sistema.
-\item Separación lógica de los datos por cooperativa y control de acceso por
-  rol: ninguna cooperativa accede a los datos de otra.
+\item Separación lógica de los datos por empresa y control de acceso por
+  rol: ninguna empresa accede a los datos de otra.
 \item Registro de actividad de los accesos y las acciones administrativas,
-  consultable por LA COOPERATIVA (sección «Actividad» de su panel).
+  consultable por LA EMPRESA (sección «Actividad» de su panel).
 \item Respaldos automáticos verificados y una copia fuera del servidor
   \textbf{cifrada (AES-256) antes de salir}, que el proveedor de almacenamiento
   no puede leer.
@@ -91,7 +91,7 @@ EL ENCARGADO mantiene, como mínimo:
 \end{enumerate}
 
 \section{Sexta — Sub-encargados}
-LA COOPERATIVA autoriza a EL ENCARGADO a servirse de los siguientes
+LA EMPRESA autoriza a EL ENCARGADO a servirse de los siguientes
 proveedores, sólo para prestar el servicio:
 
 \begin{tabularx}{\linewidth}{>{\raggedright}p{4.2cm}X>{\raggedright\arraybackslash}p{3cm}}
@@ -104,23 +104,23 @@ Geoapify & Imágenes del mapa (recibe la dirección IP, no la identidad) & \comp
 \end{tabularx}
 
 EL ENCARGADO avisará con \completar{30} días de anticipación cualquier cambio
-de proveedor. LA COOPERATIVA podrá oponerse por causa justificada. EL
+de proveedor. LA EMPRESA podrá oponerse por causa justificada. EL
 ENCARGADO responde por sus sub-encargados como por sí mismo.
 
 \section{Séptima — Flujo transfronterizo}
 Los datos se alojan en servidores ubicados fuera del Perú. EL ENCARGADO
 garantiza que los proveedores de la cláusula sexta ofrecen
 \completar{garantías adecuadas: describir, p.\,ej. cláusulas contractuales del
-proveedor, nivel de protección del país}. LA COOPERATIVA declara haberlo
+proveedor, nivel de protección del país}. LA EMPRESA declara haberlo
 informado a los titulares (formulario de consentimiento) \completar{y ante la
 ANPD, según corresponda}.
 
 \section{Octava — Incidentes de seguridad}
 Si EL ENCARGADO toma conocimiento de un incidente que afecte o pueda afectar
-los datos de LA COOPERATIVA, se lo comunicará \textbf{dentro de las 24 horas},
+los datos de LA EMPRESA, se lo comunicará \textbf{dentro de las 24 horas},
 por \completar{teléfono y correo a: }, con lo que se sepa en ese momento: qué
 pasó, qué datos y cuántas personas, qué se hizo y qué se recomienda. Así LA
-COOPERATIVA puede cumplir su plazo de \textbf{48 horas} ante la Autoridad y,
+EMPRESA puede cumplir su plazo de \textbf{48 horas} ante la Autoridad y,
 cuando corresponda, ante los titulares. EL ENCARGADO colaborará con la
 investigación y con las medidas que se tomen.
 
@@ -131,7 +131,7 @@ Los datos se conservan por los plazos siguientes, que el sistema aplica solo:
 \toprule
 \textbf{Dato} & \textbf{Plazo}\\\midrule
 Chat (texto, fotos, notas de voz) & 30 días\\
-Mensajes marcados como evidencia por LA COOPERATIVA & 365 días\\
+Mensajes marcados como evidencia por LA EMPRESA & 365 días\\
 Vueltas, tramos y desvíos & 120 días\\
 Lugares puntuales del turno, cortes de señal y marcas automáticas & 120 días\\
 Turnos y emergencias (SOS) & 365 días\\
@@ -145,29 +145,29 @@ Copias de respaldo & 30 días\\
 \bottomrule
 \end{tabularx}
 
-\completar{LA COOPERATIVA podrá pedir plazos distintos por escrito; algunos se
-configuran por cooperativa y otros para todo el servidor.}
+\completar{LA EMPRESA podrá pedir plazos distintos por escrito; algunos se
+configuran por empresa y otros para todo el servidor.}
 
 \section{Décima — Derechos de los titulares}
 Si un titular le pide a EL ENCARGADO acceso, rectificación, cancelación,
-oposición o portabilidad, éste lo derivará a LA COOPERATIVA en \completar{2}
+oposición o portabilidad, éste lo derivará a LA EMPRESA en \completar{2}
 días hábiles y la asistirá para responder en plazo, entregándole lo que el
 sistema tenga de esa persona.
 
 \section{Undécima — Fin del contrato}
 Al terminar el contrato, EL ENCARGADO:
 \begin{enumerate}[leftmargin=18pt]
-\item Entregará a LA COOPERATIVA, si lo pide dentro de los \completar{30} días,
+\item Entregará a LA EMPRESA, si lo pide dentro de los \completar{30} días,
   una copia de sus datos en formato abierto (CSV).
-\item Borrará los datos de LA COOPERATIVA del sistema dentro de los
+\item Borrará los datos de LA EMPRESA del sistema dentro de los
   \completar{30} días siguientes. Las copias de respaldo que los contengan se
-  borran solas a los 30 días de hechas. Las cajas negras congeladas se entregan a LA COOPERATIVA antes de borrar, y ella las conserva hasta cumplir su plazo.
+  borran solas a los 30 días de hechas. Las cajas negras congeladas se entregan a LA EMPRESA antes de borrar, y ella las conserva hasta cumplir su plazo.
 \item Le confirmará el borrado por escrito.
 \end{enumerate}
 Salvo que una ley le obligue a conservar algo, en cuyo caso lo dirá.
 
 \section{Duodécima — Verificación}
-LA COOPERATIVA podrá pedir información sobre el cumplimiento de este contrato,
+LA EMPRESA podrá pedir información sobre el cumplimiento de este contrato,
 y EL ENCARGADO la dará por escrito en \completar{15} días hábiles.
 \completar{Auditoría presencial: decidir si se acepta y con qué aviso.}
 
@@ -178,12 +178,12 @@ considerado responsable del tratamiento por ese uso.
 
 \section{Decimocuarta — Caja negra, accidentes y pedidos de la autoridad}
 \begin{enumerate}[leftmargin=18pt]
-\item La caja negra viene \textbf{apagada}. La prende la gerencia de LA COOPERATIVA, que antes informa a sus conductores y recoge su consentimiento. De quien no lo dio no se guarda nada de esto; su velocidad del momento sí se ve en el mapa en vivo.
+\item La caja negra viene \textbf{apagada}. La prende la gerencia de LA EMPRESA, que antes informa a sus conductores y recoge su consentimiento. De quien no lo dio no se guarda nada de esto; su velocidad del momento sí se ve en el mapa en vivo.
 \item El detalle se borra solo a las 72 horas. Con un SOS, o si la gerencia lo pide dentro de ese plazo, quedan congelados los 30 minutos anteriores al hecho y los 10 posteriores.
 \item Lo congelado \textbf{no lo modifica ni lo borra ninguna de las partes} antes de su plazo, aunque una de ellas lo pida o el contenido la perjudique. El sistema lo impide en su uso normal, le pone una huella digital (SHA-256) que permite detectar cambios, y anota cada descarga.
-\item Si LA COOPERATIVA conoce un accidente con heridos o muertos y nadie mandó un SOS, lo congelará dentro de las 72 horas.
-\item Estos datos son mediciones de un teléfono, con margen de error y con vacíos (sin señal, sin batería, permiso retirado). \textbf{No determinan culpas.} LA COOPERATIVA no sancionará a nadie sólo por ellos, y le entregará una copia de lo suyo al conductor que la pida.
-\item Los pedidos de la policía, la fiscalía o un juez los responde \textbf{LA COOPERATIVA}, como responsable de los datos. Si le llega uno a EL ENCARGADO, le avisará en \completar{1} día hábil, salvo que la ley o la autoridad lo prohíban, y entregará sólo lo que el pedido formal y escrito obligue a entregar. Los dos guardarán constancia de qué se entregó, a quién y cuándo.
+\item Si LA EMPRESA conoce un accidente con heridos o muertos y nadie mandó un SOS, lo congelará dentro de las 72 horas.
+\item Estos datos son mediciones de un teléfono, con margen de error y con vacíos (sin señal, sin batería, permiso retirado). \textbf{No determinan culpas.} LA EMPRESA no sancionará a nadie sólo por ellos, y le entregará una copia de lo suyo al conductor que la pida.
+\item Los pedidos de la policía, la fiscalía o un juez los responde \textbf{LA EMPRESA}, como responsable de los datos. Si le llega uno a EL ENCARGADO, le avisará en \completar{1} día hábil, salvo que la ley o la autoridad lo prohíban, y entregará sólo lo que el pedido formal y escrito obligue a entregar. Los dos guardarán constancia de qué se entregó, a quién y cuándo.
 \item EL ENCARGADO no garantiza que existan datos de un hecho determinado, ni su exactitud. El SOS y la caja negra no reemplazan a los servicios de emergencia.
 \end{enumerate}
 
@@ -195,6 +195,6 @@ obligaciones de confidencialidad, devolución y borrado subsisten después.
 Firmado en \llenar[4cm], el \llenar[4cm], en dos ejemplares.
 
 \begin{samepage}
-\noindent\firma{\textbf{LA COOPERATIVA}\\Nombre, cargo y firma}\hfill\firma{\textbf{EL ENCARGADO}\\Nombre, cargo y firma}
+\noindent\firma{\textbf{LA EMPRESA}\\Nombre, cargo y firma}\hfill\firma{\textbf{EL ENCARGADO}\\Nombre, cargo y firma}
 \end{samepage}
 \end{document}
