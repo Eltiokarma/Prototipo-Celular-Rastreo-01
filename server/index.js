@@ -9716,11 +9716,43 @@ app.get('/consentimiento', (req, res) => {
 // mismo servidor atiende app.microstempo.com (el producto) y
 // microstempo.com (la vidriera), sin un hosting más que pagar y vigilar.
 // Sin la variable no cambia nada: la raíz sigue siendo la app.
-const LANDING_HTML = fs.readFileSync(path.join(__dirname, 'landing.html'), 'utf8');
+//
+// El botón de WhatsApp está escrito en la página adentro de un comentario
+// (<!--WHATSAPP … WHATSAPP-->). WHATSAPP_VENTAS, con el número y su código de
+// país («51987654321»; los espacios y el + no molestan), lo prende en los
+// dos lugares. Sin la variable, o con un número que no puede ser, el
+// comentario se borra y queda el correo: nunca un botón que no lleva a nada.
+const WHATSAPP_VENTAS = String(process.env.WHATSAPP_VENTAS || '').replace(/[\s+()-]/g, '');
+const HAY_WHATSAPP = /^[1-9]\d{9,14}$/.test(WHATSAPP_VENTAS);
+if (WHATSAPP_VENTAS && !HAY_WHATSAPP) console.warn('WHATSAPP_VENTAS no parece un número con código de país (51 y nueve dígitos): la landing sigue sin el botón');
+const LANDING_HTML = fs.readFileSync(path.join(__dirname, 'landing.html'), 'utf8')
+  .replace(/[ \t]*<!--WHATSAPP (.*?) WHATSAPP-->\n/g, (_, boton) => HAY_WHATSAPP ? boton.replace('{{NUMERO}}', WHATSAPP_VENTAS) + '\n' : '');
 const DOMINIOS_LANDING = String(process.env.DOMINIO_LANDING || '')
   .split(',').map(d => d.trim().toLowerCase()).filter(Boolean);
 app.get('/landing', (req, res) => {
   res.type('text/html; charset=utf-8').send(LANDING_HTML);
+});
+// Sus imágenes (server/landing/, ver su LEEME.md). Se leen al arrancar y se
+// sirve SÓLO lo que está en esa lista: el nombre del pedido no toca el disco.
+// Un día de caché, como Leaflet: si cambia una imagen, mejor nombre nuevo.
+// Los dibujos (.svg) son texto y van comprimidos: quedan en la quinta parte.
+const LANDING_TIPOS = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+const LANDING_IMAGENES = new Map(fs.readdirSync(path.join(__dirname, 'landing'))
+  .filter(f => LANDING_TIPOS[path.extname(f)])
+  .map(f => {
+    const crudo = fs.readFileSync(path.join(__dirname, 'landing', f));
+    return [f, { crudo, gzip: f.endsWith('.svg') ? require('zlib').gzipSync(crudo, { level: 9 }) : null }];
+  }));
+app.get('/landing/:archivo', (req, res) => {
+  const imagen = LANDING_IMAGENES.get(req.params.archivo);
+  if (!imagen) return res.sendStatus(404);
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.type(LANDING_TIPOS[path.extname(req.params.archivo)]);
+  if (!imagen.gzip) return res.send(imagen.crudo);
+  res.vary('Accept-Encoding');
+  if (!req.acceptsEncodings('gzip')) return res.send(imagen.crudo);
+  res.setHeader('Content-Encoding', 'gzip');
+  res.send(imagen.gzip);
 });
 if (DOMINIOS_LANDING.length) {
   app.get('/', (req, res, next) => {

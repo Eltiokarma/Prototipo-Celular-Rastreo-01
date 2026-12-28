@@ -3214,6 +3214,43 @@ Volver a la versión anterior no necesita nada.
 **Pruebas.** `red` (nueva); `huecos`, `nativas`. **Manual:** sí, la versión
 del consentimiento en `manual.tex`; falta compilar el PDF.
 
+## 65. La página comercial, de nuevo (28/12)
+
+**Por qué.** Karma pidió mejorarla. Prometía cosas que nadie midió y mostraba
+el sistema con un teléfono dibujado y una lista. La primera versión repetía el
+flyer, y Karma la rechazó: pidió otro ángulo, con ilustraciones propias.
+
+**Qué.**
+- **La portada** es una ciudad isométrica con su feria y tres combis de la 18A,
+  con los minutos entre ellas. La misma idea del flyer, desde otro ángulo.
+- **El chofer:** la ruta en perspectiva, con las combis vistas desde arriba, al
+  lado de su pantalla. Los minutos son los mismos en la portada, en la ruta y
+  en la captura.
+- **La central:** Despacho dibujado en HTML con sus piezas, en un día normal, y
+  cuatro tarjetas planas: el SOS, el desvío, el canal y los recorridos por día.
+- **Las vueltas, los tres pasos y cuatro preguntas** que se abren al tocarlas.
+- **Los dibujos** salen de un guion (`server/landing/fuente/ciudad.py`). Viajan
+  comprimidos: el celular baja menos que con la foto del flyer.
+- **El texto** dice lo que está construido. Salieron «Más pasajeros», «Menos
+  accidentes», el mapa sin señal, la fracción de los datos y «probado con
+  combis de verdad» (`VALOR.md` §4, `PILOTO.md`).
+- **El contacto** es el correo: el botón lo abre con lo que hace falta para
+  responder, y la dirección se selecciona de un toque, para el celular que no
+  tiene app de correo.
+- **WhatsApp está listo y apagado.** Se prende con una variable en Railway:
+  `WHATSAPP_VENTAS`, con el 51 adelante. Sin ella, el botón no existe.
+- **«Ya soy cliente» va a `app.microstempo.com`.** Desde `www` abría Despacho
+  en ese mismo dominio, y ahí el mapa sale vacío: Geoapify autoriza solo a
+  `app` y a Railway.
+- **El enlace pegado en WhatsApp** muestra título e imagen.
+
+**Mirar.** El eslogan del flyer impreso todavía promete pasajeros y accidentes.
+
+**Archivos.** `server/landing.html`, `server/landing/`, `server/index.js`,
+`DOMINIO.md`.
+
+**Pruebas.** `landing-ui` (nueva), `paneles`. **Manual:** no.
+
 ## Para el manual
 
 **Al día el 23/12:** `manual.tex` y `manual.pdf` cubren los bloques 56 a 61: el
