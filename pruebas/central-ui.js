@@ -84,7 +84,7 @@ const paso = async (n, fn) => { try { await fn(); } catch (e) { ok(n, false, e.m
   });
 
   await listo;
-  const pantallas = [['hoy', '02-hoy'], ['rutas', '03-rutas'], ['rutas/18A', '04-ruta'], ['partes', '05-partes'], ['asuntos', '06-asuntos'], ['asuntos/1', '07-asunto'],
+  const pantallas = [['hoy', '02-hoy'], ['rutas', '03-rutas'], ['rutas/18A', '04-ruta'], ['senal', '12-senal'], ['senal/18A', '13-senal-ruta'], ['senal/50', '14-senal-sin-recorrido'], ['partes', '05-partes'], ['asuntos', '06-asuntos'], ['asuntos/1', '07-asunto'],
     ['cooperativas', '08-cooperativas'], ['cooperativas/PUENTE', '09-cooperativa'], ['mensajes', '10-mensajes'], ['mensajes/TOTORA', '11-conversacion']];
   const fichas = (await d.pedir('/central/clientes', { metodo: 'GET', cookie: (await d.pedir('/central/login', { cuerpo: { usuario: 'direccion', clave: d.CLAVE } })).cookie })).clientes;
   const resolver = (h) => h === 'cooperativas/PUENTE' ? 'cooperativas/' + fichas.find(k => k.companyId === 'PUENTE').id : h;
@@ -94,6 +94,25 @@ const paso = async (n, fn) => { try { await fn(); } catch (e) { ok(n, false, e.m
     for (const [donde, nombre] of pantallas) { await ir(p, resolver(donde)); await foto(p, `${n}-${nombre}`); }
     await p.context().close();
   })));
+  console.log('\nDÓNDE SE QUEDA SIN SEÑAL');
+  await paso('señal', async () => {
+    const p = await abrir(1440, 900, 'direccion');
+    await ir(p, 'senal/18A'); await p.waitForSelector('.mapa .leaflet-marker-icon');
+    const n = await p.locator('[role=table] .numero').count();
+    ok('cada tramo de la tabla está en el mapa, con el mismo número', n >= 2 && await p.locator('.mapa .numero').count() === n && await p.locator('.mapa path.tramo').count() === n, n);
+    ok('el tramo se ve: ámbar y más grueso que el recorrido', await p.evaluate(() => { const v = (q) => getComputedStyle(document.querySelector(q)); return v('.mapa path.tramo').stroke !== v('.mapa path.trazo').stroke && parseFloat(v('.mapa path.tramo').strokeWidth) > 2 * parseFloat(v('.mapa path.trazo').strokeWidth); }));
+    const antes = await p.locator('.mapa path.tramo').first().getAttribute('d');
+    await p.locator('.mapa .leaflet-marker-icon').first().click(); await p.waitForTimeout(700);
+    ok('tocar un número acerca el mapa', await p.locator('.mapa path.tramo').first().getAttribute('d') !== antes);
+    await foto(p, 'pc-13b-senal-cerca');
+    await p.evaluate(() => window.scrollTo(0, 300)); await p.waitForTimeout(200);
+    ok('la cabecera queda encima del mapa', await p.evaluate(() => !!document.elementFromPoint(700, 30).closest('.tope')));
+    await p.context().close();
+    // Sin Leaflet la página sigue sirviendo
+    const q = await abrir(1440, 900, 'direccion'); await q.route('**/vendor/leaflet/**', r => r.abort());
+    await ir(q, 'senal/18A'); await q.waitForSelector('text=El mapa no cargó'); ok('si el mapa no carga lo dice, y la tabla queda', await q.locator('[role=table] .numero').count() === n);
+    await q.context().close();
+  });
   console.log('\nLOS ANCHOS DEL MEDIO');
   await Promise.all([[320, 640], [768, 1024], [1024, 768]].map(([w, h]) => paso('ancho ' + w, async () => {
     const p = await abrir(w, h, 'direccion');
@@ -176,7 +195,7 @@ const paso = async (n, fn) => { try { await fn(); } catch (e) { ok(n, false, e.m
   console.log('\nVACÍA, EL PRIMER DÍA');
   await paso('vacía', async () => {
     const [a, b] = await Promise.all([abrir(1440, 900, 'direccion', { api: vacio.API }), abrir(390, 844, 'yeny', { api: vacio.API })]);
-    for (const s of ['hoy', 'rutas', 'partes', 'asuntos', 'cooperativas', 'mensajes']) { await ir(a, s); await foto(a, 'pc-40-vacia-' + s); await ir(b, s); await foto(b, 'cel-40-vacia-' + s); }
+    for (const s of ['hoy', 'rutas', 'senal', 'partes', 'asuntos', 'cooperativas', 'mensajes']) { await ir(a, s); await foto(a, 'pc-40-vacia-' + s); await ir(b, s); await foto(b, 'cel-40-vacia-' + s); }
     await a.context().close(); await b.context().close();
   });
   console.log('\nLAS CUENTAS, EN EL PANEL DEL CREADOR');

@@ -34,6 +34,7 @@ console.log('\nUNA CALLE, NO UN TELÉFONO');
   ok('un solo teléfono, veinte veces en el mismo lugar, no es la calle', analizar(varias(20, 1010, 1550).map(h => ({ ...h, vehicleId: 'C-1' })), geo).tramos.length === 0);
   ok('ni dos combis: con dos se podría decir cuál fue', analizar(varias(20, 1010, 1550).map((h, i) => ({ ...h, vehicleId: 'C-' + i % 2 })), geo).tramos.length === 0);
   ok('cinco combis el mismo día puede ser la red caída una mañana, no la calle', analizar(varias(10, 1010, 1550).map((h, i) => ({ ...h, startedAt: HOY - i * 60_000 })), geo).tramos.length === 0);
+  ok('cinco veces en un mes todavía puede ser casualidad', analizar(varias(5, 1010, 1020), geo).tramos.length === 0);
   const parejo = []; for (let m = 50; m < L; m += 200) parejo.push(...varias(5, m, m));
   const p = analizar(parejo, geo);
   ok('si se corta parejo en toda la ruta, ningún lugar se señala', p.cortes === 200 && p.tramos.length === 0, [p.cortes, p.tramos.length]);

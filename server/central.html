@@ -202,6 +202,16 @@
   .barrasDia .tubo i { display: block; width: 100%; background: var(--bright); border-radius: 6px; }
   .barrasDia .dato { color: var(--dim2); white-space: nowrap; }
 
+  /* El mapa de la señal: el recorrido como en el trazador, y encima los
+     tramos. Ámbar y grueso, con su número: el color no es la única señal.
+     `isolation`: las capas de Leaflet pasaban por encima de la cabecera. */
+  .mapa { height: 420px; border: 1px solid var(--divider); border-radius: 14px; overflow: hidden; isolation: isolate; background: var(--hueco); }
+  .mapa .leaflet-container { font: inherit; font-size: 12px; background: var(--hueco); height: 100%; }
+  .mapa .trazo { stroke: var(--bright); } .mapa .tramo { stroke: var(--amber); }
+  .mapa .numero, .numero { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--pinAmbar); color: var(--sobrePin); font: 700 13px/1 var(--mono); }
+  .mapa .numero { box-shadow: 0 0 0 2px var(--surface); }
+  .leyenda { font-size: 12px; color: var(--dim2); margin: 8px 0 18px 14px; line-height: 1.5; }
+
   /* El parte: tres opciones pegadas, como CHOFER | COBRADOR en el alta */
   .opciones { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); max-width: 460px; }
   .opcion { position: relative; flex: 1; cursor: pointer; }
@@ -289,6 +299,7 @@
     .hilo { min-height: calc(100vh - 210px); }
     summary { min-height: 44px; display: list-item; padding: 12px 0; }
     .barrasDia .dia7 { display: none; }
+    .mapa { height: 300px; } .mapa .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; } .leyenda { margin-left: 0; }
   }
   @media (min-width: 900px) { .soloCelu { display: none !important; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
@@ -436,6 +447,7 @@ const reloj = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${Strin
 const ICONOS = {
   hoy: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
   rutas: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>',
+  senal: '<path d="M3 3l18 18"/><path d="M8.5 16.5a5 5 0 0 1 6-.8M5.2 13a10 10 0 0 1 4.3-2.5M18.8 13a10 10 0 0 0-2-1.4M2 9.5a15 15 0 0 1 4.2-2.6M22 9.5A15 15 0 0 0 11.5 5"/><path d="M12 20h.01" stroke-width="2.6"/>',
   partes: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
   asuntos: '<path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/>',
   cooperativas: '<path d="M4 20.5V8.5l8-5 8 5v12"/><path d="M9.5 20.5v-6h5v6M2.5 20.5h19"/>',
@@ -564,7 +576,7 @@ function Puerta({ entrar, motivo }) {
 
 // ─── EL MARCO ──────────────────────────────────────────────────
 const GRUPOS = [
-  ['Operación del día', [['hoy', 'Hoy'], ['rutas', 'Rutas'], ['partes', 'Partes']]],
+  ['Operación del día', [['hoy', 'Hoy'], ['rutas', 'Rutas'], ['senal', 'Señal'], ['partes', 'Partes']]],
   ['Las cooperativas', [['cooperativas', 'Cooperativas'], ['mensajes', 'Mensajes'], ['asuntos', 'Asuntos']]],
 ];
 const NOMBRES = Object.fromEntries(GRUPOS.flatMap(g => g[1]));
@@ -609,10 +621,10 @@ function Marco({ yo, pend, tab, sitio, children, alCuenta }) {
     </div>
     <nav className="barra" aria-label="Secciones">
       {['hoy', 'rutas', 'partes', 'asuntos'].map(id => <a key={id} href={enlace(id)} aria-current={aqui === id ? 'page' : undefined}><span className="ic"><Icono n={id} tam={20} />{pide[id] && cuenta(id)}</span>{NOMBRES[id]}</a>)}
-      <button type="button" aria-haspopup="dialog" aria-current={aqui === 'cooperativas' || aqui === 'mensajes' ? 'page' : undefined} onClick={() => setMas(true)}><span className="ic"><Icono n="mas" tam={20} />{cuenta('mensajes')}</span>Más</button>
+      <button type="button" aria-haspopup="dialog" aria-current={['cooperativas', 'mensajes', 'senal'].includes(aqui) ? 'page' : undefined} onClick={() => setMas(true)}><span className="ic"><Icono n="mas" tam={20} />{cuenta('mensajes')}</span>Más</button>
     </nav>
     {mas && <Dialogo titulo="Más secciones" alCerrar={() => setMas(false)}><div>
-      {['cooperativas', 'mensajes'].map(id => <a key={id} className="boton" style={{ justifyContent: 'flex-start' }} href={enlace(id)} onClick={() => setMas(false)}><Icono n={id} />{NOMBRES[id]}{id === 'mensajes' && cuenta(id)}</a>)}
+      {['cooperativas', 'mensajes', 'senal'].map(id => <a key={id} className="boton" style={{ justifyContent: 'flex-start' }} href={enlace(id)} onClick={() => setMas(false)}><Icono n={id} />{NOMBRES[id]}{id === 'mensajes' && cuenta(id)}</a>)}
       <Boton clase="fantasma" onClick={() => setMas(false)}>Cerrar</Boton></div></Dialogo>}
   </>;
 }
@@ -741,7 +753,7 @@ function RutaFicha({ id, yo }) {
   const { ruta: r, atencion, asuntos, clienteId } = f.datos, [e, tono] = estadoDe(r), s = r.semana, v = r.vivo, ob = enObjetivo(v);
   const otras = [v.fuera && `${n1(v.fuera, 'combi', 'combis')} fuera del recorrido`, v.yendo && `${v.yendo} yendo a ruta`, r.paneles ? 'Despacho conectado' : 'Despacho sin conectar'].filter(Boolean).join(' · ');
   return <Seccion titulo={r.routeId} volver={[enlace('rutas'), 'Rutas']} bajada={<>{r.nombre} · {clienteId ? <a href={enlace('cooperativas', clienteId)}>{r.cooperativa}</a> : r.cooperativa}</>}
-    acciones={<Boton onClick={() => setNuevo(true)}>+ Asunto</Boton>}>
+    acciones={<><Boton onClick={() => setNuevo(true)}>+ Asunto</Boton><a className="boton" href={enlace('senal', r.routeId)}><Icono n="senal" tam={16} />Dónde se queda sin señal</a></>}>
     <section className="tarjeta bloque"><div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}><h2 className="negra" style={{ fontSize: 18 }}>Ahora</h2><span className="tenue" style={{ fontSize: 13, flex: 1 }}>{otras}</span><b className={tono} style={{ fontSize: 13 }}>{e}</b></div>
       {v.flota ? <><dl className="celdas">
         <div className="celda"><dt className="rotulo">En ruta</dt><dd className="negra">{v.enRuta} de {v.flota}</dd></div>
@@ -767,6 +779,102 @@ function Historia({ dias }) {
       <span className="dato">{d.combis}</span><span className="tubo"><i style={{ height: `${d.combis / max * 100}%` }} /></span><span className="dato">{dm(d.dia)}</span></div>)}</div>
     <details style={{ marginTop: 10 }}><summary>Ver las cuatro semanas en una tabla</summary><Tabla nombre="Combis por día, cuatro semanas" cols="1fr 1fr 1fr 1fr" cabeceras={['Día', 'Combis', 'Vueltas', 'Cumplimiento']}>
       {[...dias].reverse().map(x => <Fila key={x.dia}><C clase="fuerte">{diaCorto(x.dia)}</C><C e="Combis" clase="dato">{x.combis}</C><C e="Vueltas" clase="dato">{x.vueltas}</C><C e="Cumplimiento" clase={'fuerte ' + tonoCumple(x.cumplimiento)}>{x.cumplimiento === null ? '—' : x.cumplimiento + '%'}</C></Fila>)}</Tabla></details></div>;
+}
+
+// ─── SEÑAL ─────────────────────────────────────────────────────
+// En qué calles se cortan las combis. Es de la RUTA: ni la combi, ni la hora,
+// ni el lugar de un corte suelto llegan hasta acá (server/senal.js).
+const decimal = (n) => String(n).replace('.', ',');
+const miles = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, n > 9999 ? '\u202f' : '');
+const enMin = (s) => s === null ? '—' : s < 60 ? `${s} s` : `${decimal(+(s / 60).toFixed(1))} min`;
+const desdeEl = (dia) => `desde el ${aFecha(dia).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}`;
+const fichasDeSenal = (x) => [
+  ['Sin señal por combi al día', enMin(x.porCombiDia), 'solo cortes de red'],
+  ['Cortes de red', miles(x.cortes), 'los datos llegaron después'],
+  ['Sin confirmar', miles(x.sinConfirmar + x.largos), 'pudo ser el teléfono'],
+];
+const PieSenal = ({ children }) => <Pie><p>{children}</p><p style={{ marginTop: 8 }}>Un <b>corte de red</b> es el que volvió con los datos que faltaban: el teléfono siguió midiendo y no tuvo cómo mandar. <b>Sin confirmar</b> son los que no trajeron nada después o duraron más de 15 minutos. Ahí pudo ser el teléfono apagado, la app cerrada o el saldo, y no se le cuentan a ninguna calle.</p></Pie>;
+function Senal() {
+  const f = useDatos('/senal', 5 * 60000), d = f.datos;
+  if (!d) return f.error ? <NoLlego {...f} /> : <Cargando que="la señal de las rutas" />;
+  const s = (c) => d.rutas.reduce((a, r) => a + r[c], 0), dias = s('combiDias'), conTramos = d.rutas.filter(r => r.tramos).length, tramos = s('tramos');
+  const tope = Math.max(1, ...d.rutas.map(r => r.porCombiDia || 0));
+  const ver = [...d.rutas].sort((a, b) => (b.porCombiDia ?? -1) - (a.porCombiDia ?? -1) || a.routeId.localeCompare(b.routeId, 'es', { numeric: true }));
+  return <Seccion titulo="Señal" bajada={`Cuánto se quedan sin señal las combis y en qué calles se repite, ${desdeEl(d.desde)}. ${tramos ? `Hay ${n1(tramos, 'tramo', 'tramos')} en ${n1(conTramos, 'ruta', 'rutas')}.` : 'Todavía no hay ningún lugar que se repita.'}`}>
+    <Fichas lista={fichasDeSenal({ porCombiDia: dias ? Math.round(s('segundos') / dias) : null, cortes: s('cortes'), sinConfirmar: s('sinConfirmar'), largos: s('largos') })} />
+    {!ver.length ? <div className="tabla"><Vacio icono="senal" titulo="Todavía no hay rutas">Cuando una ruta trabaje, acá se ve en qué calles se corta.</Vacio></div>
+      : <Tabla nombre="Señal por ruta" cols="84px 1.6fr 1.4fr 110px 110px 110px 60px" cabeceras={['Ruta', 'Recorrido', 'Sin señal por combi al día', 'Cortes de red', 'Tramos', 'Sin confirmar', '']}>
+        {ver.map(r => <Fila key={r.routeId}>
+          <C clase="negra" style={{ minWidth: 40 }}>{r.routeId}</C><C clase="resto"><span style={{ color: 'var(--fg)' }}>{r.nombre}</span><br /><span className="chico tenue">{r.cooperativa}</span></C>
+          <C e="Por combi al día"><span className="medida"><span className="riel2"><i style={{ width: (r.porCombiDia || 0) / tope * 100 + '%', background: 'var(--bright)' }} /></span><span className="dato" style={{ flex: '0 0 66px' }}>{enMin(r.porCombiDia)}</span></span></C>
+          <C e="Cortes de red" clase="dato">{r.combiDias ? miles(r.cortes) : '—'}</C>
+          <C e="Tramos" clase={'dato ' + (r.tramos ? 'ambar' : 'tenue')}>{r.trazado ? r.tramos : '—'}</C>
+          <C e="Sin confirmar" clase="dato tenue">{r.combiDias ? miles(r.sinConfirmar + r.largos) : '—'}</C>
+          <Ver a={enlace('senal', r.routeId)} que={'la señal de la ruta ' + r.routeId} /></Fila>)}</Tabla>}
+    <PieSenal>Un <b>tramo</b> es un pedazo de calle donde la señal se cortó {d.minCortes} veces o más, a {d.minCombis} combis distintas por lo menos. </PieSenal>
+  </Seccion>;
+}
+
+// Leaflet se trae recién acá: pesa 160 kB y las otras pantallas no lo usan.
+let leaflet = null;
+const ponerScript = (src) => new Promise((si, no) => { const x = document.createElement('script'); x.src = src; x.onload = si; x.onerror = () => { x.remove(); no(new Error('no cargó ' + src)); }; document.head.appendChild(x); });
+function traerLeaflet() {
+  if (!leaflet) {
+    if (!document.querySelector('link[href$="leaflet.css"]')) document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/vendor/leaflet/leaflet.css' }));
+    // Sin /config.js no hay fondo, pero el recorrido se dibuja igual
+    leaflet = Promise.all([window.L || ponerScript('/vendor/leaflet/leaflet.js'), ponerScript('/config.js').catch(() => {})]).then(() => window.L);
+    leaflet.catch(() => { leaflet = null; });
+  }
+  return leaflet;
+}
+const ATRIBUCION = 'Powered by <a href="https://www.geoapify.com/">Geoapify</a> · © OpenMapTiles · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+function MapaSenal({ recorrido, tramos }) {
+  const caja = useRef(null), [falla, setFalla] = useState(false);
+  const clave = JSON.stringify([recorrido, tramos.map(t => t.linea)]);
+  useEffect(() => {
+    let mapa = null, vivo = true;
+    traerLeaflet().then(L => {
+      if (!vivo || !caja.current) return;
+      // Con el dedo, el mapa no se traga el desplazamiento de la página: se
+      // mueve con dos
+      mapa = L.map(caja.current, { scrollWheelZoom: false, dragging: !L.Browser.mobile, zoomSnap: .5 });
+      mapa.attributionControl.setPrefix(false);
+      if (window.TILES_KEY) L.tileLayer(`https://maps.geoapify.com/v1/tile/positron/{z}/{x}/{y}{r}.png?apiKey=${window.TILES_KEY}`, { maxZoom: 19, attribution: ATRIBUCION }).addTo(mapa);
+      const lineas = [recorrido.ida, recorrido.vuelta].filter(l => l.length > 1);
+      for (const l of lineas) L.polyline(l, { className: 'trazo', weight: 3, opacity: .55, interactive: false }).addTo(mapa);
+      tramos.forEach(t => L.polyline(t.linea, { className: 'tramo', weight: 9, opacity: .85, interactive: false }).addTo(mapa));
+      tramos.forEach((t, i) => L.marker([t.medio.lat, t.medio.lng], { title: `Tramo ${i + 1}: acercar`, alt: `Tramo ${i + 1}`, zIndexOffset: 1000 - i,
+        icon: L.divIcon({ className: '', iconSize: [26, 26], html: `<span class="numero">${i + 1}</span>` }) }).on('click', () => mapa.fitBounds(L.latLngBounds(t.linea).pad(.6), { maxZoom: 17 })).addTo(mapa));
+      mapa.fitBounds(L.latLngBounds(lineas.flat()).pad(.06));
+    }).catch(() => { if (vivo) setFalla(true); });
+    return () => { vivo = false; if (mapa) mapa.remove(); };
+  }, [clave]);
+  if (falla) return <p className="aviso" style={{ marginBottom: 14 }}>El mapa no cargó. Cada tramo de la tabla se puede abrir aparte.</p>;
+  return <><div className="mapa" role="region" aria-label="Mapa del recorrido con los tramos sin señal"><div ref={caja} style={{ height: '100%' }} /></div>
+    <p className="leyenda">En azul, el recorrido.{tramos.length > 0 && ' En ámbar, los tramos donde se repite, con el número de la tabla. Toca un número para acercarte.'}</p></>;
+}
+const parte = (p) => { const n = Math.round(p.cortadas / p.total * 100); return n ? n + '%' : 'menos de 1%'; };
+const kms = (t) => `${t.leg === 'vuelta' ? 'Vuelta' : 'Ida'}, km ${decimal((t.desdeM / 1000).toFixed(1))} a ${decimal((t.hastaM / 1000).toFixed(1))}`;
+function SenalDeRuta({ id }) {
+  const f = useDatos('/senal/' + encodeURIComponent(id), 5 * 60000), d = f.datos;
+  if (!d) return f.error ? <NoLlego {...f} /> : <Cargando que={'la señal de la ruta ' + id} />;
+  const vacio = !d.recorrido ? ['Falta dibujar el recorrido', 'Sin él se cuentan los cortes, pero no se sabe en qué calle fueron.']
+    : !d.cortes ? ['Ningún corte de red', 'En estas cuatro semanas no hubo ninguno.'] : ['Ningún lugar se repite', `Un tramo aparece cuando se cortó ${d.minCortes} veces o más, a ${d.minCombis} combis distintas por lo menos.`];
+  return <Seccion titulo={'Señal de la ' + d.routeId} volver={[enlace('senal'), 'Señal']} bajada={<><a href={enlace('rutas', d.routeId)}>{d.nombre}</a> · {d.cooperativa}. {desdeEl(d.desde).replace(/^d/, 'D')}.</>}>
+    <Fichas lista={fichasDeSenal(d)} />
+    <section className="bloque"><Sub>Dónde se repite</Sub>
+      {d.recorrido && <MapaSenal recorrido={d.recorrido} tramos={d.tramos} />}
+      {!d.tramos.length ? <div className="tabla"><Vacio icono="senal" titulo={vacio[0]}>{vacio[1]}</Vacio></div>
+        : <Tabla nombre="Tramos sin señal" cols="40px 1.4fr 96px 90px 1.7fr 84px 104px" cabeceras={['', 'Tramo', 'Se cortó', 'Combis', 'De las pasadas', 'Dura', '']}>
+          {d.tramos.map((t, i) => <Fila key={t.leg + t.desdeM}>
+            <C style={{ flex: 'none', minWidth: 26 }}><span className="numero">{i + 1}</span></C><C clase="fuerte resto" style={{ color: 'var(--fg)' }}>{kms(t)}</C>
+            <C clase="dato">{n1(t.cortes, 'vez', 'veces')}</C><C e="Combis" clase="dato">{t.combis} de {d.flota}</C>
+            <C e="De las pasadas">{t.pasadas ? <span className="medida"><span className="riel2"><i style={{ width: t.pasadas.cortadas / t.pasadas.total * 100 + '%', background: 'var(--amber)' }} /></span><span className="dato" style={{ flex: '0 0 104px', textAlign: 'left' }}>{parte(t.pasadas)} de {miles(t.pasadas.total)}</span></span> : <span className="tenue">juntando datos</span>}</C>
+            <C e="Dura" clase="dato">{enMin(t.segundos)}</C>
+            <C clase="accion"><a className="boton chico" target="_blank" rel="noreferrer" href={`https://maps.google.com/?q=${t.medio.lat},${t.medio.lng}`}>Ver calle<span className="oculto"> del tramo {i + 1}, se abre aparte</span></a></C></Fila>)}</Tabla>}
+      {d.cortes > 0 && d.recorrido && <p className="leyenda" style={{ marginBottom: 0 }}>{miles(d.enTramos)} de {n1(d.cortes, 'corte de red', 'cortes de red')} {d.enTramos === 1 ? 'fue' : 'fueron'} en estos tramos.{d.sinUbicar > 0 && ` De ${miles(d.sinUbicar)} no se sabe la calle, porque ${d.sinUbicar === 1 ? 'fue' : 'fueron'} fuera del recorrido de hoy.`}</p>}</section>
+    <PieSenal><b>Esta página todavía no dice de qué operador es la falla.</b> Si en un tramo se cortan solo algunas combis y las demás pasan bien, puede fallar un operador y no los otros. </PieSenal>
+  </Seccion>;
 }
 
 // ─── PARTES ────────────────────────────────────────────────────
@@ -1098,6 +1206,7 @@ function Adentro({ yo0, equipo0, pend0 }) {
   useEffect(() => { document.title = `${NOMBRES[aqui] || 'Hoy'} · Central Micros Tempo`; }, [aqui]);
   const que = () => {
     if (aqui === 'rutas') return sitio[1] ? <RutaFicha key={sitio[1]} id={sitio[1]} yo={yo} /> : <Rutas tab={tab} />;
+    if (aqui === 'senal') return sitio[1] ? <SenalDeRuta key={sitio[1]} id={sitio[1]} /> : <Senal />;
     if (aqui === 'partes') return <Partes yo={yo} alMandar={tab.traer} />;
     if (aqui === 'asuntos') return sitio[1] ? <AsuntoFicha key={sitio[1]} id={sitio[1]} yo={yo} equipo={equipo} alCambiar={tab.traer} /> : <Asuntos yo={yo} />;
     if (aqui === 'cooperativas') return sitio[1] ? <CooperativaFicha key={sitio[1]} id={sitio[1]} yo={yo} equipo={equipo} /> : <Cooperativas yo={yo} equipo={equipo} />;

@@ -20,10 +20,10 @@
 // si se cortó en ella al menos MIN_CORTES veces, a MIN_COMBIS combis distintas
 // y en MIN_DIAS días, y además el doble que en una celda cualquiera de esa
 // ruta. Es lo que separa una calle de un teléfono malo, y es también lo que
-// impide que un corte suelto diga dónde estaba una combi: con menos de tres,
-// el tramo no se entrega.
+// impide que un corte suelto diga dónde estaba una combi: con menos de tres
+// combis, el tramo no se entrega.
 //
-// Lo que NO se sabe es de qué operador es la falla: la app no lo manda.
+// Lo que todavía no dice es de qué operador es la falla (PENDIENTES 4.25).
 //
 // JavaScript puro, sin base ni HTTP. Se prueba en `pruebas/senal-calle.js`.
 
@@ -32,7 +32,7 @@
 const { CELDA_M, cuandoEs, mediana } = require('./ritmo');
 
 const LARGO_S = 15 * 60;
-const MIN_CORTES = 3;
+const MIN_CORTES = 6;        // más de una vez por semana: menos, en un mes de vueltas, es casualidad
 const MIN_COMBIS = 3;
 const MIN_DIAS = 2;
 const VECES_LO_NORMAL = 2;
@@ -43,8 +43,9 @@ const SEMANAS = 4;
 const MIN_PASADAS = 20;     // con menos, el porcentaje no dice nada
 const TOPE_TRAMOS = 12;
 
+// La misma cuenta que la de `index.js`: el largo de un trazado tiene que dar igual
 function metrosEntre(aLat, aLng, bLat, bLng) {
-  return Math.hypot((bLat - aLat) * 111320, (bLng - aLng) * 111320 * Math.cos(aLat * Math.PI / 180));
+  return Math.hypot((bLat - aLat) * 111_320, (bLng - aLng) * 111_320 * Math.cos((aLat + bLat) / 2 * Math.PI / 180));
 }
 
 function puntoEnTramo(tramo, m) {
@@ -156,4 +157,4 @@ function conPasadas(tramos, pasadas, desde) {
   });
 }
 
-module.exports = { analizar, conPasadas, desdeCuando, puntoEnMetros, claseDe, SEMANAS, MIN_COMBIS, LARGO_S };
+module.exports = { analizar, conPasadas, desdeCuando, puntoEnMetros, metrosEntre, MIN_CORTES, MIN_COMBIS };

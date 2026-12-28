@@ -61,7 +61,7 @@ const limpiar = () => { for (const f of [DB, DB + '-wal', DB + '-shm']) { try { 
   ok('y no viaja en el cuerpo', !ana.texto.includes(ana.ck.split('=')[1]));
   const db = new Database(DB); db.pragma('busy_timeout = 4000');
   ok('en la base queda la huella, no el token', !JSON.stringify(db.prepare('SELECT * FROM central_sesiones').all()).includes(ana.ck.split('=')[1]));
-  const rutas = ['/yo', '/tablero', '/rutas/R-14', '/partes', '/partes/borrador', '/asuntos', '/clientes', '/clientes/1', '/mensajes'];
+  const rutas = ['/yo', '/tablero', '/rutas/R-14', '/senal', '/senal/R-14', '/partes', '/partes/borrador', '/asuntos', '/clientes', '/clientes/1', '/mensajes'];
   const sin = await Promise.all(rutas.map(r => pedir('/central' + r)));
   ok('sin sesión no se lee nada', sin.every(r => r.s === 401), sin.map(r => r.s));
   const con = await Promise.all(rutas.map(r => pedir('/central' + r, { ck: ana.ck })));
@@ -91,6 +91,26 @@ const limpiar = () => { for (const f of [DB, DB + '-wal', DB + '-shm']) { try { 
   ok('el SOS sale primero, en rojo', tab.b.atencion[0].tipo === 'sos' && tab.b.atencion[0].nivel === 1);
   const todo = tab.texto + ficha.texto + (await pedir('/central/partes/borrador', { ck: ana.ck })).texto + (await pedir('/central/clientes/1', { ck: ana.ck })).texto;
   ok('sin nombre, usuario, combi, placa ni coordenadas en ningún lado', !/Fulano|secreto|ZZ-77|Z9Z|-15\.4|-70\.1/.test(todo));
+
+  console.log('\nLA SEÑAL DICE LA CALLE, NO LA COMBI');
+  // Diez cortes de cinco combis en el mismo lugar, 22 m al costado del trazado;
+  // y uno suelto de la combi secreta en otro
+  const hueco = db.prepare(`INSERT INTO huecos (vehicleId, routeId, companyId, startedAt, endedAt, durationSec, latDesde, lngDesde, progresoDesde, latHasta, lngHasta, progresoHasta, presencia, recuperadas, cierre)
+    VALUES (?, 'R-14', ?, ?, ?, 77, ?, -70.1302, ?, ?, -70.1302, ?, 'ruta', ?, 'volvio')`);
+  const largoIda = 29 * 111.32, circuito = 2 * largoIda, lunes = require(RAIZ + '/server/senal.js').desdeCuando();
+  const cortar = (v, dia, m, rec = 5) => { const lat = -15.50 + m / 111320, t = lunes + dia * 86400_000 + 36e5 + 12345; hueco.run(v, base, t, t + 77_000, lat, m / circuito, lat, m / circuito, rec); };
+  for (let i = 0; i < 10; i++) cortar(i % 5 ? 'XX-0' + i % 5 : 'ZZ-77', i % 4, 1010 + i);
+  cortar('ZZ-77', 5, 2210); cortar('ZZ-77', 6, 2610, 0);
+  await parar(); await arrancar(); cr = (await pedir('/creador/login', { c: { password: CREADOR } })).b.token;
+  const lista = await pedir('/central/senal', { ck: ana.ck }), sen = await pedir('/central/senal/R-14', { ck: ana.ck });
+  ok('los de red y los sin confirmar van aparte', sen.b.cortes === 11 && sen.b.sinConfirmar === 1, [sen.b.cortes, sen.b.sinConfirmar]);
+  ok('el lugar que se repite sale con su tramo y a cuántas combis', sen.b.tramos.length === 1 && sen.b.tramos[0].desdeM === 1000 && sen.b.tramos[0].combis === 5, sen.b.tramos[0] && [sen.b.tramos[0].desdeM, sen.b.tramos[0].hastaM, sen.b.tramos[0].combis]);
+  ok('el suelto se cuenta, y no se dice dónde fue', sen.b.enTramos === 10);
+  ok('sin nombre, combi ni placa', !/Fulano|secreto|ZZ-77|XX-0|Z9Z/.test(lista.texto + sen.texto));
+  ok('sin la hora de ningún corte', !db.prepare('SELECT startedAt t, endedAt f FROM huecos').all().some(h => (lista.texto + sen.texto).includes(String(h.t)) || (h.f && sen.texto.includes(String(h.f)))));
+  const puntos = [...sen.b.recorrido.ida, ...sen.b.recorrido.vuelta, ...sen.b.tramos.flatMap(t => [...t.linea, [t.medio.lat, t.medio.lng]])];
+  ok('y todo punto es del recorrido, ninguno de una combi', puntos.length > 60 && puntos.every(([, lng]) => lng === -70.13 || lng === -70.128), puntos.length);
+  ok('una ruta que no existe es 404', (await pedir('/central/senal/NADA', { ck: ana.ck })).s === 404);
 
   console.log('\nEL PARTE');
   const cid = db.prepare('SELECT id FROM central_clientes WHERE companyId = ?').get(base).id;

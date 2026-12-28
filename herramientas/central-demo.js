@@ -140,6 +140,7 @@ async function armar({ puerto = 3777, carpeta = fs.mkdtempSync(path.join(os.tmpd
     n++;
   }
   sembrarHistoria(db, ahora);
+  sembrarSenal(db, ahora);
   await sembrarCentral(db, pedir, ahora);
   db.close();
 
@@ -205,6 +206,40 @@ function sembrarHistoria(db, ahora) {
         .run('ch-' + routeId.toLowerCase() + '-02', routeId, routeId + '-02', ahora - 7 * 6e4);
     });
   })();
+}
+
+// Cuatro semanas de cortes: unas calles donde se repite y ruido por toda la
+// ruta (teléfonos apagados, saldo que se acaba, un corte cualquiera). Los
+// lugares son de la calle, así que las rutas que la comparten los comparten.
+const HUECOS_CALLE = [[0.19, 0.225, 0.16], [0.46, 0.475, 0.08], [0.71, 0.75, 0.11]];   // de dónde a dónde del circuito, y en qué parte de las pasadas
+function sembrarSenal(db, ahora) {
+  let sem = 11; const azar = () => { sem = sem * 16807 % 2147483647; return sem / 2147483647; };
+  const { puntoEnMetros, metrosEntre } = require(RAIZ + '/server/senal.js'), { CELDA_M, cuandoEs } = require(RAIZ + '/server/ritmo.js');
+  const corte = db.prepare(`INSERT INTO huecos (vehicleId, routeId, companyId, startedAt, endedAt, durationSec, latDesde, lngDesde, latHasta, lngHasta, progresoDesde, progresoHasta, metros, kmh, presencia, recuperadas, cierre)
+    VALUES (@v, @ruta, @coop, @ini, @fin, @seg, @a1, @o1, @a2, @o2, @p1, @p2, 0, 0, 'ruta', @rec, @cierre)`);
+  const pasada = db.prepare("INSERT INTO ritmo VALUES (?,?,?,?,?,12,?,?,?,0,0) ON CONFLICT DO UPDATE SET pasadas = pasadas + excluded.pasadas");
+  const tramo = (pts) => { const ac = [0]; for (let i = 1; i < pts.length; i++) ac.push(ac[i - 1] + metrosEntre(...pts[i - 1], ...pts[i])); return { puntos: pts.map(([lat, lng]) => ({ lat, lng })), acumulado: ac, largoM: ac[ac.length - 1] }; };
+  db.transaction(() => RUTAS.forEach(([routeId, coop, , , , raro = {}], n) => {
+    if (raro.nueva) return;
+    // Con los metros del servidor: las pasadas se guardan con el largo que él midió
+    const c = calleDe(n), geo = { ida: tramo(c.ida), vuelta: tramo(c.vuelta) }, largo = geo.ida.largoM + geo.vuelta.largoM;
+    const variante = db.prepare('SELECT variantId FROM route_variants WHERE routeId = ? AND activa = 1').get(routeId).variantId;
+    const poner = (v, t, p1, p2, seg, rec, cierre = 'volvio') => {
+      const a = puntoEnMetros(geo, p1 * largo), b = puntoEnMetros(geo, p2 * largo), fin = cierre === 'volvio';
+      corte.run({ v, ruta: routeId, coop, ini: Math.round(t), fin: fin ? Math.round(t + seg * 1000) : null, seg: fin ? Math.round(seg) : null, a1: a.lat, o1: a.lng, a2: fin ? b.lat : null, o2: fin ? b.lng : null, p1, p2: fin ? p2 : null, rec, cierre });
+    };
+    // Cada ruta sufre distinto: con otra cantidad de choferes en cada operador
+    const mal = [1, .5, .2, .8, .05][n % 5];
+    for (const l of db.prepare('SELECT unitId v, startedAt t, durationSec s FROM laps WHERE routeId = ? ORDER BY id').all(routeId)) {
+      const { dia, semana } = cuandoEs(l.t);
+      for (let k = 0; k * CELDA_M < largo; k++) pasada.run(routeId, variante, Math.round(largo), k, dia, semana, 1, 33);
+      HUECOS_CALLE.forEach(([de, a, cuanto], i) => { if (azar() < cuanto * mal && (Number(l.v.split('-').pop()) + i) % 3) {
+        const p1 = de + (azar() - .5) * .008, p2 = a + (azar() - .5) * .008; poner(l.v, l.t + p1 * l.s * 1000, p1, p2, (p2 - p1) * l.s * (.9 + azar() * .4) + 20, 4 + Math.floor(azar() * 9)); } });
+      if (azar() < .05) { const p = azar() * .95; poner(l.v, l.t + p * l.s * 1000, p, p + .008, 40 + azar() * 50, 3); }
+      if (azar() < .06) { const p = azar() * .95; poner(l.v, l.t + p * l.s * 1000, p, p + .01, 60 + azar() * 600, 0, azar() < .3 ? 'no_volvio' : 'volvio'); }
+      if (azar() < .008) { const p = azar() * .5; poner(l.v, l.t + p * l.s * 1000, p, p + .3, 1500 + azar() * 3000, 90); }
+    }
+  }))();
 }
 
 // Lo que escribió el equipo: por la API, como lo escribiría una persona. Las

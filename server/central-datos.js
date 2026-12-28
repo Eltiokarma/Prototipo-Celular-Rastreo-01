@@ -310,22 +310,31 @@ function horaDeSalida(dias) {
 }
 
 // ─── LA SEÑAL DE UNA RUTA ────────────────────────────────────
-// Se cachea como la historia y por lo mismo. Las pasadas se leen solo si hay
-// algún tramo: es la consulta más larga de las dos.
+// Se cachea como la historia y por lo mismo. Las pasadas son la consulta larga
+// (20 ms por ruta con cuatro meses juntados): se leen solo al abrir una ruta.
 function crearSenal(db, geometriaDe) {
-  const guardada = new Map();   // routeId → { en, desde, geo, r }
+  const guardada = new Map();   // routeId → { en, desde, geo, r, tramos }
   const cortes = db.prepare(`
     SELECT vehicleId, startedAt, endedAt, durationSec, latDesde, lngDesde, latHasta, lngHasta, progresoDesde, progresoHasta, presencia, recuperadas, cierre
     FROM huecos WHERE routeId = ? AND startedAt >= ?`);
   const pasadas = db.prepare(`
     SELECT celda, semana, SUM(pasadas) AS pasadas FROM ritmo WHERE routeId = ? AND variantId = ? AND largoM = ? GROUP BY celda, semana`);
-  return function senalDe(routeId) {
-    const desde = senales.desdeCuando(), geo = geometriaDe(routeId), g = guardada.get(routeId);
-    if (g && g.desde === desde && g.geo === geo && Date.now() - g.en < CACHE_HISTORIA_MS) return g.r;
-    const r = senales.analizar(cortes.all(routeId, desde), geo);
-    r.tramos = senales.conPasadas(r.tramos, r.tramos.length ? pasadas.all(routeId, geo.variantId, Math.round(geo.largoTotalM)) : [], desde);
-    guardada.set(routeId, { en: Date.now(), desde, geo, r });
-    return r;
+  function de(routeId) {
+    const desde = senales.desdeCuando(), geo = geometriaDe(routeId);
+    let g = guardada.get(routeId);
+    if (!g || g.desde !== desde || g.geo !== geo || Date.now() - g.en >= CACHE_HISTORIA_MS) {
+      g = { en: Date.now(), desde, geo, r: senales.analizar(cortes.all(routeId, desde), geo), tramos: null };
+      guardada.set(routeId, g);
+    }
+    return g;
+  }
+  return {
+    numeros: (routeId) => de(routeId).r,
+    tramos(routeId) {
+      const g = de(routeId);
+      if (!g.tramos) g.tramos = senales.conPasadas(g.r.tramos, g.r.tramos.length ? pasadas.all(routeId, g.geo.variantId, Math.round(g.geo.largoTotalM)) : [], g.desde);
+      return g.tramos;
+    },
   };
 }
 
@@ -336,7 +345,7 @@ function crearSenal(db, geometriaDe) {
 function crearCentral(db, { vivoDe, panelesDe, geometriaDe = () => null }) {
   crearTablas(db);
   const historia = crearHistoria(db);
-  const senalDe = crearSenal(db, geometriaDe);
+  const lasSenales = crearSenal(db, geometriaDe);
 
   // Las cooperativas que ya estaban entran solas, en servicio. Que una esté
   // suspendida se mira aparte y al momento (`suspendida`): guardarlo como
@@ -494,22 +503,22 @@ function crearCentral(db, { vivoDe, panelesDe, geometriaDe = () => null }) {
   // «Por combi al día» y no el total: una ruta de catorce combis suma más
   // cortes que una de cuatro sin tener peor señal.
   function numerosDeSenal(r) {
-    const s = senalDe(r.routeId), desde = diaDe(senales.desdeCuando());
+    const s = lasSenales.numeros(r.routeId), desde = diaDe(senales.desdeCuando());
     const combiDias = historia(r.routeId, vivoDe(r.routeId).objetivoMin).reduce((a, d) => a + (d.dia >= desde ? d.combis : 0), 0);
     return { cortes: s.cortes, sinConfirmar: s.sinConfirmar, largos: s.largos, tramos: s.tramos.length,
       porCombiDia: combiDias ? Math.round(s.segundos / combiDias) : null, segundos: s.segundos, combiDias };
   }
   function senal() {
-    return { desde: diaDe(senales.desdeCuando()), minCombis: senales.MIN_COMBIS,
+    return { desde: diaDe(senales.desdeCuando()), minCombis: senales.MIN_COMBIS, minCortes: senales.MIN_CORTES,
       rutas: rutasStmt.all().map(r => ({ routeId: r.routeId, nombre: r.name, cooperativa: r.cooperativa, trazado: !!geometriaDe(r.routeId), ...numerosDeSenal(r) })) };
   }
   function senalDeRuta(routeId) {
     const r = rutasStmt.all().find(x => x.routeId === routeId);
     if (!r) return { error: 'Esa ruta no existe', status: 404 };
-    const s = senalDe(routeId), geo = geometriaDe(routeId);
+    const s = lasSenales.numeros(routeId), geo = geometriaDe(routeId);
     const linea = (t) => t ? t.puntos.map(p => [p.lat, p.lng]) : [];
-    return { ok: true, desde: diaDe(senales.desdeCuando()), minCombis: senales.MIN_COMBIS, routeId, nombre: r.name, cooperativa: r.cooperativa,
-      ...numerosDeSenal(r), sinUbicar: s.sinUbicar, enTramos: s.enTramos, tramos: s.tramos,
+    return { ok: true, desde: diaDe(senales.desdeCuando()), minCombis: senales.MIN_COMBIS, minCortes: senales.MIN_CORTES, routeId, nombre: r.name, cooperativa: r.cooperativa,
+      ...numerosDeSenal(r), flota: vivoDe(routeId).flota, sinUbicar: s.sinUbicar, enTramos: s.enTramos, tramos: lasSenales.tramos(routeId),
       recorrido: geo ? { ida: linea(geo.ida), vuelta: linea(geo.vuelta) } : null };
   }
 
