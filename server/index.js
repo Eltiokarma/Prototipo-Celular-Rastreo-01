@@ -9716,7 +9716,17 @@ app.get('/consentimiento', (req, res) => {
 // mismo servidor atiende app.microstempo.com (el producto) y
 // microstempo.com (la vidriera), sin un hosting más que pagar y vigilar.
 // Sin la variable no cambia nada: la raíz sigue siendo la app.
-const LANDING_HTML = fs.readFileSync(path.join(__dirname, 'landing.html'), 'utf8');
+//
+// El botón de WhatsApp está escrito en la página adentro de un comentario
+// (<!--WHATSAPP … WHATSAPP-->). WHATSAPP_VENTAS, con el número y su código de
+// país («51987654321»; los espacios y el + no molestan), lo prende en los
+// dos lugares. Sin la variable, o con un número que no puede ser, el
+// comentario se borra y queda el correo: nunca un botón que no lleva a nada.
+const WHATSAPP_VENTAS = String(process.env.WHATSAPP_VENTAS || '').replace(/[\s+()-]/g, '');
+const HAY_WHATSAPP = /^[1-9]\d{9,14}$/.test(WHATSAPP_VENTAS);
+if (WHATSAPP_VENTAS && !HAY_WHATSAPP) console.warn('WHATSAPP_VENTAS no parece un número con código de país (51 y nueve dígitos): la landing sigue sin el botón');
+const LANDING_HTML = fs.readFileSync(path.join(__dirname, 'landing.html'), 'utf8')
+  .replace(/[ \t]*<!--WHATSAPP (.*?) WHATSAPP-->\n/g, (_, boton) => HAY_WHATSAPP ? boton.replace('{{NUMERO}}', WHATSAPP_VENTAS) + '\n' : '');
 const DOMINIOS_LANDING = String(process.env.DOMINIO_LANDING || '')
   .split(',').map(d => d.trim().toLowerCase()).filter(Boolean);
 app.get('/landing', (req, res) => {

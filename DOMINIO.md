@@ -31,6 +31,9 @@ La landing también se puede ver siempre en `/landing`.
 3. **Variables en Railway** (las nuevas en negrita):
    - **`DOMINIO_LANDING`** = `microstempo.com,www.microstempo.com`
    - **`CONTACTO_PRIVACIDAD`** = `soporte@microstempo.com`
+   - **`WHATSAPP_VENTAS`** = el celular de la empresa con el 51 adelante
+     (`51987654321`), cuando lo haya: prende el botón de WhatsApp de la
+     landing. Sin la variable, la landing muestra solo el correo
    - `TZ` = `America/Lima`
    - `TILES_RELEASE_URL` = `https://github.com/Eltiokarma/Prototipo-Celular-Rastreo-01/releases/download/mapa-propio`
 4. **Geoapify → panel → Allowed HTTP referrers**: agregar

@@ -102,6 +102,7 @@ function medir() {
   const [plano, comprimido] = await Promise.all([pedir('/landing/ciudad-celular.svg'), pedir('/landing/ciudad-celular.svg', undefined, { 'Accept-Encoding': 'gzip' })]);
   ok('los dibujos salen como SVG, y comprimidos a quien lo acepta', plano.tipo.startsWith('image/svg+xml') && plano.modo === '' && comprimido.modo === 'gzip'
     && zlib.gunzipSync(comprimido.cuerpo).equals(plano.cuerpo) && comprimido.cuerpo.length < 15_000, [plano.cuerpo.length, comprimido.cuerpo.length]);
+  ok('sin número no hay rastro del botón de WhatsApp', !/wa\.me|WHATSAPP-->|NUMERO/.test(enRuta.cuerpo.toString()));
   const compartir = await pedir('/landing/compartir.jpg');
   ok('la imagen de WhatsApp pesa menos de 300 kB', compartir.status === 200 && compartir.tipo === 'image/jpeg' && compartir.cuerpo.length < 300_000, compartir.cuerpo.length);
   const ajenos = await Promise.all(['/landing/LEEME.md', '/landing/..%2Findex.js', '/landing/%2e%2e%2fbase.js', '/landing/no-existe.webp'].map(r => pedir(r)));
@@ -143,6 +144,25 @@ function medir() {
     await pagina.screenshot({ path: `${S}/shots/landing-${ancho}.png`, fullPage: true });
     await ctx.close();
   }
+
+  console.log('\nCON EL NÚMERO DE WHATSAPP PUESTO');
+  servidor.kill(); await sleep(500);
+  await arrancar({ WHATSAPP_VENTAS: '+51 987 654 321' });
+  for (const [ancho, alto] of [[320, 640], [1280, 800]]) {
+    const ctx = await browser.newContext({ viewport: { width: ancho, height: alto } });
+    await interceptarHttps(ctx);
+    const pagina = await ctx.newPage();
+    await pagina.goto(`http://localhost:${P}/landing`, { waitUntil: 'networkidle' });
+    const enlaces = await pagina.$$eval('.wa', l => l.map(a => a.href));
+    ok(`a ${ancho} px, los dos botones abren el chat con ese número`, enlaces.length === 2 && enlaces.every(h => h.startsWith('https://wa.me/51987654321?text=')), enlaces);
+    const m = await pagina.evaluate(medir);
+    ok('entran, se leen y se pueden tocar', m.ancho <= 0 && m.afuera.length === 0 && m.tenues.length === 0 && m.toques.every(h => h >= 44), [m.ancho, m.afuera, m.tenues, m.toques]);
+    await pagina.screenshot({ path: `${S}/shots/landing-whatsapp-${ancho}.png` });
+    await ctx.close();
+  }
+  servidor.kill(); await sleep(500);
+  await arrancar({ WHATSAPP_VENTAS: '987 654 321' });
+  ok('un número sin código de país no prende el botón', !/wa\.me/.test((await pedir('/landing')).cuerpo.toString()));
 
   await browser.close();
   servidor.kill();
