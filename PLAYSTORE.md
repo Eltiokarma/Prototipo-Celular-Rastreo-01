@@ -5,7 +5,8 @@ asustar. Hoy el APK se instala por fuera de la tienda y Play Protect lo
 marca como de origen desconocido. Publicada en Play, el chofer la instala
 desde el mismo lugar que WhatsApp.
 
-**Al día el 28/12/2026, con la 0.3.9.** El grupo de choferes que la prueba
+**Al día el 28/12/2026, con la 0.3.10** y con las páginas de ayuda de Google
+leídas ese día. El grupo de choferes que la prueba
 (`PILOTO.md`) es el mismo que Google exige: se hacen las dos cosas juntas.
 
 ## Lo que te toca a ti, en orden
@@ -43,6 +44,16 @@ Lo que ya está en el repo (no hay que hacerlo de nuevo):
   primer plano. Los sumaban las librerías y la app no los usa. Desde la
   0.3.9, también el de «Teléfono»: el operador se lee sin él. Se ve en el
   manifiesto: `npx expo prebuild -p android` en una **copia** de `app/`.
+- **La política de privacidad, también adentro** (0.3.10): en la entrada y al
+  final del Perfil. Google la pide [en la ficha y en la app](https://support.google.com/googleplay/android-developer/answer/10144311).
+- **«Reportar» en cada mensaje ajeno del chat** (0.3.10). Google lo exige
+  [también a las apps de una sola empresa](https://support.google.com/googleplay/android-developer/answer/9876937).
+- **La marca de herramienta de la empresa** (0.3.10): `isMonitoringTool` =
+  `enterprise_management` (`app/plugins/monitoreo.js`). Google la pide a las apps
+  [con las que una empresa sigue a su gente](https://support.google.com/googleplay/android-developer/answer/12955211).
+  No nombra a las flotas, pero la central ve dónde está cada chofer: declararlo
+  es lo que corresponde. A cambio, Play Protect puede avisarle al chofer que
+  tiene una app de ese tipo. Es verdad y conviene contárselo antes.
 - **La versión de Android que pide Google**: desde el 31/08/2026, una app
   nueva tiene que apuntar a Android 16 (API 36). La nuestra ya lo hace, por
   React Native 0.81.
@@ -52,16 +63,25 @@ Lo que ya está en el repo (no hay que hacerlo de nuevo):
 ### 1 · Cuenta de desarrollador (~1 semana, una vez)
 
 1. [play.google.com/console](https://play.google.com/console) → cuenta
-   personal, **US$25 una sola vez**, con verificación de identidad
-   (documento) y de teléfono/correo.
-2. **La regla que marca el calendario**: una cuenta personal creada después
+   **personal**, **US$25 una sola vez**, con tarjeta a tu nombre que no sea
+   prepago. Nombre de desarrollador: `Micros Tempo`. Correo público:
+   `soporte@microstempo.com`.
+2. **Qué ve la gente** ([Google](https://support.google.com/googleplay/android-developer/answer/13628312)):
+
+   | Cuenta | Lo que sale en la tienda |
+   | --- | --- |
+   | Personal | Nombre de desarrollador, tu nombre legal, el país y el correo. La dirección, solo si cobras dentro de Google Play |
+   | Organización | Nombre de desarrollador, razón social, D-U-N-S, dirección, correo y teléfono |
+
+   Google recomienda la de organización para negocios, pero pide una empresa
+   con número D-U-N-S (hasta 30 días). **De personal a organización se puede
+   pasar después; al revés no** ([Google](https://support.google.com/googleplay/android-developer/answer/13634888)).
+3. **Verificar tu identidad** (documento) y **un teléfono Android de verdad**,
+   sin root y con Android 10 o más, desde la app Play Console.
+4. **La regla que marca el calendario**: una cuenta personal creada después
    del 13/11/2023 tiene que pasar una **prueba cerrada con 12 personas o más,
    inscritas 14 días seguidos**, antes de publicar en producción
-   ([ayuda de Google](https://support.google.com/googleplay/android-developer/answer/14151465)).
-   Una cuenta de **organización** pide un número D-U-N-S, que puede tardar
-   semanas; varias guías dicen que se salta la prueba, pero no lo encontré
-   dicho por Google. **Conviene la personal**: igual quieres a los choferes
-   probándola.
+   ([Google](https://support.google.com/googleplay/android-developer/answer/14151465)).
 
 ### 2 · El binario
 
@@ -94,36 +114,43 @@ Las que van a mirar con lupa en ésta:
 | --- | --- |
 | **Política de privacidad** | `https://app.microstempo.com/privacidad` |
 | **Ubicación en segundo plano** | Formulario con el texto de abajo y el **video** (YouTube, oculto) |
-| **Servicio en primer plano** | Declaración APARTE de la de ubicación en segundo plano (Android 14): tipo `location` (`FOREGROUND_SERVICE_LOCATION`), caso de uso «seguimiento de la unidad durante el turno», con el **mismo video**. Sin ésta, el AAB se rechaza aunque la de segundo plano esté aprobada |
+| **Servicio en primer plano** | Declaración APARTE de la de ubicación en segundo plano (Android 14): tipo `location` (`FOREGROUND_SERVICE_LOCATION`), el caso de uso está abajo, con el **mismo video**. Sin ésta, el AAB se rechaza aunque la de segundo plano esté aprobada |
 | **Seguridad de los datos** | Ver la tabla de abajo — tiene que decir lo mismo que `/privacidad` |
 | **Público objetivo** | 18+, no dirigida a niños |
 | **Acceso de la app** | La app entera pide cuenta: hay que dar un usuario y una clave que funcionen (abajo). Sin esto la rechazan sin mirarla |
 
-**El texto para la ubicación en segundo plano** (y el mismo sirve para el
-servicio en primer plano):
+**Ubicación en segundo plano.** Google evalúa **una sola función** y rechaza si
+nombras varias ([regla](https://support.google.com/googleplay/android-developer/answer/9799150)):
+por eso el texto habla solo de la separación entre combis (484 caracteres).
 
-> Micros Tempo es la app de trabajo del conductor de una empresa de
-> transporte. Durante el turno envía la ubicación de su unidad al mapa de su
-> central y mide en minutos la separación con las otras unidades de la misma
-> ruta. El celular va en el soporte o guardado, con la pantalla apagada: sin
-> la ubicación en segundo plano la unidad desaparece del mapa, la separación
-> de los demás conductores queda mal medida y una alerta de emergencia puede salir
-> sin posición. El conductor la inicia al salir a ruta y la termina al salir
-> de ruta. Una notificación permanente lo muestra mientras está activa.
+> La función es medir en vivo la separación entre las combis de una misma ruta. Durante el turno, el celular del conductor envía la ubicación de su unidad y cada conductor ve a cuántos minutos van la de adelante y la de atrás. Se maneja con la pantalla apagada: sin ubicación en segundo plano, la unidad desaparece y la separación de las demás queda mal medida. El conductor la inicia al salir a ruta y la termina al salir de ruta. Una notificación fija la muestra mientras está activa.
 
-**El video** (menos de un minuto, grabado en tu Poco con la grabadora de
-pantalla; empieza con la app recién instalada, para que pida los permisos):
+**Servicio en primer plano**, tipo ubicación. Caso de uso: «ubicación compartida
+que inicia el usuario» (seguimiento de un vehículo).
 
-1. Abres la app y entras con la cuenta de demostración.
-2. Sale «Tu ubicación, durante el turno». Déjala quieta **5 segundos** para
-   que se lea entera.
-3. Tocas **Ahora no**: se ve que la app sigue abierta y dice que falta el
-   permiso.
-4. Desde esa tarjeta vuelves a abrirla y tocas **Continuar**. Aparece la
-   pregunta de Android y eliges «Permitir todo el tiempo».
-5. Mantienes apretado el reloj y sales a ruta.
-6. Bloqueas la pantalla: se ve la notificación con la brecha.
-7. Desbloqueas, y sales de ruta.
+- Qué hace:
+
+> El conductor inicia el seguimiento de su unidad al salir a ruta y lo termina al salir de ruta. Mientras tanto, el servicio envía su ubicación para medir los minutos con las otras combis, con una notificación fija a la vista.
+
+- Qué pasa si se posterga o se corta:
+
+> Si el sistema lo posterga o lo corta, la unidad desaparece del mapa y los conductores de atrás y de adelante reciben una separación equivocada mientras manejan.
+
+**El video** (uno solo para los dos formularios; Google pide **30 segundos o
+menos**). En tu Poco, con la grabadora de pantalla y la app recién instalada.
+Escribe el usuario y la clave **antes** de grabar.
+
+| Segundo | Qué se ve |
+| --- | --- |
+| 0–2 | Tocas INGRESAR |
+| 2–9 | Sale «Tu ubicación, durante el turno». Déjala quieta: se tiene que poder leer |
+| 9–15 | «Continuar» y la pregunta de Android: «Permitir todo el tiempo» |
+| 15–20 | Mantienes apretado el reloj y sales a ruta: aparecen los minutos |
+| 20–27 | Bloqueas la pantalla y la prendes: la notificación sigue ahí, con la brecha |
+| 27–30 | Desbloqueas y sales de ruta |
+
+Súbelo a YouTube como **no listado**, sin música. Si te pasas unos segundos,
+corta los tiempos muertos, nunca la hoja de ubicación.
 
 **La cuenta del revisor.** En el panel de la central crea una empresa
 aparte, por ejemplo «Demostración», con una ruta dibujada, una combi y un
@@ -135,35 +162,55 @@ nombres de tu gente. En «Acceso de la app» pones el usuario, la clave y esto:
 > Juliaca (Perú) la pantalla dirá «Yendo a la ruta»: es lo normal, porque el
 > teléfono no está sobre el recorrido.
 
-**Las capturas** (2 como mínimo; mejor 4, verticales, de la app en tu
-teléfono con la cuenta de demostración): el reloj de la puerta, las brechas en
-ruta, el mapa y el Perfil. No sirven las del manual: son de la versión web.
+**Las capturas.** Cuatro, de la app en tu teléfono con la cuenta de demostración.
+Google acepta [de 2 a 8, y pide 4 de 1080 px o más](https://support.google.com/googleplay/android-developer/answer/9866151)
+para poder recomendar la app. No sirven las del manual: son de la versión web.
+
+1. **La ruta**, con los minutos de adelante y de atrás.
+2. **El mapa**, con las otras combis.
+3. **El reloj de la puerta**, antes de salir.
+4. **«Lo que Despacho ve de ti»**, en el Perfil.
+
+Para que haya minutos que mostrar hacen falta otras combis en la ruta. En tu PC,
+mientras sacas las capturas y el video, corre la flota de prueba contra la
+empresa de demostración: el comando está en `herramientas/README.md`. Tu teléfono
+entra como `DEMO-01`. La ruta de demostración tiene que pasar por donde estés, y
+la 1 y la 2 se sacan en los **primeros tres minutos**: después, quieto, la app
+te da por parado. Antes de sacarlas: modo «no molestar», batería cargada y ningún
+nombre real en pantalla.
 
 **Formulario de seguridad de los datos** (las respuestas, listas para
 copiar):
 
-- Recopila datos: **sí**. Comparte con terceros: **no**.
-- Datos cifrados en tránsito: **sí**. El usuario puede pedir borrado: **sí**.
-- Ubicación (precisa, en segundo plano): recopilada, **finalidad de la
-  app**, vinculada a la identidad, no opcional (es la función).
-  La **velocidad** sale de esa misma ubicación y entra en este renglón. Con
-  la caja negra prendida, la ubicación **se guarda** (72 horas; más si hubo un
-  SOS): responder que los datos **no** se procesan de forma efímera.
-- Información personal (nombre): recopilada, vinculada, no opcional.
-- Mensajes (chat), fotos, audio (notas de voz): recopilados, vinculados,
-  **opcionales** (el usuario decide mandarlos).
-- **Información y rendimiento de la app / Información del dispositivo**:
-  con cada envío de ubicación viajan el nivel de batería, si está
-  cargando, si hay ahorro de batería y la versión de la app (`POST /gps`,
-  `telefono`). Recopilados, vinculados, no opcionales, finalidad
-  «funcionalidad de la app» (explicar por qué una combi dejó de verse).
-  Se ven sólo como último valor, pero **se recopilan**: hay que declararlos.
-  Desde la 0.3.9 viaja también **si está con datos o con wifi y el operador
-  del chip**, que se **guarda** 120 días con cada corte de señal (para saber en
-  qué calles falla cada uno). Va en este mismo renglón, «Diagnóstico», y ahí
-  los datos **no** se procesan de forma efímera. No es «ID de dispositivo»:
-  no se leen el IMEI, el número ni el nombre del wifi.
-- Nada para publicidad ni analytics.
+- Recopila datos: **sí**. Comparte con terceros: **no** (Railway, Geoapify y Expo
+  son proveedores que trabajan para la app).
+- Datos cifrados en tránsito: **sí**. El usuario puede pedir que se borren:
+  **sí**, por su central o por `soporte@microstempo.com`.
+- La app **no permite crear cuentas**; se entra con la que crea la empresa.
+- Nada para publicidad. Ninguno se procesa «de forma efímera».
+
+| Tipo de dato | ¿Obligatorio? | Para qué | De dónde sale |
+| --- | --- | --- | --- |
+| Ubicación precisa | Sí | Función de la app | `POST /gps`; la velocidad entra acá. Con la caja negra prendida se guarda 72 horas o más |
+| Nombre | Sí | Función de la app, gestión de la cuenta | Lo carga la empresa; el alias, el chofer |
+| IDs de usuario | Sí | Función de la app, gestión de la cuenta | El usuario con el que entra |
+| Otros mensajes en la app | No | Función de la app | El chat |
+| Fotos | No | Función de la app | El chat |
+| Grabaciones de voz | No | Función de la app | Las notas de voz |
+| Interacciones con la app | Sí | Función de la app | Entradas, salidas a ruta, ausencias, SOS |
+| Diagnóstico | Sí | Función de la app | Batería, ahorro, versión, datos o wifi y operador del chip (120 días con cada corte) |
+| Registros de fallas | Sí | Estadísticas | Expo: el error si una actualización no abre |
+| IDs de dispositivo u otros | Sí | Función de la app, estadísticas | Expo: un identificador al azar de la instalación |
+
+Los dos de Expo los pide [su propia guía](https://docs.expo.dev/eas-update/store-privacy-declarations/).
+No se leen el IMEI, el número ni el nombre del wifi.
+
+**Lo demás de «Contenido de la app»:** anuncios, no; ID de publicidad, no;
+app de gobierno, no; funciones financieras, ninguna; salud, ninguna; noticias, no.
+
+**Clasificación de contenido:** categoría «Todos los demás tipos de app». Los
+usuarios se comunican entre sí: **sí** (el chat). Comparte la ubicación con otros
+usuarios: **sí** (el mapa). Todo lo demás: no.
 
 ### 4 · Prueba cerrada → producción
 
@@ -184,16 +231,13 @@ copiar):
 ### 5 · Textos de la ficha (borrador listo)
 
 - **Nombre** (30): `Micros Tempo`
-- **Descripción corta** (80): `Tu brecha, tu ruta y tu central. Para choferes de
-  empresas de transporte.`
-- **Descripción larga**:
+- **Descripción corta** (80): `Minutos con la combi de adelante, tu ruta y tu central. Para choferes.`
+- **Descripción larga** (4000; ésta tiene 1178). Dice qué ve la empresa y que
+  usa la ubicación en segundo plano: **las dos cosas las exige Google en la ficha**.
 
-> Micros Tempo es la app del conductor y del cobrador de las empresas de
-> transporte que usan nuestro control de flota.
+> Micros Tempo es la app de trabajo del conductor y del cobrador de las empresas de transporte que usan nuestro control de flota.
 >
-> Al salir a ruta, tu combi aparece en el mapa de tu central y ves en grande
-> lo que importa manejando: cuántos minutos te lleva la de adelante y cuántos
-> la de atrás.
+> Al salir a ruta, tu combi aparece en el mapa de tu central y ves en grande lo que importa manejando: a cuántos minutos va la de adelante y a cuántos la de atrás.
 >
 > • Marca tu salida en el reloj, con tu hora y tu combi.
 > • Avisos con sonido o vibración para apurar o aflojar, sin mirar la pantalla.
@@ -201,11 +245,13 @@ copiar):
 > • Botón SOS que se desliza, y los teléfonos de emergencia a un toque.
 > • Tus horas y tus vueltas, a la vista.
 >
-> Usa la ubicación en segundo plano solo durante el turno, para que tu combi
-> siga en el mapa con la pantalla apagada. Al salir de ruta, deja de enviarla.
+> Qué ve tu empresa
+> Durante el turno, tu empresa ve dónde está tu combi, a qué velocidad va, tus horas y tus vueltas. En tu Perfil tienes los mismos números que ella tiene de ti.
 >
-> Necesitas una cuenta creada por tu empresa de transporte. Si la tuya todavía no usa el
-> sistema, escríbenos a soporte@microstempo.com.
+> Tu ubicación
+> Micros Tempo usa tu ubicación también en segundo plano, con la pantalla apagada o la app cerrada, para medir la separación con las otras combis y mostrar la tuya en el mapa. Lo hace solo durante el turno, con una notificación siempre a la vista. Al salir de ruta deja de enviarla.
+>
+> Necesitas una cuenta creada por tu empresa de transporte. Si la tuya todavía no usa el sistema, escríbenos a soporte@microstempo.com.
 
 - **Categoría**: Mapas y navegación. **Correo**: `soporte@microstempo.com`.
 - **Imágenes**: `tienda/icono-512.png`, `tienda/grafico-1024x500.png` y tus

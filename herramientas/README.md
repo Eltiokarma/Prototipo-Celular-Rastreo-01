@@ -60,7 +60,10 @@ círculo inventado. Si no hay trazado, la herramienta lo dice y no arranca.
 | `--servidor` | `http://localhost:3001` | A qué servidor pegarle |
 | `--unidades` | `20` | Cuántas combis (tope 60) |
 | `--ruta` | `R-14` | Qué ruta recorren |
-| `--despacho` | `despacho99` | La clave de la cuenta DESPACHO |
+| `--usuario` | `DESPACHO` | Con qué cuenta de Despacho entra. La de otra empresa se llama distinto |
+| `--despacho` | `despacho99` | La clave de esa cuenta |
+| `--clave` | `flota1234` | La clave de los choferes que crea. Fuera de tu PC hay que poner una propia: la de siempre está en este repositorio, que es público |
+| `--telefono` | — | La combi que lleva un teléfono de verdad (`F-01`): crea su cuenta y no manda nada por ella |
 | `--gerencia` | — | `USUARIO:CLAVE` de una cuenta de gerencia de la misma empresa. Hace falta la primera vez: las combis las da de alta la gerencia, y sin combi el alta del chofer se rechaza. Se crea con `node server/empresa.js gerencia R14 GERENTE unaclavelarga` o desde el panel del creador |
 | `--cadencia` | `3000` | Cada cuántos ms reportan, como el teléfono |
 | `--prefijo` | `F` | Con qué letra se llaman (`F-01`, `F-02`…) |
@@ -95,6 +98,14 @@ La línea de estado lo va contando: `14 ok · 4 en terminal · 1 almorzando ·
 producción te deja veinte choferes inventados en la empresa y vueltas
 falsas en los informes. Por eso apunta a `localhost` por defecto y contra
 cualquier otra cosa exige `--si-en-serio`.
+
+**La empresa de demostración de Google Play** es el caso en que sí va contra
+el de verdad: una empresa aparte, con su propio Despacho, y tu teléfono con la
+app de siempre como una combi más (`PLAYSTORE.md` §3).
+
+```bash
+node herramientas/flota.js --si-en-serio --servidor https://app.microstempo.com --ruta DEMO-1 --prefijo DEMO --unidades 5 --telefono DEMO-01 --usuario despacho-demo --despacho SU-CLAVE --gerencia gerencia-demo:SU-CLAVE --clave UNA-CLAVE-NUEVA
+```
 
 Para probar en el teléfono contra un servidor local, la app tiene que apuntar
 ahí — con la IP de tu máquina en la wifi, porque **el celular no resuelve

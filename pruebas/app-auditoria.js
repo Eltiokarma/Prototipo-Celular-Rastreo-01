@@ -100,6 +100,18 @@ let servidor = null;
   const elegir = foto.slice(foto.indexOf('export async function elegirFoto'));
   ok('elegir una foto no pide permiso de galería (el selector del sistema no lo necesita)',
     !/pedirPermisoGaleria\(\)/.test(elegir.slice(0, elegir.indexOf('\n}'))));
+  // La marca de las apps que siguen el trabajo de una persona (PLAYSTORE.md §3)
+  const complemento = fs.readFileSync(RAIZ + '/app/plugins/monitoreo.js', 'utf8');
+  ok('la app se declara como herramienta de la empresa (isMonitoringTool)',
+    JSON.parse(fs.readFileSync(RAIZ + '/app/app.json', 'utf8')).expo.plugins.includes('./plugins/monitoreo') &&
+    /'isMonitoringTool', 'enterprise_management'/.test(complemento));
+  // Google Play (Datos del usuario): el enlace a la política tiene que estar
+  // también adentro de la app. Se ve sin cuenta y con cuenta.
+  const pantallas = fs.readFileSync(RAIZ + '/app/App.js', 'utf8');
+  const entrada = pantallas.slice(pantallas.indexOf('function Entrar('), pantallas.indexOf('function DiagnosticoGps('));
+  const perfil = pantallas.slice(pantallas.indexOf('function Perfil('));
+  ok('la política de privacidad se abre desde la entrada y desde el Perfil',
+    /Linking\.openURL\(SERVIDOR \+ '\/privacidad'\)/.test(pantallas) && /onPress=\{verPrivacidad\}/.test(entrada) && /onPress=\{verPrivacidad\}/.test(perfil));
 
   await sleep(300);
   console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTodo OK');

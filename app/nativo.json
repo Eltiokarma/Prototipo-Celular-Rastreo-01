@@ -1,5 +1,5 @@
 {
-  "version": "0.3.9",
+  "version": "0.3.10",
   "nombre": "Micros Tempo",
   "dependencias": {
     "expo": "~54.0.36",
@@ -70,7 +70,8 @@
         "icon": "./assets/notificacion-icono.png",
         "color": "#2580CF"
       }
-    ]
+    ],
+    "./plugins/monitoreo"
   ],
   "android": {
     "package": "com.microstempo.chofer",

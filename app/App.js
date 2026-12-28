@@ -35,7 +35,7 @@ import { cabeceraDeApp, avisoDeApp, actualizacionDe } from './version';
 import { tocaPreguntar } from './actualizacion';
 import { limpiarNotificacion, limpiarSiSinRol, remirarPermiso, pedirPermiso as pedirPermisoNotificaciones, alTocarDespacho, notificarFalta, quitarFalta } from './notificacion.js';
 import { construirHud, textoNotificacion, VIEJA_MS, estadoDeMiCombi, avisoDeMiCombi } from './hud';
-import { aMensaje, hilo, sinLeer, conTipoSos, TIPOS_SOS } from './chat';
+import { aMensaje, hilo, sinLeer, conTipoSos, TIPOS_SOS, MOTIVOS_REPORTE, sePuedeReportar, aQuienReportar, textoDeReporte } from './chat';
 import { margenes, margenBarra } from './margenes';
 import { esHorizontal, desplazamiento, indiceDestino, PANTALLAS, INICIAL } from './gestos';
 import * as mapa from './mapa';
@@ -1418,6 +1418,13 @@ function Aplicacion() {
           }
           return true;
         }}
+        onReportar={(m, motivo) => {
+          if (!cliente.current.mandarChat(textoDeReporte(m, motivo), { personal: true })) {
+            setAviso('Sin conexión: el reporte no salió, prueba de nuevo');
+            return false;
+          }
+          return true;
+        }}
         onVoz={(data, duration) => {
           // Ídem la nota de voz, que es peor: el chofer graba cuarenta
           // segundos, suelta, y no pasa nada.
@@ -1530,6 +1537,10 @@ function useVentana() {
 }
 
 // ═══════════════════════════════════════════════════════════════
+// Google Play pide que la política se pueda abrir desde adentro de la app, no
+// solo desde la ficha de la tienda. Es la misma página pública de siempre.
+const verPrivacidad = () => Linking.openURL(SERVIDOR + '/privacidad').catch(() => {});
+
 function Entrar({ servidor, aviso, central, onEntrar, clienteRef }) {
   const { s, C } = usarTema();
   const [usuario, setUsuario] = React.useState('');
@@ -1599,6 +1610,9 @@ function Entrar({ servidor, aviso, central, onEntrar, clienteRef }) {
           <Text style={s.emergenciaSinSesionTexto}>¿EMERGENCIA? LLAMAR A LA CENTRAL · {central}</Text>
         </Pressable>
       )}
+      <Pressable onPress={verPrivacidad} accessibilityRole="link" hitSlop={8} style={s.privacidad}>
+        <Text style={s.privacidadTexto}>Política de privacidad</Text>
+      </Pressable>
       <Text style={s.pie}>{servidor}{APP.versionCode ? ` · app ${APP.version} (${APP.versionCode})` : ''}</Text>
     </View>
   );
@@ -2799,6 +2813,7 @@ function Perfil({ sesion, diag, telefono, falta, onArreglar, onVerUbicacion, enc
       <Fila C={C} icono="grabar" texto="Grabar un recorrido" detalle="Cuando Despacho te lo pida" onPress={() => abrir('grabar')}
         valor={grabacion ? (grabacion.parada ? 'Sin enviar' : 'Grabando') : ''} />
       <Fila C={C} icono="soporte" texto="Soporte técnico" detalle={`Versión ${versionDe}`} onPress={() => abrir('soporte')} />
+      <Fila C={C} icono="candado" texto="Política de privacidad" detalle="Se abre en el navegador" onPress={verPrivacidad} />
     </Lista>
     <Boton C={C} tono={confirmarSalir ? 'peligro' : undefined}
       texto={!confirmarSalir ? 'Cerrar sesión' : enRuta ? '¿Seguro? También sales de ruta. Toca de nuevo' : '¿Seguro? Toca de nuevo'}
@@ -3413,10 +3428,50 @@ function Barra({ pantalla, noLeidos, onIr }) {
 // de la COMBI, Despacho y los que van arriba de ella (hoy y después); el
 // PERSONAL, sólo esta persona y Despacho, en la combi que sea. Chofer ↔
 // chofer privado no existe y eso lo decide el servidor, no esta pantalla.
-function Chat({ mensajes, canal, noLeidos, conectado, pantalla, aviso, onCanal, onEnviar, onVoz, onFoto, onIr }) {
+// «Reportar» un mensaje de otro: va a Despacho por el canal personal. Si el
+// mensaje es de Despacho, a soporte por correo, que es quien queda afuera.
+const SOPORTE = 'soporte@microstempo.com';
+function HojaReporte({ C, m, abajo, onReportar, onCerrar }) {
+  const [motivo, setMotivo] = React.useState('insulto');
+  const [enviado, setEnviado] = React.useState(false);
+  React.useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { onCerrar(); return true; });
+    return () => sub.remove();
+  }, [onCerrar]);
+  const aSoporte = () => Linking.openURL(`mailto:${SOPORTE}?subject=${encodeURIComponent('Reporte de un mensaje')}` +
+    `&body=${encodeURIComponent(textoDeReporte(m, motivo))}`).catch(() => {});
+  if (enviado) {
+    return (
+      <Hoja C={C} titulo="Reporte enviado" abajo={abajo} onCerrar={onCerrar}>
+        <Parrafo C={C}>Salió para Despacho. Queda en el canal PERSONAL, y por ahí te responden.</Parrafo>
+        <Boton C={C} tono="principal" texto="Entendido" onPress={onCerrar} />
+      </Hoja>
+    );
+  }
+  const porDespacho = aQuienReportar(m) === 'despacho';
+  return (
+    <Hoja C={C} titulo="Reportar este mensaje" abajo={abajo} onCerrar={onCerrar}>
+      <Parrafo C={C}>{m.quien} · {m.hora}</Parrafo>
+      <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+        {Object.entries(MOTIVOS_REPORTE).map(([id, texto]) => (
+          <Opcion key={id} C={C} texto={texto} puesta={motivo === id} onPress={() => setMotivo(id)} />
+        ))}
+      </View>
+      {porDespacho && (
+        <Boton C={C} tono="principal" texto="Enviar a Despacho"
+          onPress={() => { if (onReportar(m, motivo)) setEnviado(true); else onCerrar(); }} />
+      )}
+      <Boton C={C} tono={porDespacho ? undefined : 'principal'} texto="Escribir a soporte por correo" onPress={aSoporte} />
+    </Hoja>
+  );
+}
+
+function Chat({ mensajes, canal, noLeidos, conectado, pantalla, aviso, onCanal, onEnviar, onReportar, onVoz, onFoto, onIr }) {
   const { s, C } = usarTema();
   const [texto, setTexto] = React.useState('');
   const [verFoto, setVerFoto] = React.useState(null);
+  const [reportando, setReportando] = React.useState(null);   // el mensaje, o null
+  const cerrarReporte = React.useCallback(() => setReportando(null), []);
   const lista = React.useRef(null);
   const insets = useSafeAreaInsets();
   const margen = margenes(insets, { conBarra: true });
@@ -3469,9 +3524,17 @@ function Chat({ mensajes, canal, noLeidos, conectado, pantalla, aviso, onCanal, 
             m.propio && s.burbujaPropia,
             m.tono === 'sos' && s.burbujaSos,
             m.tono === 'despacho' && s.burbujaDespacho]}>
-            <Text style={s.burbujaQuien}>
-              {m.quien}{m.unidad ? ` · ${m.unidad}` : ''} · {m.hora}
-            </Text>
+            <View style={s.burbujaCabeza}>
+              <Text style={[s.burbujaQuien, { flexShrink: 1 }]}>
+                {m.quien}{m.unidad ? ` · ${m.unidad}` : ''} · {m.hora}
+              </Text>
+              {sePuedeReportar(m) && (
+                <Pressable onPress={() => { Keyboard.dismiss(); setReportando(m); }} hitSlop={14}
+                  accessibilityRole="button" accessibilityLabel={`Reportar el mensaje de ${m.quien}`}>
+                  <Text style={s.burbujaReportar}>Reportar</Text>
+                </Pressable>
+              )}
+            </View>
             {m.audio && <Reproducir uri={m.audio} etiqueta={m.texto} />}
             {m.imagen && (
               // Tocarla la abre entera: en la burbuja entra chica, y lo que
@@ -3525,6 +3588,7 @@ function Chat({ mensajes, canal, noLeidos, conectado, pantalla, aviso, onCanal, 
           <Text style={s.visorPie}>Toca para cerrar</Text>
         </Pressable>
       </Modal>
+      {reportando && <HojaReporte C={C} m={reportando} abajo={insets.bottom} onReportar={onReportar} onCerrar={cerrarReporte} />}
     </View>
   );
 }
@@ -3716,7 +3780,9 @@ function crearEstilos(C) { return StyleSheet.create({
   error: { color: C.rojoTexto, fontSize: 13, fontWeight: '700', marginTop: 14 },
   boton: { backgroundColor: C.brillante, borderRadius: 14, padding: 18, alignItems: 'center', marginTop: 26 },
   botonTexto: { color: C.sobreBrillante, fontSize: 20, fontWeight: '900', letterSpacing: 2 },
-  pie: { color: C.tenue, fontSize: 12, textAlign: 'center', marginTop: 20, fontFamily: 'monospace' },
+  privacidad: { minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 14 },
+  privacidadTexto: { color: C.blanco, fontSize: 15, textDecorationLine: 'underline' },
+  pie: { color: C.tenue, fontSize: 12, textAlign: 'center', marginTop: 8, fontFamily: 'monospace' },
   // Contorno, no relleno: es una llamada, no el SOS. El rojo lleno queda para
   // lo que dispara una alarma.
   emergenciaSinSesion: { borderWidth: 2, borderColor: C.rojo, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 10, alignItems: 'center', marginTop: 22 },
@@ -3983,6 +4049,8 @@ function crearEstilos(C) { return StyleSheet.create({
   burbujaPropia: { alignSelf: 'flex-end', backgroundColor: C.burbujaPropia },
   burbujaDespacho: { borderLeftWidth: 3, borderLeftColor: C.brillante },
   burbujaSos: { backgroundColor: C.burbujaSos, borderLeftWidth: 3, borderLeftColor: C.rojo },
+  burbujaCabeza: { flexDirection: 'row', justifyContent: 'space-between', gap: 14 },
+  burbujaReportar: { color: C.tenue, fontSize: 12, textDecorationLine: 'underline' },
   burbujaQuien: {
     fontFamily: 'monospace', fontSize: 12, letterSpacing: 0.5,
     color: C.cielo, marginBottom: 3,

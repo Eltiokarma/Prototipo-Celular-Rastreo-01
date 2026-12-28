@@ -49,7 +49,13 @@ const CLAVE_DESPACHO = opcion('despacho', process.env.DISPATCH_PASSWORD || 'desp
 // de gerencia de la misma cooperativa (panel del creador, o
 // `node server/empresa.js gerencia R14 GERENTE unaclavelarga`).
 const GERENCIA = opcion('gerencia', process.env.FLOTA_GERENCIA || '');
-const CLAVE_CHOFER = 'flota1234';
+// El Despacho de OTRA empresa (la de demostración) no se llama DESPACHO
+const USUARIO_DESPACHO = opcion('usuario', 'DESPACHO');
+const CLAVE_LOCAL = 'flota1234';
+const CLAVE_CHOFER = opcion('clave', CLAVE_LOCAL);
+// Una de las combis la lleva un teléfono de verdad: se crea su cuenta y la
+// herramienta no manda nada por ella. Sirve para ver TU app con flota alrededor.
+const TELEFONO = opcion('telefono', '').toUpperCase();
 const CADENCIA_MS = Number(opcion('cadencia', 3000));
 const PREFIJO = opcion('prefijo', 'F');
 // Acelera el RELOJ SIMULADO, no la cadencia: las posiciones salen igual cada
@@ -230,13 +236,19 @@ function crearUnidad(i, tramos) {
     console.log('Si de verdad quieres, repite el comando con  --si-en-serio\n');
     process.exit(1);
   }
+  // Este archivo es público: con la clave de siempre, cualquiera entraría
+  if (!/localhost|127\.0\.0\.1|192\.168\./.test(API) && CLAVE_CHOFER === CLAVE_LOCAL) {
+    console.log('Ese servidor NO es local y la clave de estas cuentas está en un repositorio público.');
+    console.log('Elige una con  --clave <clave>  (y usa la misma cada vez que lo corras).\n');
+    process.exit(1);
+  }
 
   const entrar = await pedir('/auth/login', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ user: 'DESPACHO', password: CLAVE_DESPACHO }),
+    body: JSON.stringify({ user: USUARIO_DESPACHO, password: CLAVE_DESPACHO }),
   });
   if (!entrar.ok) {
-    console.log(`No pude entrar como DESPACHO (${entrar.status}). Prueba con --despacho <clave>.`);
+    console.log(`No pude entrar como ${USUARIO_DESPACHO} (${entrar.status}). Prueba con --usuario <usuario> --despacho <clave>.`);
     process.exit(1);
   }
   const H = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + entrar.cuerpo.token };
@@ -297,6 +309,7 @@ function crearUnidad(i, tramos) {
       body: JSON.stringify({ user: u.id, password: CLAVE_CHOFER }),
     });
     if (!s.ok) { console.log(`  ${u.id}: no pudo entrar (${s.status})`); continue; }
+    if (u.id === TELEFONO) { console.log(`  ${u.id}: es la de tu teléfono. Entra en la app con ese usuario y la clave de --clave.`); continue; }
     u.token = s.cuerpo.token;
     u.sesion = s.cuerpo;
   }

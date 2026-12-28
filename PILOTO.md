@@ -40,6 +40,21 @@ pide Google Play (`PLAYSTORE.md` §4): 12 personas o más, 14 días seguidos.
 > pruebe dos semanas, gratis. ¿Te la enseño en tu celular cuando estés en el
 > paradero? Son diez minutos.
 
+**Cuando ya dijo que sí**, para entrar a la prueba de Google Play:
+
+> Hola, soy Karma. Ya puedes instalar Micros Tempo desde la Play Store:
+>
+> 1. Mándame el correo de Gmail que usas en tu celular.
+> 2. Te paso un enlace. Ábrelo en ese celular y acepta ser probador.
+> 3. Instálala desde ahí. Si tenías la anterior, desinstálala antes.
+>
+> Quédate inscrito los 14 días, aunque un día no salgas: Google los cuenta
+> seguidos. Es gratis. En ruta, tu empresa ve dónde está tu combi; cuando sales
+> de ruta, se deja de mandar.
+
+Junta los correos en una lista: se pega entera en Play Console (Prueba cerrada →
+Testers → Crear lista de correos).
+
 **En persona**, en este orden:
 
 1. Enséñale la pantalla de ruta y pregúntale: «¿Qué entiendes acá?». Cállate y

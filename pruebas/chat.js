@@ -150,6 +150,21 @@ console.log('\nSIN LEER');
   ok('un canal vacío da cero', sinLeer(ms, 'directo', 0) === 0);
 }
 
+console.log('\nREPORTAR UN MENSAJE (Google Play)');
+{
+  const { sePuedeReportar, aQuienReportar, textoDeReporte } = require('../app/chat.js');
+  const ajeno = aMensaje(crudo({ unitId: 'M-08', driverName: 'Rosa', text: 'una grosería' }), YO);
+  const mio = aMensaje(crudo({ unitId: 'M-12', vehicleId: 'M-12', text: 'x' }), YO);
+  const central = aMensaje(crudo({ unitId: 'DESPACHO', role: 'dispatch', text: 'x' }), YO);
+  ok('el de otro chofer se reporta a Despacho', sePuedeReportar(ajeno) && aQuienReportar(ajeno) === 'despacho');
+  ok('el propio no se reporta', sePuedeReportar(mio) === false);
+  ok('un SOS tampoco', sePuedeReportar({ ...ajeno, tono: 'sos' }) === false);
+  ok('el de Despacho va a soporte, no a Despacho', sePuedeReportar(central) && aQuienReportar(central) === 'soporte');
+  const t = textoDeReporte(ajeno, 'insulto');
+  ok('dice el motivo, quién y qué', /Insulta o amenaza/.test(t) && t.includes(ajeno.quien) && t.includes('una grosería'), t);
+  ok('uno larguísimo entra en el tope del chat', textoDeReporte({ ...ajeno, texto: 'a'.repeat(900) }, 'otro').length <= 500);
+}
+
 console.log('\nBORDES');
 {
   const vacio = aMensaje(crudo({ unitId: 'M-08' }), YO);

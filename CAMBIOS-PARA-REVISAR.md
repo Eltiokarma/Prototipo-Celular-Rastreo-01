@@ -3282,6 +3282,34 @@ conservan la palabra vieja.
 `creador-ui`, `central-ui`, `puertas`, `nativas`. **Manual:** sí, el texto y el
 PDF. Faltan las capturas.
 
+## 67. Lo que Google Play exige y faltaba (28/12). App 0.3.10
+
+**Por qué.** Karma quiere publicar la app. Al comparar la app con las reglas de
+Google, faltaban tres cosas por las que la podían rechazar.
+
+**Qué.**
+- **La política de privacidad se abre desde la app:** en la entrada y al final
+  del Perfil.
+- **«Reportar»** en cada mensaje ajeno del chat. Llega a Despacho como mensaje
+  personal; lo que escribió Despacho va a `soporte@microstempo.com`. No cambia
+  nada en el servidor.
+- **La marca de herramienta de la empresa** en el manifiesto de Android
+  (`app/plugins/monitoreo.js`). **Es nativo:** la versión pasa a 0.3.10 y pide
+  compilar; los teléfonos con la 0.3.9 dejan de recibir arreglos.
+- **La política dice qué recibe Expo** al repartir las actualizaciones.
+- **`herramientas/flota.js`** sirve para la empresa de demostración: entra con
+  otro Despacho, deja una combi para un teléfono de verdad y, fuera de la PC,
+  exige una clave propia.
+- **`PLAYSTORE.md`:** los textos y las respuestas, corregidos. Google evalúa una
+  sola función de ubicación y el video va en 30 segundos.
+
+**Mirar.** Play Protect puede avisar en el teléfono que la app es de monitoreo.
+La hoja de «Reportar» solo se ve en un teléfono. La política nueva no pide firmar
+de nuevo, pero falta que el abogado diga si Expo va en el contrato.
+
+**Pruebas.** `chat`, `app-auditoria`, `actualizacion`. **Manual:** sí, «Reportar»
+y la política en el Perfil.
+
 ## Para el manual
 
 **Del bloque 66 (28/12), pendiente:** volver a sacar las capturas de Gestión y
