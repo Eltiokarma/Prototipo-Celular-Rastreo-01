@@ -35,7 +35,7 @@ import { cabeceraDeApp, avisoDeApp, actualizacionDe } from './version';
 import { tocaPreguntar } from './actualizacion';
 import { limpiarNotificacion, limpiarSiSinRol, remirarPermiso, pedirPermiso as pedirPermisoNotificaciones, alTocarDespacho, notificarFalta, quitarFalta } from './notificacion.js';
 import { construirHud, textoNotificacion, VIEJA_MS, estadoDeMiCombi, avisoDeMiCombi } from './hud';
-import { aMensaje, hilo, sinLeer, conTipoSos, TIPOS_SOS } from './chat';
+import { aMensaje, hilo, sinLeer, conTipoSos, TIPOS_SOS, MOTIVOS_REPORTE, sePuedeReportar, aQuienReportar, textoDeReporte } from './chat';
 import { margenes, margenBarra } from './margenes';
 import { esHorizontal, desplazamiento, indiceDestino, PANTALLAS, INICIAL } from './gestos';
 import * as mapa from './mapa';
@@ -1414,6 +1414,13 @@ function Aplicacion() {
           // se descartaba (C10).
           if (!cliente.current.mandarChat(texto, { privado: canal === 'directo', personal: canal === 'personal' })) {
             setAviso('Sin conexión: el mensaje no salió, prueba de nuevo');
+            return false;
+          }
+          return true;
+        }}
+        onReportar={(m, motivo) => {
+          if (!cliente.current.mandarChat(textoDeReporte(m, motivo), { personal: true })) {
+            setAviso('Sin conexión: el reporte no salió, prueba de nuevo');
             return false;
           }
           return true;
@@ -3421,10 +3428,50 @@ function Barra({ pantalla, noLeidos, onIr }) {
 // de la COMBI, Despacho y los que van arriba de ella (hoy y después); el
 // PERSONAL, sólo esta persona y Despacho, en la combi que sea. Chofer ↔
 // chofer privado no existe y eso lo decide el servidor, no esta pantalla.
-function Chat({ mensajes, canal, noLeidos, conectado, pantalla, aviso, onCanal, onEnviar, onVoz, onFoto, onIr }) {
+// «Reportar» un mensaje de otro: va a Despacho por el canal personal. Si el
+// mensaje es de Despacho, a soporte por correo, que es quien queda afuera.
+const SOPORTE = 'soporte@microstempo.com';
+function HojaReporte({ C, m, abajo, onReportar, onCerrar }) {
+  const [motivo, setMotivo] = React.useState('insulto');
+  const [enviado, setEnviado] = React.useState(false);
+  React.useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { onCerrar(); return true; });
+    return () => sub.remove();
+  }, [onCerrar]);
+  const aSoporte = () => Linking.openURL(`mailto:${SOPORTE}?subject=${encodeURIComponent('Reporte de un mensaje')}` +
+    `&body=${encodeURIComponent(textoDeReporte(m, motivo))}`).catch(() => {});
+  if (enviado) {
+    return (
+      <Hoja C={C} titulo="Reporte enviado" abajo={abajo} onCerrar={onCerrar}>
+        <Parrafo C={C}>Salió para Despacho. Queda en el canal PERSONAL, y por ahí te responden.</Parrafo>
+        <Boton C={C} tono="principal" texto="Entendido" onPress={onCerrar} />
+      </Hoja>
+    );
+  }
+  const porDespacho = aQuienReportar(m) === 'despacho';
+  return (
+    <Hoja C={C} titulo="Reportar este mensaje" abajo={abajo} onCerrar={onCerrar}>
+      <Parrafo C={C}>{m.quien} · {m.hora}</Parrafo>
+      <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+        {Object.entries(MOTIVOS_REPORTE).map(([id, texto]) => (
+          <Opcion key={id} C={C} texto={texto} puesta={motivo === id} onPress={() => setMotivo(id)} />
+        ))}
+      </View>
+      {porDespacho && (
+        <Boton C={C} tono="principal" texto="Enviar a Despacho"
+          onPress={() => { if (onReportar(m, motivo)) setEnviado(true); else onCerrar(); }} />
+      )}
+      <Boton C={C} tono={porDespacho ? undefined : 'principal'} texto="Escribir a soporte por correo" onPress={aSoporte} />
+    </Hoja>
+  );
+}
+
+function Chat({ mensajes, canal, noLeidos, conectado, pantalla, aviso, onCanal, onEnviar, onReportar, onVoz, onFoto, onIr }) {
   const { s, C } = usarTema();
   const [texto, setTexto] = React.useState('');
   const [verFoto, setVerFoto] = React.useState(null);
+  const [reportando, setReportando] = React.useState(null);   // el mensaje, o null
+  const cerrarReporte = React.useCallback(() => setReportando(null), []);
   const lista = React.useRef(null);
   const insets = useSafeAreaInsets();
   const margen = margenes(insets, { conBarra: true });
@@ -3477,9 +3524,17 @@ function Chat({ mensajes, canal, noLeidos, conectado, pantalla, aviso, onCanal, 
             m.propio && s.burbujaPropia,
             m.tono === 'sos' && s.burbujaSos,
             m.tono === 'despacho' && s.burbujaDespacho]}>
-            <Text style={s.burbujaQuien}>
-              {m.quien}{m.unidad ? ` · ${m.unidad}` : ''} · {m.hora}
-            </Text>
+            <View style={s.burbujaCabeza}>
+              <Text style={[s.burbujaQuien, { flexShrink: 1 }]}>
+                {m.quien}{m.unidad ? ` · ${m.unidad}` : ''} · {m.hora}
+              </Text>
+              {sePuedeReportar(m) && (
+                <Pressable onPress={() => { Keyboard.dismiss(); setReportando(m); }} hitSlop={14}
+                  accessibilityRole="button" accessibilityLabel={`Reportar el mensaje de ${m.quien}`}>
+                  <Text style={s.burbujaReportar}>Reportar</Text>
+                </Pressable>
+              )}
+            </View>
             {m.audio && <Reproducir uri={m.audio} etiqueta={m.texto} />}
             {m.imagen && (
               // Tocarla la abre entera: en la burbuja entra chica, y lo que
@@ -3533,6 +3588,7 @@ function Chat({ mensajes, canal, noLeidos, conectado, pantalla, aviso, onCanal, 
           <Text style={s.visorPie}>Toca para cerrar</Text>
         </Pressable>
       </Modal>
+      {reportando && <HojaReporte C={C} m={reportando} abajo={insets.bottom} onReportar={onReportar} onCerrar={cerrarReporte} />}
     </View>
   );
 }
@@ -3993,6 +4049,8 @@ function crearEstilos(C) { return StyleSheet.create({
   burbujaPropia: { alignSelf: 'flex-end', backgroundColor: C.burbujaPropia },
   burbujaDespacho: { borderLeftWidth: 3, borderLeftColor: C.brillante },
   burbujaSos: { backgroundColor: C.burbujaSos, borderLeftWidth: 3, borderLeftColor: C.rojo },
+  burbujaCabeza: { flexDirection: 'row', justifyContent: 'space-between', gap: 14 },
+  burbujaReportar: { color: C.tenue, fontSize: 12, textDecorationLine: 'underline' },
   burbujaQuien: {
     fontFamily: 'monospace', fontSize: 12, letterSpacing: 0.5,
     color: C.cielo, marginBottom: 3,

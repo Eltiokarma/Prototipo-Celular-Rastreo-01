@@ -104,4 +104,32 @@ function sinLeer(mensajes, canal, vistoHasta = 0) {
   return mensajes.filter(m => m.canal === canal && !m.propio && m.timestamp > vistoHasta).length;
 }
 
-module.exports = { aMensaje, hilo, sinLeer, hora, conTipoSos, TIPOS_SOS };
+// ─── REPORTAR UN MENSAJE ─────────────────────────────────────
+// Google Play lo exige adentro de la app también cuando el chat es sólo de la
+// gente de una empresa. El reporte es un mensaje PERSONAL a Despacho: llega
+// solo a ellos, con lo que hace falta para ubicar el mensaje, y desde ahí lo
+// guardan como evidencia. No hace falta nada nuevo en el servidor.
+const MOTIVOS_REPORTE = {
+  insulto: 'Insulta o amenaza',
+  acoso: 'Acoso o contenido sexual',
+  otro: 'Otro problema',
+};
+const MAX_MENSAJE = 500;   // el tope del campo del chat
+
+// Lo de Despacho no se le reporta a Despacho, lo propio tampoco, y un SOS es
+// una emergencia: ahí la palabra «reportar» confunde.
+const sePuedeReportar = (m) => !!m && !m.propio && m.tono !== 'sos';
+const aQuienReportar = (m) => (m && m.tono === 'despacho' ? 'soporte' : 'despacho');
+
+function textoDeReporte(m, motivo) {
+  const cabeza = `REPORTE · ${MOTIVOS_REPORTE[motivo] || MOTIVOS_REPORTE.otro}. ` +
+    `Mensaje de ${m.quien}${m.unidad ? ` (${m.unidad})` : ''}, ${m.hora}: `;
+  const queda = MAX_MENSAJE - cabeza.length - 3;
+  const dicho = String(m.texto || '');
+  return `${cabeza}«${dicho.length > queda ? dicho.slice(0, queda) + '…' : dicho}»`;
+}
+
+module.exports = {
+  aMensaje, hilo, sinLeer, hora, conTipoSos, TIPOS_SOS,
+  MOTIVOS_REPORTE, sePuedeReportar, aQuienReportar, textoDeReporte,
+};
