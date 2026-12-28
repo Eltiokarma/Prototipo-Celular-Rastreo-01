@@ -46,9 +46,9 @@ const cadena = (v, max) => typeof v === 'string' && v.length <= max ? v : '';
 
 const huella = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
 
-function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCreador }) {
+function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, geometriaDe, rutaDelCreador }) {
   const BASE = baseDelPortal(rutaDelCreador);
-  const central = crearCentral(db, { vivoDe, panelesDe });
+  const central = crearCentral(db, { vivoDe, panelesDe, geometriaDe });
   // Contra quién comparar cuando el usuario no existe, para que tarde lo mismo
   const NADIE = hashPassword(crypto.randomBytes(16).toString('hex'));
 
@@ -216,6 +216,10 @@ function montarCentral(app, { db, audit, origenDe, vivoDe, panelesDe, rutaDelCre
     res.json({ ...foto, pendientes: central.pendientes(req.cuenta), cuenta: req.cuenta, equipo: elEquipo() });
   });
   app.get(BASE + '/rutas/:routeId', requiereCentral, (req, res) => mandar(res, central.ruta(String(req.params.routeId))));
+
+  // Dónde se quedan sin señal: todas las rutas en números, y una con su mapa
+  app.get(BASE + '/senal', requiereCentral, (req, res) => res.json(central.senal()));
+  app.get(BASE + '/senal/:routeId', requiereCentral, (req, res) => mandar(res, central.senalDeRuta(String(req.params.routeId))));
 
   // ─── EL PARTE ──────────────────────────────────────────────
   app.get(BASE + '/partes', requiereCentral, (req, res) => {

@@ -106,6 +106,7 @@ app.use((req, res, next) => {
 const { crearIndiceUnidades } = require('./indice-unidades');
 const { crearDetectorDeParada } = require('./parada');
 const { crearRitmo, mediana, CELDA_M } = require('./ritmo');
+const { puntoEnMetros } = require('./senal');
 const velocidad = require('./velocidad');
 const { crearDetectorDeFarsa } = require('./farsa');
 const {
@@ -4570,15 +4571,6 @@ app.get('/admin/anomalias', requireDispatch, (req, res) => {
 const MIN_PASADAS = Number(process.env.RITMO_MIN_PASADAS || 5);
 const RITMO_DIAS = 28;
 const DOW_DE = { lab: '1,2,3,4,5', sab: '6', dom: '0' };
-function puntoEnMetros(geo, m) {
-  const tramo = m > geo.ida.largoM && geo.vuelta ? geo.vuelta : geo.ida;
-  const resto = tramo === geo.vuelta ? m - geo.ida.largoM : m;
-  let i = 1;
-  while (i < tramo.acumulado.length - 1 && tramo.acumulado[i] < resto) i++;
-  const a = tramo.puntos[i - 1], b = tramo.puntos[i], d = tramo.acumulado[i] - tramo.acumulado[i - 1];
-  const f = d > 0 ? Math.max(0, Math.min(1, (resto - tramo.acumulado[i - 1]) / d)) : 0;
-  return { lat: +(a.lat + (b.lat - a.lat) * f).toFixed(5), lng: +(a.lng + (b.lng - a.lng) * f).toFixed(5) };
-}
 app.get('/admin/ritmo', requireDispatch, (req, res) => {
   const routeId = String(req.query.ruta || req.scope || '');
   if (!rutaDeEmpresa(routeId, req.empresa) || (req.scope && req.scope !== routeId)) {
@@ -9277,7 +9269,7 @@ const rutaDelCreador = montarPanelDelCreador(app, {
 // no hay quién las cree, así que tampoco se monta y /central no existe.
 const central = rutaDelCreador ? montarCentral(app, {
   db, audit, origenDe, rutaDelCreador,
-  vivoDe: conteosDeRuta,
+  vivoDe: conteosDeRuta, geometriaDe,
   // Cuántos paneles de Despacho de esa cooperativa están conectados ahora
   panelesDe: (companyId) => {
     let n = 0;
