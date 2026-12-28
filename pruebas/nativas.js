@@ -43,6 +43,8 @@ const ESPERADO = {
   'expo-asset':        '~12.0.13',
   'expo-audio':        '~1.1.1',
   'expo-battery':      '~10.0.8',
+  // Con qué operador se corta la señal (28/12): del bundledNativeModules.json de expo@54.0.36
+  'expo-cellular':     '~8.0.8',
   'expo-dev-client':   '~6.0.21',
   'expo-file-system':  '~19.0.23',
   'expo-image-manipulator': '~14.0.8',
@@ -50,6 +52,7 @@ const ESPERADO = {
   // La pantalla de batería de la app (23/12): del bundledNativeModules.json de expo@54.0.36
   'expo-intent-launcher': '~13.0.8',
   'expo-location':     '~19.0.8',
+  'expo-network':      '~8.0.8',
   'expo-secure-store': '~15.0.8',
   'expo-splash-screen': '~31.0.13',
   'expo-status-bar':   '~3.0.9',
@@ -1050,8 +1053,8 @@ const pruebaTarea = (async () => {
   const RA = RAIZ + '/app/';
   const fuente = require('fs').readFileSync(RA + 'gps/servicio.js', 'utf8')
     .replace(/^import .*$/gm, '').replace(/^export (async function|function|const|let)/gm, '$1');
-  const armar = () => {
-    const r = { tarea: null, xhr: null, disco: { sesion: JSON.stringify({ token: 'tA' }), servidor: 'http://x', presencia: 'ruta' },
+  const armar = (modulos = {}) => {
+    const r = { tarea: null, xhr: null, cuerpo: null, disco: { sesion: JSON.stringify({ token: 'tA' }), servidor: 'http://x', presencia: 'ruta' },
                 lecturaPresencia: null, diferirPresencia: false, brechas: 0, sinSenal: 0, grabaciones: 0 };
     const SecureStore = {
       getItemAsync: (k) => (k === 'presencia' && r.diferirPresencia
@@ -1059,7 +1062,7 @@ const pruebaTarea = (async () => {
         : Promise.resolve(r.disco[k] ?? null)),
       setItemAsync: async (k, v) => { r.disco[k] = v; }, deleteItemAsync: async (k) => { delete r.disco[k]; },
     };
-    class XHR { open() {} setRequestHeader() {} send() { r.xhr = this; } abort() {} }
+    class XHR { open() {} setRequestHeader() {} send(cuerpo) { r.xhr = this; r.cuerpo = cuerpo; } abort() {} }
     const env = {
       Location: { Accuracy: { High: 4 }, hasStartedLocationUpdatesAsync: async () => true, startLocationUpdatesAsync: async () => {}, stopLocationUpdatesAsync: async () => {} },
       TaskManager: { defineTask: (n, fn) => { r.tarea = fn; }, isTaskRegisteredAsync: async () => true, unregisterTaskAsync: async () => {} },
@@ -1074,6 +1077,8 @@ const pruebaTarea = (async () => {
       crearGrabador: require(RA + 'grabador.js').crearGrabador,
       ...require(RA + 'version.js'),
       Updates: { updateId: null, createdAt: null, isEmbeddedLaunch: true },
+      crearLectorDeRed: require(RA + 'red.js').crearLectorDeRed,
+      requireOptionalNativeModule: (nombre) => modulos[nombre] || null,
       XMLHttpRequest: XHR,
     };
     const m = new Function(...Object.keys(env), fuente + '\nreturn { limpiarSesion, diagnostico };')(...Object.values(env));
@@ -1087,7 +1092,16 @@ const pruebaTarea = (async () => {
   // Control: sin cambio de sesión, la brecha SÍ se publica
   { const { r } = armar();
     const corrida = r.tarea(pos()); await hasta(() => r.xhr); responder(r.xhr, cuerpoOk); await corrida; await tic();
-    ok('control: misma sesión, la brecha se publica', r.brechas === 1, r); }
+    ok('control: misma sesión, la brecha se publica', r.brechas === 1, r);
+    ok('una APK sin los módulos de la red manda el teléfono como siempre', JSON.parse(r.cuerpo).telefono.origen === 'app' && !('red' in JSON.parse(r.cuerpo).telefono), JSON.parse(r.cuerpo).telefono); }
+  // El operador (28/12): el primer envío sale sin esperarlo, el segundo lo lleva
+  { const { r } = armar({
+      ExpoCellular: { getMobileCountryCodeAsync: async () => '716', getMobileNetworkCodeAsync: async () => '10' },
+      ExpoNetwork: { getNetworkStateAsync: async () => ({ type: 'CELLULAR' }) } });
+    const enviar = async () => { r.xhr = null; const corrida = r.tarea(pos()); await hasta(() => r.xhr); const c = JSON.parse(r.cuerpo); responder(r.xhr, {}); await corrida; await tic(); return c; };
+    const uno = await enviar(); await new Promise(res => setTimeout(res, 5)); const dos = await enviar();
+    ok('el operador viaja con las posiciones, sin demorar la primera',
+       uno.posiciones.length === 1 && !uno.telefono.red && JSON.stringify(dos.telefono.red) === '{"tipo":"movil","operador":"71610"}' && dos.telefono.bateria === 0.8, [uno.telefono, dos.telefono]); }
   // 1 · éxito: A espera leer la presencia → sale A → termina la lectura
   { const { limpiarSesion, r } = armar();
     const corrida = r.tarea(pos()); await hasta(() => r.xhr);

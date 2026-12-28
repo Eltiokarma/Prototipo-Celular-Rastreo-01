@@ -75,6 +75,9 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
   ok('con el contacto, y sin marcadores sueltos', html.includes('soporte@ejemplo.pe') && !/__[A-Z]+__/.test(html.replace(/<!--[\s\S]*?-->/g, '')));
   ok('sin scripts: es un documento', !/<script/i.test(html));
   ok('en el papel va la dirección entera de la política', html.includes(`http://localhost:${P}/privacidad`));
+  // Lo que la app 0.3.9 manda y queda guardado con cada corte (28/12)
+  const politica = await fetch(`http://localhost:${P}/privacidad`).then(r => r.text());
+  ok('el formulario y la política dicen que se guarda el operador del chip', /operador del\s+chip/.test(html) && /Con qué operador se cortó la señal/.test(politica));
   ok('dice lo de la pantalla apagada, lo de salir a ruta solo y lo de los servidores afuera',
      /pantalla apagada/.test(html) && /salga a ruta por mí/.test(html) && /fuera del Perú/.test(html));
   ok('cada autorización es una casilla aparte', (html.match(/class="casilla"/g) || []).length >= 3);

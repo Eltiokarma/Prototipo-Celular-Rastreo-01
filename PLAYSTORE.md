@@ -5,7 +5,7 @@ asustar. Hoy el APK se instala por fuera de la tienda y Play Protect lo
 marca como de origen desconocido. Publicada en Play, el chofer la instala
 desde el mismo lugar que WhatsApp.
 
-**Al día el 23/12/2026, con la 0.3.8.** El grupo de choferes que la prueba
+**Al día el 28/12/2026, con la 0.3.9.** El grupo de choferes que la prueba
 (`PILOTO.md`) es el mismo que Google exige: se hacen las dos cosas juntas.
 
 ## Lo que te toca a ti, en orden
@@ -40,7 +40,8 @@ Lo que ya está en el repo (no hay que hacerlo de nuevo):
   el orden que exige Google. No recortar ese texto.
 - **Los permisos de más, bloqueados** (0.3.8): la galería, el
   almacenamiento, «mostrar sobre otras apps» y la reproducción de medios en
-  primer plano. Los sumaban las librerías y la app no los usa. Se ve en el
+  primer plano. Los sumaban las librerías y la app no los usa. Desde la
+  0.3.9, también el de «Teléfono»: el operador se lee sin él. Se ve en el
   manifiesto: `npx expo prebuild -p android` en una **copia** de `app/`.
 - **La versión de Android que pide Google**: desde el 31/08/2026, una app
   nueva tiene que apuntar a Android 16 (API 36). La nuestra ya lo hace, por
@@ -157,6 +158,11 @@ copiar):
   `telefono`). Recopilados, vinculados, no opcionales, finalidad
   «funcionalidad de la app» (explicar por qué una combi dejó de verse).
   Se ven sólo como último valor, pero **se recopilan**: hay que declararlos.
+  Desde la 0.3.9 viaja también **si está con datos o con wifi y el operador
+  del chip**, que se **guarda** 120 días con cada corte de señal (para saber en
+  qué calles falla cada uno). Va en este mismo renglón, «Diagnóstico», y ahí
+  los datos **no** se procesan de forma efímera. No es «ID de dispositivo»:
+  no se leen el IMEI, el número ni el nombre del wifi.
 - Nada para publicidad ni analytics.
 
 ### 4 · Prueba cerrada → producción

@@ -10,11 +10,18 @@ se reconectan solas). Conviene hacerlo fuera de hora pico.
 
 ---
 
-## 0. Lo de ahora (23/12): Google Play y el primer grupo
+## 0. Lo de ahora (28/12): Google Play y el primer grupo
 
-- [ ] **Instalar la 0.3.8** en tus teléfonos: `compilar-app.bat` → [3] para el
-      tuyo, [1] para los choferes que ya tengan la APK. Los que se queden en la
-      0.3.7 ya no reciben arreglos.
+- [ ] **Instalar la 0.3.9** en tus teléfonos: `compilar-app.bat` → [3] para el
+      tuyo, [1] para los choferes que ya tengan la APK. Los que se queden en
+      una anterior ya no reciben arreglos.
+- [ ] **Comprobar el operador en la 0.3.9** (dos chips, si tienes): sal a ruta,
+      espera dos minutos, pon modo avión otros dos y quítalo. En Despacho baja
+      la planilla de señal: ese corte tiene que decir «datos del chip» y el
+      operador del chip que usas para datos.
+- [ ] **El consentimiento cambió** (versión del 28/12/2026): dice que cada
+      corte guarda el operador del chip. Quien firmó una anterior aparece como
+      pendiente en Despacho → Personas; que firme antes de instalar la 0.3.9.
 - [ ] **Conectar `app.microstempo.com`** (`DOMINIO.md`, pasos 1 a 5).
 - [ ] **Google Play**: la lista de ocho pasos está al empezar `PLAYSTORE.md`.
 - [ ] **Hablar con los choferes**: a quién, qué decirles y qué anotar, en

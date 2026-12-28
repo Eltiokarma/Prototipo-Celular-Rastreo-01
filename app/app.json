@@ -2,7 +2,7 @@
   "expo": {
     "name": "Micros Tempo",
     "slug": "coop-r14",
-    "version": "0.3.8",
+    "version": "0.3.9",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -46,7 +46,8 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.READ_PHONE_STATE"
       ]
     },
     "plugins": [

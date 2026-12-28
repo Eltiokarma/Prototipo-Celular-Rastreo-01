@@ -35,6 +35,8 @@ import { avisar } from '../sonidos.js';
 import { alertaDesdeRespuesta } from '../hud.js';
 import { crearGrabador } from '../grabador.js';
 import { cabeceraDeApp, actualizacionDe } from '../version.js';
+import { crearLectorDeRed } from '../red.js';
+import { requireOptionalNativeModule } from 'expo';
 import * as Updates from 'expo-updates';
 
 // Qué APK es éste, para que el servidor lo anote con cada envío: el que
@@ -46,6 +48,19 @@ const CABECERA_APP = cabeceraDeApp({
 });
 
 export const TAREA_GPS = 'coop-r14-gps';
+
+// Con qué operador salen los datos (28/12): ver app/red.js. Los módulos se
+// piden por su nombre y no con `import … from 'expo-cellular'` A PROPÓSITO:
+// ese archivo, apenas se importa, lee el operador como constante, y con un
+// chip a medio registrar esa lectura revienta. Acá arriba, un import que
+// revienta es la app que no abre. Pedido así, si falla queda en blanco, y si
+// la APK no trae el módulo es `null`.
+const redDelTelefono = crearLectorDeRed({
+  celular: requireOptionalNativeModule('ExpoCellular'),
+  conexion: requireOptionalNativeModule('ExpoNetwork'),
+  // Para comprobar con `adb logcat` qué chip dice el teléfono
+  alCambiar: (r) => console.log(`[red] ${r.tipo || 'sin saber'} ${r.operador || 'sin operador'}`),
+});
 
 // La salud del teléfono para Despacho (PENDIENTES 0.4, 03/11): batería, si
 // está cargando, y si Android le aplica ahorro de batería a la app —la causa
@@ -77,7 +92,8 @@ function saludDelTelefono() {
       telefonoLeidoEn = Date.now();
     }).finally(() => { leyendoTelefono = false; });
   }
-  return telefono;
+  const red = redDelTelefono();
+  return red ? { ...telefono, red } : telefono;
 }
 
 // Dónde quedan guardados el token y el servidor. Tienen que estar en disco y

@@ -70,7 +70,7 @@ servidor). Preguntas concretas:
       están en `para-el-abogado.pdf`, de la 13 a la 18. **No prenderla en
       ninguna cooperativa antes de esta reunión.**
 - [ ] Revisar y ajustar `contrato-encargo.md` y el texto de `/consentimiento`
-      (la versión vigente es la del **22/12/2026**: quien firmó una anterior
+      (la versión vigente es la del **28/12/2026**: quien firmó una anterior
       tiene que firmar la nueva).
 
 ### 2. Cada cooperativa inscribe su banco de datos
@@ -199,7 +199,7 @@ Para la reunión con el abogado, lleva impresos (o mándale) los PDF:
 |---|---|---|
 | `para-el-abogado.pdf` | **Empezar por acá.** El sistema explicado sin tecnicismos y las 18 preguntas a contestar | — |
 | `contrato-encargo.pdf` | El contrato de encargo con cada cooperativa (borrador) | La cooperativa y tú |
-| `consentimiento.pdf` | El formulario de consentimiento, versión 2026-12-22 | Cada chofer y cobrador, y la cooperativa |
+| `consentimiento.pdf` | El formulario de consentimiento, versión 2026-12-28 | Cada chofer y cobrador, y la cooperativa |
 | `politica-privacidad.pdf` | La política de privacidad que publica la app (`/privacidad`) | — |
 | `registro-consentimientos.pdf` | La hoja donde la cooperativa anota quién firmó y quién lo retiró | El responsable de la cooperativa |
 | `solicitud-derechos.pdf` | El formulario para pedir acceso, rectificación, cancelación, oposición, portabilidad o retirar el consentimiento | Quien lo pide, y la cooperativa al recibirlo |
