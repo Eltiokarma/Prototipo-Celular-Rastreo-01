@@ -68,7 +68,7 @@ const tick = () => new Promise(r => setImmediate(r));
   console.log('\nLA APP ESTÁ CABLEADA ASÍ');
   const servicio = fs.readFileSync(RAIZ + '/app/gps/servicio.js', 'utf8');
   ok('viaja adentro de `telefono`, y sin red leída `telefono` queda como antes',
-    /const red = redDelTelefono\(\);\s*return red \? \{ \.\.\.telefono, red \} : telefono;/.test(servicio));
+    /const red = redDelTelefono\(\);[\s\S]{0,300}return \{ \.\.\.telefono, \.\.\.\(red \? \{ red \} : \{\}\)/.test(servicio));
   // `expo-cellular` lee el operador como constante al importarse: con un chip
   // a medio registrar revienta, y la app no abre
   const codigo = ['App.js', 'red.js', 'gps/servicio.js'].map(f => fs.readFileSync(RAIZ + '/app/' + f, 'utf8').replace(/\/\/[^\n]*/g, '')).join('\n');
