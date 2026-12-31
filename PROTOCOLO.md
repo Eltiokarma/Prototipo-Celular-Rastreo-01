@@ -364,6 +364,11 @@ la app, `versionEstado` contra `APP_VERSION_MIN`/`_ACTUAL`: `vieja`,
 `{ "origen": "app"|"web", "bateria": 0..1, "cargando": bool, "optimizada": bool }`.
 Lo que no sea eso queda en null. En memoria; lo de más de 2 h no se manda.
 
+**El GPS a medias (desde la app 0.3.11).** `telefono` lleva `"aMedias": true`
+cuando Android dejó la app leyendo una posición cada varios minutos
+(`app/bitacora.js`); si no pasa, no viene. En `telefonos` va siempre, como
+`true` o `false`, y Despacho lo dice en la tarjeta: «QUE ABRA LA APP».
+
 **La red (desde la app 0.3.9).** En `POST /gps`, `telefono` lleva además
 `"red": { "tipo": "movil"|"wifi"|"otra"|null, "operador": "71610"|null }`: por
 dónde salían los datos y el código del operador del chip (el del país más el

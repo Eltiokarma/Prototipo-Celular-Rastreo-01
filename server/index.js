@@ -2991,7 +2991,7 @@ function avisarPuerta(routeId) {
 //
 // SÓLO a los paneles: la batería de un compañero no es asunto de los demás
 // choferes (por eso no va en el `state`, que les llega a todos).
-const telefonos = new Map();     // personId → { bateria, cargando, optimizada, origen, version, versionCode, vehicleId, routeId, en }
+const telefonos = new Map();     // personId → { bateria, cargando, optimizada, aMedias, origen, version, versionCode, vehicleId, routeId, en }
 const telefonosSucios = new Set();   // rutas con algo nuevo que avisar
 function anotarTelefono(user, vehicleId, t) {
   if (!user || !t || typeof t !== 'object') return;
@@ -3002,6 +3002,9 @@ function anotarTelefono(user, vehicleId, t) {
     bateria: Number.isFinite(b) && b >= 0 && b <= 1 ? Math.round(b * 100) : null,
     cargando: bool(t.cargando),
     optimizada: bool(t.optimizada),
+    // El GPS lee cada varios minutos porque Android le sacó la notificación
+    // fija (app/bitacora.js). La app sólo lo manda cuando pasa.
+    aMedias: t.aMedias === true,
     origen: t.origen === 'web' ? 'web' : 'app',
     version: t.origen === 'web' ? null : (user.appVersion || null),
     versionCode: t.origen === 'web' ? null : (user.appVersionCode || null),
@@ -3010,7 +3013,7 @@ function anotarTelefono(user, vehicleId, t) {
     routeId: rutaDeLaCombi(vehicleId, user.routeId),
   };
   const previo = telefonos.get(user.unitId);
-  const igual = previo && ['bateria', 'cargando', 'optimizada', 'origen', 'versionCode', 'actualizacion', 'vehicleId', 'routeId']
+  const igual = previo && ['bateria', 'cargando', 'optimizada', 'aMedias', 'origen', 'versionCode', 'actualizacion', 'vehicleId', 'routeId']
     .every(k => previo[k] === nuevo[k]);
   telefonos.set(user.unitId, { ...nuevo, en: Date.now() });
   // Se avisa cuando cambia algo, y una vez cada 5 min aunque no cambie (para
