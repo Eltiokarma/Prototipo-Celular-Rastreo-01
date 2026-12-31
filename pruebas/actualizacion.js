@@ -175,8 +175,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('y si su marca dice «atrás», le pregunta a Android (sólo IMPORTANCE_FOREGROUND cuenta como adelante)',
      /\+\s*fun alFrente\(\): Boolean \{/.test(parcheUbicacion)
      && /\+\s*return info\.importance == ActivityManager\.RunningAppProcessInfo\.IMPORTANCE_FOREGROUND/.test(parcheUbicacion)
-     && /\+\s*if \(!AppForegroundedSingleton\.alFrente\(\)\) \{\n\s*Log\.w\(TAG, "Foreground location task cannot be started/.test(parcheUbicacion)
+     && /\+\s*val atras = !AppForegroundedSingleton\.alFrente\(\)/.test(parcheUbicacion)
      && /\+\s*if \(!AppForegroundedSingleton\.alFrente\(\) && options\.foregroundService != null && !yaCorre\) \{/.test(parcheUbicacion));
+  // 31/12 (APK 0.3.11): Android levanta la app sola, atrás, y la tarea vuelve
+  // sin la notificación fija: una posición cada 10 minutos. Se intenta
+  // retomar sólo con lo que Android exige, y un rechazo no puede matar la app
+  // (con startForegroundService, no poner la notificación a tiempo la mata)
+  const retoma = parcheUbicacion.slice(parcheUbicacion.indexOf('private fun puedeRetomarAtras'), parcheUbicacion.indexOf('private fun stopForegroundService'));
+  ok('con la app atrás se retoma la notificación fija, sólo sin restricción de batería y con la ubicación «todo el tiempo»',
+     /if \(atras && \(mService != null \|\| !puedeRetomarAtras\(\)\)\) \{/.test(parcheUbicacion)
+     && /isIgnoringBatteryOptimizations/.test(retoma) && /ACCESS_BACKGROUND_LOCATION/.test(retoma));
+  ok('y si Android no deja, queda en el logcat y la app sigue viva',
+     /context\.startService\(serviceIntent\)/.test(retoma) && !/context\.startForegroundService/.test(retoma)
+     && (retoma.match(/catch \(e: Exception\)/g) || []).length === 2);
   // H38 (APK 0.3.5): al relanzarse, las opciones restauradas se leen como
   // números y la tarea no pierde el intervalo
   ok('el parche lee las opciones restauradas como números (H38: no pierde el intervalo)',
