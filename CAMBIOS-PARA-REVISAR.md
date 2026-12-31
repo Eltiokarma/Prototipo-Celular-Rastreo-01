@@ -3310,6 +3310,43 @@ de nuevo, pero falta que el abogado diga si Expo va en el contrato.
 **Pruebas.** `chat`, `app-auditoria`, `actualizacion`. **Manual:** sí, «Reportar»
 y la política en el Perfil.
 
+## 68. El GPS que quedaba en una posición cada 10 minutos (31/12). App 0.3.11
+
+**Por qué.** El teléfono de prueba, olvidado en ruta con la pantalla apagada,
+pasó tres veces a mandar una posición cada 10 minutos (25, 27 y 30 de
+diciembre). Siempre después de un silencio total, y siempre se curó en
+segundos al abrir la app. Al abrirla, los contadores de Soporte técnico
+estaban casi en cero: no quedaba rastro.
+
+**La causa probable.** Android cierra la app con la pantalla apagada (por qué,
+no se sabe) y la levanta solo, atrás. Así, expo-location no ponía la
+notificación fija, y sin ella Android da la ubicación pocas veces por hora. El
+bloque 42 (H35) arregló el relanzamiento con la app adelante; éste es el de
+atrás. Estar muchas horas en ruta no lo causa por sí solo: del 23 al 25 aguantó
+48 horas seguidas.
+
+**Qué.**
+- **La notificación fija se retoma sola con la app atrás** (parche a
+  expo-location). Sólo si la app está «Sin restricciones» de batería y tiene la
+  ubicación «todo el tiempo», que es lo que Android exige. Si la rechaza, queda
+  en el logcat y la app sigue viva. **Es nativo:** la versión pasa a 0.3.11.
+- **Si no se puede, avisa:** «Tu GPS quedó a medias. Toca aquí para abrir la
+  app», en la segunda lectura que llega tarde y como mucho una vez por hora. El
+  aviso de los 10 minutos casi no lo veía, porque cada lectura lo corría.
+- **Historial del GPS en Soporte técnico** (`app/bitacora.js`): cuándo se abrió
+  la app, cuántas veces arrancó sola, si está la notificación fija, y cada
+  episodio con sus cortes y cómo terminó. Se guarda en el teléfono y sobrevive
+  a que Android cierre la app. Sólo horas, ninguna posición.
+- **Despacho lo ve en la tarjeta:** «GPS A MEDIAS: QUE ABRA LA APP».
+
+**Mirar.** Nada de esto se vio en un teléfono. El parche se compiló sólo contra
+clases de mentira, no con el SDK de Android. La prueba que vale es una noche en
+ruta con la pantalla bloqueada. Falta decidir qué hacer con el que se queda en
+ruta por olvido: hoy, si dice «en ruta», nada lo saca.
+
+**Pruebas.** `bitacora` (nueva), `nativas`, `actualizacion`, `telefono`.
+**Manual:** sí, el aviso nuevo y el historial.
+
 ## Para el manual
 
 **Del bloque 66 (28/12), pendiente:** volver a sacar las capturas de Gestión y
