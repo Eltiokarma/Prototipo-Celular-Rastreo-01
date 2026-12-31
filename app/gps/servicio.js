@@ -30,6 +30,8 @@ import { crearVigia } from '../ausencia.js';
 import { crearVigiaDeEnvio, mezclarCola, filtrarEntregadas } from '../envio.js';
 import { crearPedidor } from '../pedido.js';
 import { notificarBrecha, notificarSinSenal, notificarGrabacionPedida, notificarSinRol, limpiarNotificacion, vigilarSilencio, notificarDespacho } from '../notificacion.js';
+import { notificarGpsAMedias, quitarGpsAMedias, hayNotificacionFija } from '../notificacion.js';
+import * as bita from '../bitacora.js';
 import { AppState } from 'react-native';
 import { avisar } from '../sonidos.js';
 import { alertaDesdeRespuesta } from '../hud.js';
@@ -93,7 +95,9 @@ function saludDelTelefono() {
     }).finally(() => { leyendoTelefono = false; });
   }
   const red = redDelTelefono();
-  return red ? { ...telefono, red } : telefono;
+  // Despacho tiene que poder decirle que abra la app (31/12, app/bitacora.js)
+  const aMedias = !!bitacora && bita.aMedias(bitacora);
+  return { ...telefono, ...(red ? { red } : {}), ...(aMedias ? { aMedias } : {}) };
 }
 
 // Dónde quedan guardados el token y el servidor. Tienen que estar en disco y
@@ -213,7 +217,68 @@ export const diagnostico = {
   cadencia: null,
   // La grabación de recorrido en curso ({puntos, largoM}) o null
   grabacion: null,
+  // Los renglones de la bitácora: lo único de acá que sobrevive a que Android
+  // cierre la app (app/bitacora.js)
+  bitacora: [],
 };
+
+// ── La bitácora, en el disco ────────────────────────────────────
+// Sin pantalla, cada lectura puede ser un JavaScript nuevo: todo lo de arriba
+// nace en cero y lo único que queda de la anterior es este archivo. Mejor
+// esfuerzo: si el disco o las notificaciones fallan, la posición sale igual.
+const ARCHIVO_BITACORA = () => FileSystem.documentDirectory + 'gps-bitacora.json';
+let bitacora = null;
+let bitacoraGuardadaEn = 0;
+let primeraLectura = true;
+let filaDisco = Promise.resolve();
+async function cargarBitacora() {
+  if (bitacora) return;
+  const texto = await FileSystem.readAsStringAsync(ARCHIVO_BITACORA()).catch(() => '');
+  if (!bitacora) fijarBitacora(bita.leer(texto));
+}
+function fijarBitacora(b) { bitacora = b; diagnostico.bitacora = bita.renglones(b); }
+// De a una: dos escrituras cruzadas dejaban la vieja encima de la nueva
+function guardarBitacora() {
+  bitacoraGuardadaEn = Date.now();
+  filaDisco = filaDisco.then(() => FileSystem.writeAsStringAsync(ARCHIVO_BITACORA(), JSON.stringify(bitacora))).catch(() => {});
+  return filaDisco;
+}
+const alFrente = () => AppState.currentState === 'active';
+
+// Antes de mandar: sólo la cuenta, para que este mismo envío ya lo diga
+async function anotarLectura() {
+  await cargarBitacora();
+  const r = bita.lectura(bitacora, { ahora: Date.now(), alFrente: alFrente(), nueva: primeraLectura });
+  primeraLectura = false;
+  fijarBitacora(r.b);
+  return r;
+}
+// Y al costado del envío, sin que nadie lo espere: mirar la bandeja, avisar y
+// guardar
+async function seguirBitacora({ importa, curado }) {
+  if (!importa && Date.now() - bitacoraGuardadaEn < bita.GUARDAR_CADA_MS) return;
+  guardarBitacora();          // primero el dato: lo demás puede no llegar
+  const fija = await hayNotificacionFija().catch(() => null);
+  fijarBitacora(bita.anotarFija(bitacora, fija));
+  if (curado) quitarGpsAMedias().catch(() => {});
+  else if (bita.tocaAvisar(bitacora, { ahora: Date.now(), alFrente: alFrente() }) && await notificarGpsAMedias()) {
+    fijarBitacora(bita.avisada(bitacora, Date.now()));
+  }
+  await guardarBitacora();
+}
+// La persona abrió la app (App.js)
+export async function anotarApertura() {
+  await cargarBitacora();
+  fijarBitacora(bita.abrir(bitacora, Date.now()));
+  await guardarBitacora();
+}
+// El GPS se paró a propósito: lo que venga no es un corte
+async function pararBitacora() {
+  await cargarBitacora();
+  fijarBitacora(bita.parar(bitacora));
+  quitarGpsAMedias().catch(() => {});
+  await guardarBitacora();
+}
 
 // Lo que no se pudo mandar. Vive en el módulo del SERVICIO y no en la
 // pantalla: la pantalla se desmonta cuando Android manda la app atrás, que es
@@ -345,6 +410,7 @@ TaskManager.defineTask(TAREA_GPS, async ({ data, error }) => {
   // El grabador de recorridos come de las MISMAS posiciones que se mandan:
   // mejor esfuerzo, jamás puede frenar el envío — la posición es el producto.
   try { await grabar(posiciones); } catch {}
+  try { seguirBitacora(await anotarLectura()).catch(() => {}); } catch {}
   await subir(posiciones);
 });
 
@@ -1085,7 +1151,7 @@ function opcionesDeLectura(textoNotificacion, conServicio, intervalo = CADENCIA_
     pausesUpdatesAutomatically: false,
     ...(conServicio ? {
       foregroundService: {
-        notificationTitle: 'Micros Tempo',
+        notificationTitle: 'Micros Tempo',   // es por el que `hayNotificacionFija` la reconoce
         notificationBody: textoNotificacion || 'Turno en curso',
         notificationColor: '#2580CF',
         killServiceOnDestroy: false,
@@ -1204,6 +1270,7 @@ function pararDesdeLaTarea(motivo, gen) {
     try {
       if (await Location.hasStartedLocationUpdatesAsync(TAREA_GPS)) await Location.stopLocationUpdatesAsync(TAREA_GPS);
     } catch {}
+    pararBitacora().catch(() => {});
     diagnostico.servicio = motivo;
   });
 }
@@ -1226,6 +1293,7 @@ async function pararAhora() {
   // La brecha vieja no puede quedar en la bandeja diciendo un número de
   // hace una hora: el que salió de ruta no tiene brecha.
   limpiarNotificacion().catch(() => {});
+  pararBitacora().catch(() => {});
   diagnostico.servicio = 'detenido';
 }
 

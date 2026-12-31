@@ -386,6 +386,63 @@ export function apagarVigiaDeSilencio() {
   });
 }
 
+// ─── EL GPS A MEDIAS (31/12) ───────────────────────────────────────
+// Android cerró la app con la pantalla apagada y la levantó sin la
+// notificación fija: el GPS lee una vez cada varios minutos. El vigía del
+// silencio casi no lo ve, porque cada lectura lo corre de nuevo. Este sale en
+// la segunda lectura que llega tarde (app/bitacora.js), y tocarlo es el
+// arreglo: con la app en pantalla, el GPS vuelve a pedir la notificación fija.
+// Usa los canales del vigía: es la misma noticia y suena igual.
+const ID_A_MEDIAS = 'gps-a-medias';
+// El título de la notificación fija del servicio (gps/servicio.js)
+const TITULO_FIJA = 'Micros Tempo';
+let retiradas = 0;
+export async function notificarGpsAMedias() {
+  const alPedir = retiradas;
+  await preparar();
+  if (!permitido || alPedir !== retiradas) return false;
+  const modo = await modoAvisos().catch(() => 'sonido');
+  const canal = CANALES_SILENCIO[modo] || CANALES_SILENCIO.sonido;
+  try {
+    await Notifications.setNotificationChannelAsync(canal.id, {
+      name: canal.nombre, importance: Notifications.AndroidImportance.HIGH, ...canal.como,
+    }).catch(() => {});
+    if (alPedir !== retiradas) return false;
+    await Notifications.scheduleNotificationAsync({
+      identifier: ID_A_MEDIAS,
+      content: {
+        title: 'Tu GPS quedó a medias',
+        body: 'Tu ubicación sale cada varios minutos y tu combi se pierde del mapa. Toca aquí para abrir la app y que vuelva a andar.',
+        ...(modo === 'sonido' ? {} : { sound: false }),
+      },
+      trigger: { channelId: canal.id },
+    });
+    // Se arregló o salió de ruta mientras se publicaba
+    if (alPedir !== retiradas) { await Notifications.dismissNotificationAsync(ID_A_MEDIAS).catch(() => {}); return false; }
+    return true;
+  } catch { return false; }
+}
+// El GPS volvió: los dos avisos que decían lo contrario se van de la bandeja.
+// El vigía programado para más adelante NO se toca.
+export async function quitarGpsAMedias() {
+  retiradas++;
+  try { await Notifications.dismissNotificationAsync(ID_A_MEDIAS); } catch {}
+  try { await Notifications.dismissNotificationAsync(ID_SILENCIO); } catch {}
+}
+// ¿Está puesta la notificación fija del servicio? Se mira la bandeja, que es lo
+// que hay de verdad. `null` si no se puede saber: sin permiso de
+// notificaciones la bandeja no la muestra aunque el servicio corra. Desde
+// Android 13 la persona la puede deslizar: por eso sólo se anota y se dice en
+// Soporte, y no decide nada.
+export async function hayNotificacionFija() {
+  await preparar();
+  if (!permitido || !Notifications.getPresentedNotificationsAsync) return null;
+  try {
+    const puestas = await Notifications.getPresentedNotificationsAsync();
+    return puestas.some(n => n?.request?.content?.title === TITULO_FIJA);
+  } catch { return null; }
+}
+
 // ─── FALTA ALGO OBLIGATORIO, EN RUTA (22/12) ──────────────────────
 // El GPS apagado, el permiso quitado o la batería con límite. La pantalla lo
 // dice con una tarjeta; esto es para cuando no la está mirando. Se queda en

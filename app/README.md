@@ -136,6 +136,9 @@ pedido.js              El pedido HTTP de la tarea de fondo: XMLHttpRequest
 envio.js               Qué hacer con un POST que no vuelve: el corte del
                        envío colgado, con la tarea del GPS como reloj.
                        JS puro, probado en pruebas/envio.js
+bitacora.js            Los cortes del GPS con la app atrás: se guardan en el
+                       teléfono, se avisan y se leen en Soporte técnico.
+                       JS puro, probado en pruebas/bitacora.js
 gps/servicio.js        expo-location + expo-task-manager: el foreground
                        service, la cadencia, y el ENVÍO de las posiciones
 App.js                 Las pantallas. Solo dibujan lo que les dan

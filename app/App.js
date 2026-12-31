@@ -1125,6 +1125,16 @@ function Aplicacion() {
     return () => sub.remove();
   }, [sesion]);
 
+  // ── La bitácora del GPS: la app se abrió ────────────────────
+  // Sólo con una pantalla de verdad: Android también carga este archivo cuando
+  // levanta la app sola, atrás, y eso es justo lo que la bitácora cuenta.
+  React.useEffect(() => {
+    const abierta = () => gps.anotarApertura().catch(() => {});
+    if (AppState.currentState === 'active') abierta();
+    const sub = AppState.addEventListener('change', (e) => { if (e === 'active') abierta(); });
+    return () => sub.remove();
+  }, []);
+
   // ── Los permisos, al entrar ─────────────────────────────────
   //
   // Se pedían recién al deslizar SALIR A RUTA: la ubicación, después las
@@ -1679,6 +1689,13 @@ function DiagnosticoGps({ diag }) {
     {Object.keys(diag.motivos || {}).length > 0 && (
       <Text style={s.diagnostico}>
         {Object.entries(diag.motivos).map(([m, n]) => `${m} ×${n}`).join(' · ')}
+      </Text>
+    )}
+    {/* Lo de arriba empieza de cero cuando Android cierra la app. Esto no:
+        queda guardado en el teléfono (bitacora.js, 31/12). */}
+    {gps.diagnostico.bitacora.length > 0 && (
+      <Text selectable style={s.diagnostico}>
+        Historial del GPS en este teléfono{'\n'}{gps.diagnostico.bitacora.join('\n')}
       </Text>
     )}
   </>);

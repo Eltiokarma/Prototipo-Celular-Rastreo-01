@@ -894,8 +894,8 @@ const pruebaFilaGps = (async () => {
     };
     const TaskManager = { isTaskRegisteredAsync: async () => false, unregisterTaskAsync: async () => {} };
     const diagnostico = {};
-    const f = new Function('Location', 'TaskManager', 'diagnostico', 'TAREA_GPS', 'CADENCIA_PANTALLA_ENCENDIDA', 'hidratarGrabacionGuardada', 'limpiarNotificacion',
-      'let generacion = 0;\n' + bloque + '\nreturn { arrancar, parar, rearrancar, cambiarCadencia, pararDesdeLaTarea, nuevaSesion: () => { generacion++; } };')(Location, TaskManager, diagnostico, 't', 3000, async () => {}, async () => {});
+    const f = new Function('Location', 'TaskManager', 'diagnostico', 'TAREA_GPS', 'CADENCIA_PANTALLA_ENCENDIDA', 'hidratarGrabacionGuardada', 'limpiarNotificacion', 'pararBitacora',
+      'let generacion = 0;\n' + bloque + '\nreturn { arrancar, parar, rearrancar, cambiarCadencia, pararDesdeLaTarea, nuevaSesion: () => { generacion++; } };')(Location, TaskManager, diagnostico, 't', 3000, async () => {}, async () => {}, async () => {});
     const vaciar = async () => { for (let i = 0; i < 50; i++) { await new Promise(res => setTimeout(res, 0)); while (r.soltar.length) r.soltar.shift()(); } };
     return { ...f, r, diagnostico, vaciar, Location };
   };
@@ -1053,9 +1053,10 @@ const pruebaTarea = (async () => {
   const RA = RAIZ + '/app/';
   const fuente = require('fs').readFileSync(RA + 'gps/servicio.js', 'utf8')
     .replace(/^import .*$/gm, '').replace(/^export (async function|function|const|let)/gm, '$1');
-  const armar = (modulos = {}) => {
+  const armar = (modulos = {}, de = {}) => {
     const r = { tarea: null, xhr: null, cuerpo: null, disco: { sesion: JSON.stringify({ token: 'tA' }), servidor: 'http://x', presencia: 'ruta' },
-                lecturaPresencia: null, diferirPresencia: false, brechas: 0, sinSenal: 0, grabaciones: 0 };
+                lecturaPresencia: null, diferirPresencia: false, brechas: 0, sinSenal: 0, grabaciones: 0,
+                archivos: de.archivos || {}, aMedias: 0, quitados: 0, fija: de.fija ?? null, frente: de.frente || 'background', ahora: de.ahora || Date.now() };
     const SecureStore = {
       getItemAsync: (k) => (k === 'presencia' && r.diferirPresencia
         ? new Promise(res => { r.lecturaPresencia = () => res(r.disco[k] ?? null); })
@@ -1067,13 +1068,15 @@ const pruebaTarea = (async () => {
       Location: { Accuracy: { High: 4 }, hasStartedLocationUpdatesAsync: async () => true, startLocationUpdatesAsync: async () => {}, stopLocationUpdatesAsync: async () => {} },
       TaskManager: { defineTask: (n, fn) => { r.tarea = fn; }, isTaskRegisteredAsync: async () => true, unregisterTaskAsync: async () => {} },
       SecureStore,
-      FileSystem: { documentDirectory: 'file:///', getInfoAsync: async () => ({ exists: false }), writeAsStringAsync: async () => {}, readAsStringAsync: async () => '', deleteAsync: async () => {} },
+      FileSystem: { documentDirectory: 'file:///', getInfoAsync: async () => ({ exists: false }), writeAsStringAsync: async (k, v) => { r.archivos[k] = v; }, readAsStringAsync: async (k) => { if (!(k in r.archivos)) throw new Error('no está'); return r.archivos[k]; }, deleteAsync: async () => {} },
       Application: { nativeApplicationVersion: '0.3.0', nativeBuildVersion: '6' },
       Battery: { getBatteryLevelAsync: async () => 0.8, getBatteryStateAsync: async () => 1, isBatteryOptimizationEnabledAsync: async () => false, BatteryState: { CHARGING: 2, FULL: 3 } },
       crearVigia: require(RA + 'ausencia.js').crearVigia,
       ...require(RA + 'envio.js'), crearPedidor: require(RA + 'pedido.js').crearPedidor,
       notificarBrecha: async () => { r.brechas++; }, notificarSinSenal: async () => { r.sinSenal++; },
       notificarGrabacionPedida: async () => { r.grabaciones++; }, notificarSinRol: async () => {}, limpiarNotificacion: async () => {}, vigilarSilencio: async () => {},
+      notificarGpsAMedias: async () => { r.aMedias++; return true; }, quitarGpsAMedias: async () => { r.quitados++; }, hayNotificacionFija: async () => r.fija,
+      bita: require(RA + 'bitacora.js'), AppState: { get currentState() { return r.frente; } }, Date: Object.assign(function () { return new Date(r.ahora); }, { now: () => r.ahora }),
       crearGrabador: require(RA + 'grabador.js').crearGrabador,
       ...require(RA + 'version.js'),
       Updates: { updateId: null, createdAt: null, isEmbeddedLaunch: true },
@@ -1081,7 +1084,7 @@ const pruebaTarea = (async () => {
       requireOptionalNativeModule: (nombre) => modulos[nombre] || null,
       XMLHttpRequest: XHR,
     };
-    const m = new Function(...Object.keys(env), fuente + '\nreturn { limpiarSesion, diagnostico };')(...Object.values(env));
+    const m = new Function(...Object.keys(env), fuente + '\nreturn { limpiarSesion, diagnostico, anotarApertura, parar };')(...Object.values(env));
     return { ...m, r };
   };
   const tic = () => new Promise(res => setTimeout(res, 0));
@@ -1102,6 +1105,27 @@ const pruebaTarea = (async () => {
     const uno = await enviar(); await new Promise(res => setTimeout(res, 5)); const dos = await enviar();
     ok('el operador viaja con las posiciones, sin demorar la primera',
        uno.posiciones.length === 1 && !uno.telefono.red && JSON.stringify(dos.telefono.red) === '{"tipo":"movil","operador":"71610"}' && dos.telefono.bateria === 0.8, [uno.telefono, dos.telefono]); }
+  // El GPS a medias (31/12): cada lectura arranca un JavaScript NUEVO, con el
+  // mismo disco, como en el teléfono de prueba
+  { const archivos = {}; let ahora = Date.now(), r, m;
+    const una = async (mas, o = {}) => {
+      ahora += mas; m = armar({}, { archivos, ahora, ...o }); r = m.r;
+      const corrida = r.tarea(pos()); await hasta(() => r.xhr);
+      const t = JSON.parse(r.cuerpo).telefono; responder(r.xhr, {}); await corrida; for (let i = 0; i < 20; i++) await tic(); return t; };
+    await una(0, { fija: true });
+    const uno = await una(255 * 60_000, { fija: false });
+    ok('la primera lectura después del silencio sale sin aviso', r.aMedias === 0 && !uno.aMedias, uno);
+    const dos = await una(600_000, { fija: false });
+    ok('la segunda que llega tarde avisa al chofer y se lo dice a Despacho', r.aMedias === 1 && dos.aMedias === true, [r.aMedias, dos]);
+    await una(600_000, { fija: false });
+    ok('y no vuelve a avisar a los 10 minutos, aunque el JavaScript sea otro', r.aMedias === 0);
+    ahora += 1000; m = armar({}, { archivos, ahora, frente: 'active', fija: true }); r = m.r; await m.anotarApertura();
+    ok('al abrir la app, la noche está en Soporte técnico', m.diagnostico.lecturas === 0 && m.diagnostico.bitacora.some(l => /3 cortes, el mayor de 4 h 15 min · SIN la notificación fija/.test(l)), m.diagnostico.bitacora);
+    for (let i = 0; i < 6; i++) { r.ahora += 3000; r.xhr = null; const c = r.tarea(pos()); await hasta(() => r.xhr); responder(r.xhr, {}); await c; for (let k = 0; k < 20; k++) await tic(); }
+    ok('a las seis lecturas se da por arreglado y los avisos se van de la bandeja', r.quitados === 1 && /se arregló al abrir la app/.test(m.diagnostico.bitacora.join()), [r.quitados, m.diagnostico.bitacora]);
+    const p = m.parar(); await p; for (let k = 0; k < 20; k++) await tic();
+    await una(8 * 3600_000, { fija: true });
+    ok('la noche fuera de ruta no se anota como corte', m.diagnostico.bitacora.filter(l => /corte/.test(l)).length === 1, m.diagnostico.bitacora); }
   // 1 · éxito: A espera leer la presencia → sale A → termina la lectura
   { const { limpiarSesion, r } = armar();
     const corrida = r.tarea(pos()); await hasta(() => r.xhr);

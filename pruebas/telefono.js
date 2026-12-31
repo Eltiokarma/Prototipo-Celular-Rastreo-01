@@ -102,13 +102,17 @@ const gps = (token, telefono, version = '0.2.3/5') => pedir('/gps', { method: 'P
      t.items.pedro.version === '0.3.0' && t.items.pedro.versionEstado === 'al_dia', t.items.pedro);
   ok('Luis: 8 %, con el ahorro de batería, y hay una versión nueva',
      t.items.luis.bateria === 8 && t.items.luis.optimizada === true && t.items.luis.versionEstado === 'hay_nueva', t.items.luis);
+  ok('ninguno anda a medias', t.items.pedro.aMedias === false && t.items.luis.aMedias === false, t.items);
+  await gps(tPedro, { origen: 'app', aMedias: true }, '0.3.0/6');
+  await sleep(900);
+  ok('el GPS a medias llega a Despacho (31/12)', ultimo(panel, 'telefonos').items.pedro.aMedias === true, ultimo(panel, 'telefonos').items.pedro);
   await gps(tLuis, { origen: 'app', bateria: 0.08, cargando: false, optimizada: true }, '0.2.0/4');
   await sleep(900);
   ok('con una versión debajo de la mínima: vieja', ultimo(panel, 'telefonos').items.luis.versionEstado === 'vieja');
   await gps(tPedro, { origen: 'app', bateria: 7, cargando: 'sí', optimizada: 1 }, '0.3.0/6');
   await sleep(900);
   const raro = ultimo(panel, 'telefonos').items.pedro;
-  ok('valores raros no se inventan: quedan en blanco', raro.bateria === null && raro.cargando === null && raro.optimizada === null, raro);
+  ok('valores raros no se inventan: quedan en blanco', raro.bateria === null && raro.cargando === null && raro.optimizada === null && raro.aMedias === false, raro);
 
   console.log('\nSÓLO A LOS PANELES DE ESA RUTA');
   ok('el chofer de la misma ruta no lo recibe', !ana.visto.some(m => m.type === 'telefonos'));
@@ -177,6 +181,9 @@ const gps = (token, telefono, version = '0.2.3/5') => pedir('/gps', { method: 'P
   ok('Pedro, todo bien: una línea gris y nada más', /BATERÍA 62 % · CARGANDO · APP 0\.3\.0/.test(pedro || '') &&
      !/AHORRO|POR APAGAR|VERSIÓN NUEVA/.test(pedro || ''), pedro);
   ok('Ana, desde la web: la batería que dio el navegador', /BATERÍA 43 % · CARGANDO · WEB/.test(anaT || ''), anaT);
+  await gps(tPedro, { origen: 'app', bateria: 0.62, cargando: true, optimizada: false, aMedias: true }, '0.3.0/6');
+  await de.waitForSelector('[data-telefono="pedro"] [data-amedias]', { timeout: 10000 }).catch(() => {});
+  ok('Pedro con el GPS a medias: su tarjeta dice qué hacer', /GPS A MEDIAS: QUE ABRA LA APP/.test(await tarjeta('pedro') || ''), await tarjeta('pedro'));
   // H15: Ana entró en la web con su otro teléfono todavía conectado (el socket de arriba)
   ok('Ana, con la cuenta en dos aparatos: lo dice su tarjeta', /CUENTA ABIERTA EN 2 APARATOS/.test(anaT || ''), anaT);
   ok('Pedro, con uno solo: nada', !/CUENTA ABIERTA/.test(pedro || ''), pedro);
